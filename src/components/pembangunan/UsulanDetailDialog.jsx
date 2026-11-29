@@ -4,8 +4,8 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Pencil, MapPin, Calendar, Wallet, User, FileText, Download, Loader2 } from 'lucide-react';
-import { supabase } from '@/lib/supabaseClient';
+import { Pencil, MapPin, Calendar, Wallet, User, FileText, Download, ExternalLink } from 'lucide-react';
+import { resolveMusdusDocumentUrl, openMusdusPreview, downloadMusdusDocument } from '@/lib/musdusUtils';
 
 const formatRupiah = (n) => 'Rp ' + new Intl.NumberFormat('id-ID').format(n || 0);
 const formatDate = (d) =>
@@ -34,26 +34,6 @@ const PRIORITAS_STYLES = {
 
 export default function UsulanDetailDialog({ open, onOpenChange, item, onEdit }) {
   if (!item) return null;
-  
-  const [musdusUrl, setMusdusUrl] = useState(null);
-  const [loadingDoc, setLoadingDoc] = useState(false);
-
-  useEffect(() => {
-    if (!open || !item) return;
-    setMusdusUrl(null);
-    if (item.musdus_file_uri) {
-      setLoadingDoc(true);
-      let active = true;
-      (async () => {
-        try {
-          const { signed_url } = await supabase.storage.from('surat-pdf').createSignedUrl(item.musdus_file_uri, 3600 || 3600);
-          if (active) setMusdusUrl(signed_url);
-        } catch (e) { console.error(e); }
-        finally { if (active) setLoadingDoc(false); }
-      })();
-      return () => { active = false; };
-    }
-  }, [open, item]);
 
   const handleEdit = () => {
     onOpenChange(false);
@@ -136,13 +116,26 @@ export default function UsulanDetailDialog({ open, onOpenChange, item, onEdit })
             <div className="p-3 rounded-lg border border-border">
               <p className="text-xs text-muted-foreground mb-1">Dokumen MUSDUS</p>
               {item.musdus_file_uri ? (
-                musdusUrl ? (
-                  <a href={musdusUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline">
-                    <Download className="w-3.5 h-3.5" /> Lihat / Unduh
-                  </a>
-                ) : loadingDoc ? (
-                  <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground"><Loader2 className="w-3.5 h-3.5 animate-spin" /> Menyiapkan...</span>
-                ) : <span className="text-sm text-muted-foreground">Dokumen terlampir</span>
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 gap-1.5"
+                    onClick={() => openMusdusPreview(item.musdus_file_uri)}
+                    title="Preview MUSDUS"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" /> Preview
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 gap-1.5"
+                    onClick={() => downloadMusdusDocument(item.musdus_file_uri, `musdus-${item.judul_usulan || item.id}.pdf`)}
+                    title="Unduh MUSDUS"
+                  >
+                    <Download className="w-3.5 h-3.5" /> Unduh
+                  </Button>
+                </div>
               ) : <span className="text-sm text-muted-foreground">Tidak ada dokumen</span>}
             </div>
           </div>

@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { AlertCircle, CheckCircle2, Loader2, Send, Camera, ImagePlus, X } from 'lucide-react';
 import { buildWhatsAppLink, buildAspirasiTanggapanMessage } from '@/lib/whatsapp';
+import { FileUpload } from '@/components/ui/file-upload';
 
 export const KATEGORI_OPTIONS = [
   { value: 'Pengaduan', label: 'Pengaduan', desc: 'Laporkan masalah pelayanan, infrastruktur, atau ketertiban.' },
@@ -274,42 +275,29 @@ export default function AspirasiForm() {
           </div>
         ) : (
           <div className="flex flex-col sm:flex-row gap-2 mt-1">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => fileInputRef.current?.click()}
-              className="flex-1"
-            >
-              <ImagePlus className="w-4 h-4 mr-1" />
-              Pilih File Foto
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => cameraInputRef.current?.click()}
-              className="flex-1"
-            >
-              <Camera className="w-4 h-4 mr-1" />
-              Ambil Foto Kamera
-            </Button>
+            <FileUpload
+              label=""
+              accept="image/jpeg,image/png,image/webp"
+              onChange={handlePhotoSelect}
+              value={photoFile}
+              disabled={submitting}
+              uploading={submitting}
+              buttonText="Pilih File Foto"
+              showFileName={true}
+            />
+            <FileUpload
+              label=""
+              accept="image/jpeg,image/png,image/webp"
+              capture="environment"
+              onChange={handlePhotoSelect}
+              value={photoFile}
+              disabled={submitting}
+              uploading={submitting}
+              buttonText="Ambil Foto Kamera"
+              showFileName={true}
+            />
           </div>
         )}
-
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          onChange={handlePhotoSelect}
-          className="hidden"
-        />
-        <input
-          ref={cameraInputRef}
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          capture="environment"
-          onChange={handlePhotoSelect}
-          className="hidden"
-        />
       </div>
 
       <div className="flex flex-col sm:flex-row sm:items-center gap-3 justify-between pt-1">

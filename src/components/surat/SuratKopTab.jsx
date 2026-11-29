@@ -4,6 +4,7 @@ import { Label } from '@/components/ui/label';
 import { Loader2 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '@/lib/supabaseClient.js';
 import { createSupabaseEntity } from '@/api/supabaseAdapter';
+import { FileUpload } from '@/components/ui/file-upload';
 
 const FIELDS = [
   ['baris1', 'Baris 1 — PEMERINTAH ... (satu baris)'],
@@ -102,8 +103,18 @@ export default function SuratKopTab({ kop, setKop }) {
         <Label>Logo Desa</Label>
         <div className="flex items-center gap-3">
           <img src={displayLogo} alt="Logo" className="h-14 w-14 object-contain border border-border rounded" />
-          <Input type="file" accept="image/*" onChange={(e) => e.target.files[0] && upload(e.target.files[0])} />
-          {uploading && <Loader2 className="w-4 h-4 animate-spin" />}
+          <FileUpload
+            label=""
+            accept="image/*"
+            onChange={upload}
+            value={kop.logo ? { name: 'logo' } : null}
+            disabled={uploading}
+            uploading={uploading}
+            preview={kop.logo ? kop.logo : null}
+            onRemove={() => setKop({ ...kop, logo: '' })}
+            buttonText="Unggah Logo"
+            showFileName={true}
+          />
         </div>
         <p className="text-xs text-muted-foreground mt-1">
           {kop.logo ? 'Logo tersimpan di Supabase Storage (signed URL 1 tahun)' : websiteSetting?.data?.logo_url ? 'Menggunakan logo dari Pengaturan Website' : profil?.logo_url ? 'Menggunakan logo dari Profil Desa' : 'Logo default (tambahkan logo di Profil Desa atau upload di sini)'}

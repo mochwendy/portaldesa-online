@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/components/ui/use-toast';
 import { supabase } from '@/lib/supabaseClient';
+import { FileUpload } from '@/components/ui/file-upload';
 
 const JENIS_OPTIONS = ['Juklak', 'Juknis', 'RKPDes', 'RPJMDes', 'Peraturan Desa', 'Lainnya'];
 
@@ -77,7 +78,16 @@ export default function DokumenManager({ dokumen, onRefresh }) {
         <div className="mt-3 flex items-end gap-3">
           <div className="flex-1">
             <Label>File (PDF/Doc) *</Label>
-            <Input type="file" accept=".pdf,.doc,.docx" onChange={e => setFile(e.target.files[0])} required />
+            <FileUpload
+              label=""
+              accept=".pdf,.doc,.docx"
+              onChange={setFile}
+              value={file}
+              disabled={uploading}
+              uploading={uploading}
+              buttonText="Pilih File PDF / Dokumen"
+              showFileName={true}
+            />
           </div>
           <Button type="submit" disabled={uploading || !file} className="min-w-[120px]">
             {uploading ? (

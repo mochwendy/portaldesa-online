@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Loader2, X, ImageIcon } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
+import { FileUpload } from '@/components/ui/file-upload';
 
 export default function PhotoUploadField({ label, fileUri, onChange, disabled }) {
   const [uploading, setUploading] = useState(false);
@@ -56,23 +57,16 @@ export default function PhotoUploadField({ label, fileUri, onChange, disabled })
           </button>
         </div>
       ) : (
-        <label className="flex flex-col items-center justify-center h-28 border-2 border-dashed border-border rounded-lg cursor-pointer hover:bg-muted/50 transition-colors">
-          {uploading ? (
-            <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
-          ) : (
-            <ImageIcon className="w-5 h-5 text-muted-foreground" />
-          )}
-          <span className="text-xs text-muted-foreground mt-1.5">
-            {uploading ? 'Mengunggah...' : 'Klik untuk upload foto'}
-          </span>
-          <input
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={handleUpload}
-            disabled={disabled || uploading}
-          />
-        </label>
+        <FileUpload
+          label=""
+          accept="image/*"
+          onChange={handleUpload}
+          value={null}
+          disabled={disabled}
+          uploading={uploading}
+          buttonText="Pilih Foto"
+          showFileName={false}
+        />
       )}
     </div>
   );

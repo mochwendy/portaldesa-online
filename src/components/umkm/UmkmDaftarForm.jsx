@@ -10,6 +10,7 @@ import {
 import { Image } from '@/components/ui/image';
 import { Loader2, Upload, X } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
+import { FileUpload } from '@/components/ui/file-upload';
 
 const KATEGORI = ['Kuliner', 'Kerajinan', 'Pertanian', 'Perdagangan', 'Jasa', 'Pariwisata', 'Lainnya'];
 
@@ -124,11 +125,16 @@ export default function UmkmDaftarForm({ onSubmitted }) {
             </button>
           </div>
         ) : (
-          <label className="flex flex-col items-center justify-center gap-2 border border-dashed border-border rounded-xl py-8 cursor-pointer text-muted-foreground hover:border-primary/40">
-            {uploading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Upload className="w-5 h-5" />}
-            <span className="text-xs">{uploading ? 'Mengunggah...' : 'Unggah foto produk (JPG/PNG)'}</span>
-            <input type="file" accept="image/*" className="hidden" onChange={handleUpload} disabled={uploading} />
-          </label>
+          <FileUpload
+            label=""
+            accept="image/*"
+            onChange={handleUpload}
+            value={null}
+            disabled={uploading}
+            uploading={uploading}
+            buttonText="Unggah Foto Produk (JPG/PNG)"
+            showFileName={true}
+          />
         )}
       </div>
 

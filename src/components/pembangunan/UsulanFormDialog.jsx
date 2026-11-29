@@ -9,6 +9,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Loader2, FileText, X } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
 import { KATEGORI_OPTIONS, PRIORITAS_OPTIONS } from './constants';
+import { FileUpload } from '@/components/ui/file-upload';
 
 const emptyForm = {
   judul_usulan: '', pengusul: '', rw: '', dusun: '', kategori: 'Infrastruktur Jalan',
@@ -116,17 +117,18 @@ export default function UsulanFormDialog({ open, onClose, onSubmit, editing }) {
           </div>
           <div>
             <Label>Dokumen Berita Acara MUSDUS</Label>
-            {form.musdus_file_uri && !musdusFile ? (
-              <div className="flex items-center gap-2 p-2.5 rounded-lg border border-border bg-muted/30">
-                <FileText className="w-4 h-4 text-primary flex-shrink-0" />
-                <span className="text-sm text-muted-foreground flex-1 truncate">Dokumen MUSDUS terlampir</span>
-                <Button type="button" variant="ghost" size="icon" className="h-7 w-7" onClick={() => setForm({ ...form, musdus_file_uri: '' })}>
-                  <X className="w-3.5 h-3.5" />
-                </Button>
-              </div>
-            ) : (
-              <Input type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" onChange={e => setMusdusFile(e.target.files[0])} />
-            )}
+            <FileUpload
+              label=""
+              accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+              onChange={setMusdusFile}
+              value={musdusFile}
+              disabled={uploading}
+              uploading={uploading}
+              preview={form.musdus_file_uri && !musdusFile ? 'existing' : null}
+              onRemove={() => setForm({ ...form, musdus_file_uri: '' })}
+              buttonText="Pilih File PDF / Dokumen"
+              showFileName={true}
+            />
             <p className="text-xs text-muted-foreground mt-1">Upload berita acara musyawarah dusun (PDF/Doc/Gambar)</p>
           </div>
           <DialogFooter>

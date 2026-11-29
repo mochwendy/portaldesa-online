@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/lib/supabaseClient';
 import { KATEGORI_OPTIONS, PRIORITAS_OPTIONS, STATUS_OPTIONS } from './constants';
+import { openMusdusPreview, downloadMusdusDocument } from '@/lib/musdusUtils';
 
 const PRIORITAS_STYLES = {
   'Sangat Tinggi': 'bg-red-100 text-red-700',
@@ -23,11 +24,14 @@ function getStatus(u) {
 export default function UsulanTable({ usulan, onEdit, onDelete, onStatusChange, onDetail, filters, onFilterChange }) {
   const [downloading, setDownloading] = useState(null);
 
+  const handlePreview = (u) => {
+    openMusdusPreview(u.musdus_file_uri);
+  };
+
   const handleDownload = async (u) => {
     setDownloading(u.id);
     try {
-      const { signed_url } = await supabase.storage.from('surat-pdf').createSignedUrl(u.musdus_file_uri, 3600 || 3600);
-      window.open(signed_url, '_blank');
+      await downloadMusdusDocument(u.musdus_file_uri, `musdus-${u.judul_usulan || u.id}.pdf`);
     } catch (e) { console.error(e); }
     finally { setDownloading(null); }
   };
@@ -104,11 +108,11 @@ export default function UsulanTable({ usulan, onEdit, onDelete, onStatusChange, 
                   <td className="p-3 text-center">
                     {u.musdus_file_uri ? (
                       <div className="flex items-center justify-center gap-1">
-                        <Button variant="ghost" size="icon" className="h-8 w-8" title="Preview MUSDUS" onClick={() => handleDownload(u)} disabled={downloading === u.id}>
-                          {downloading === u.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Eye className="w-3.5 h-3.5" />}
+                        <Button variant="ghost" size="icon" className="h-8 w-8" title="Preview MUSDUS" onClick={() => handlePreview(u)}>
+                          <Eye className="w-3.5 h-3.5" />
                         </Button>
                         <Button variant="ghost" size="icon" className="h-8 w-8" title="Unduh MUSDUS" onClick={() => handleDownload(u)} disabled={downloading === u.id}>
-                          <Download className="w-3.5 h-3.5" />
+                          {downloading === u.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
                         </Button>
                       </div>
                     ) : (

@@ -6,6 +6,7 @@ import { Image } from '@/components/ui/image';
 import { useToast } from '@/components/ui/use-toast';
 import { Upload, Trash2, ImageIcon, Loader2 } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
+import { FileUpload } from '@/components/ui/file-upload';
 
 export default function IdentitasTab({ form, onChange }) {
   const inputRef = useRef(null);
@@ -51,18 +52,18 @@ export default function IdentitasTab({ form, onChange }) {
             )}
           </div>
           <div className="space-y-2">
-            <input ref={inputRef} type="file" accept="image/*" onChange={handleUpload} className="hidden" />
-            <div className="flex flex-wrap items-center gap-2">
-              <Button type="button" variant="outline" onClick={() => inputRef.current?.click()} disabled={uploading}>
-                {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
-                {uploading ? 'Mengunggah...' : 'Unggah Logo'}
-              </Button>
-              {form.logo_url && (
-                <Button type="button" variant="ghost" className="text-destructive" onClick={() => onChange('logo_url', '')}>
-                  <Trash2 className="w-4 h-4" /> Hapus
-                </Button>
-              )}
-            </div>
+            <FileUpload
+              label=""
+              accept="image/*"
+              onChange={handleUpload}
+              value={form.logo_url ? { name: 'logo' } : null}
+              disabled={uploading}
+              uploading={uploading}
+              preview={form.logo_url ? form.logo_url : null}
+              onRemove={() => onChange('logo_url', '')}
+              buttonText="Unggah Logo"
+              showFileName={true}
+            />
             <p className="text-xs text-muted-foreground max-w-sm">
               Disarankan PNG berlatar transparan atau kotak. Logo tampil pada header dan footer portal smart desa.
             </p>

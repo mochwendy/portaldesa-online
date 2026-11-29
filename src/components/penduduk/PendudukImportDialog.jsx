@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { parsePendudukFile, upsertPendudukBatch } from '@/lib/pendudukExcel';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
+import { FileUpload } from '@/components/ui/file-upload';
 
 const BATCH_SIZE = 250;
 
@@ -95,12 +96,16 @@ export default function PendudukImportDialog({ open, onOpenChange, onImported })
 
           {!result && (
             <>
-              <label className="flex flex-col items-center justify-center gap-2 border-2 border-dashed border-border rounded-xl p-6 cursor-pointer hover:border-primary/40 transition-colors">
-                <FileSpreadsheet className="w-8 h-8 text-primary" />
-                <span className="text-sm font-medium">{fileName || 'Pilih file .xlsx / .xls'}</span>
-                <span className="text-xs text-muted-foreground">Format Data Kartu Keluarga Desa Tagog Apu</span>
-                <input ref={inputRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={handleFile} disabled={parsing || importing} />
-              </label>
+              <FileUpload
+                label=""
+                accept=".xlsx,.xls"
+                onChange={handleFile}
+                value={fileName ? { name: fileName } : null}
+                disabled={parsing || importing}
+                uploading={parsing}
+                buttonText="Pilih File Excel (.xlsx / .xls)"
+                showFileName={true}
+              />
             </>
           )}
 

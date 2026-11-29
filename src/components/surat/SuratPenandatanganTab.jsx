@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PenLine, Stamp, QrCode, ShieldCheck } from 'lucide-react';
+import { FileUpload } from '@/components/ui/file-upload';
 
 export default function SuratPenandatanganTab({ s, set, pejabat, selected, ttdUrl, onUpload, uploading, kode }) {
   const pick = (id) => {
@@ -51,7 +52,17 @@ export default function SuratPenandatanganTab({ s, set, pejabat, selected, ttdUr
           {ttdUrl
             ? <img src={ttdUrl} alt="Tanda tangan" className="h-20 bg-white border border-border rounded p-1" />
             : <p className="text-xs text-amber-600">Belum ada tanda tangan tersimpan. Unggah gambar (PNG latar transparan disarankan).</p>}
-          <Input type="file" accept="image/*" disabled={uploading} onChange={(e) => e.target.files[0] && onUpload(e.target.files[0])} />
+          <FileUpload
+            label=""
+            accept="image/*"
+            onChange={(e) => e.target.files?.[0] && onUpload(e.target.files[0])}
+            value={ttdUrl ? { name: 'ttd' } : null}
+            disabled={uploading}
+            uploading={uploading}
+            preview={ttdUrl}
+            buttonText="Unggah Tanda Tangan"
+            showFileName={true}
+          />
           <p className="text-xs text-muted-foreground">Disimpan privat pada data perangkat desa dan dipakai otomatis untuk surat berikutnya.</p>
         </div>
       )}
