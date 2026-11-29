@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import {
-  FileText, Plus, Search, Filter, CheckCircle, Clock, XCircle, FilePen
+  FileText, Plus, Search, Filter, CheckCircle, Clock, XCircle, FilePen, MessageSquare, Send, ExternalLink
 } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
 import StatCard from '@/components/StatCard';
@@ -12,7 +12,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue
 } from '@/components/ui/select';
 import SuratProsesDialog from '@/components/surat/SuratProsesDialog';
-import { kirimNotifikasiSelesai } from '@/lib/suratWaSelesai';
+import { sendStatusUpdateNotification, buildWaMeLink } from '@/lib/whatsappService';
 
 const today = new Date().toISOString().split('T')[0];
 
@@ -52,18 +52,28 @@ export default function LayananSurat() {
   const openProses = (record) => { setActive(record); setDialogOpen(true); };
 
   const updateStatus = async (id, status) => {
+    // Get the current record to know the old status
+    const suratLama = records.find((r) => r.id === id);
+    const statusLama = suratLama?.status || '';
+    
     await base44.entities.SuratKeterangan.update(id, {
       status,
       tanggal_selesai: status === 'Selesai' ? today : undefined
     });
-    if (status === 'Selesai') {
-      const surat = records.find((r) => r.id === id);
-      if (surat?.no_telepon) {
-        await kirimNotifikasiSelesai(surat);
-      } else {
-        alert('Status diperbarui ke Selesai, namun nomor WhatsApp warga tidak tersedia. Notifikasi tidak dapat dikirim.');
+    
+    // Trigger WhatsApp notification for status changes: Diproses, Selesai, Ditolak
+    if (['Diproses', 'Selesai', 'Ditolak'].includes(status) && suratLama?.no_telepon) {
+      const suratBaru = { ...suratLama, status };
+      // Ensure pdf_url is included if available
+      if (suratLama.pdf_url || suratLama.public_pdf_url) {
+        suratBaru.pdf_url = suratLama.pdf_url;
+        suratBaru.public_pdf_url = suratLama.public_pdf_url;
       }
+      sendStatusUpdateNotification(suratBaru, statusLama, status).catch(err => 
+        console.warn('[LayananSurat] WA status notification failed:', err)
+      );
     }
+    
     load();
   };
 

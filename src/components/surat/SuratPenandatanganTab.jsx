@@ -36,7 +36,7 @@ export default function SuratPenandatanganTab({ s, set, pejabat, selected, ttdUr
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-1">
           {[['Manual', 'Manual (basah)', Stamp, 'Dikosongkan untuk ditandatangani langsung di atas kertas'],
             ['Digital', 'Digital', PenLine, 'Gambar tanda tangan pejabat tercetak di surat'],
-            ['QR', 'QR SIMDESTA', QrCode, 'QR otomatis untuk validasi keaslian surat secara publik']].map(([v, l, Icon, d]) => (
+            ['QR', 'TTE / QR SIMDESTA', QrCode, 'Tanda tangan elektronik dengan kode QR validasi keaslian publik']].map(([v, l, Icon, d]) => (
             <button key={v} type="button" onClick={() => set({ tipeTtd: v })}
               className={`text-left p-3 rounded-lg border ${s.tipeTtd === v ? 'border-primary bg-primary/5' : 'border-border'}`}>
               <p className="font-semibold text-sm flex items-center gap-1.5"><Icon className="w-4 h-4" /> {l}</p>

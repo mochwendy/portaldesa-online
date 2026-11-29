@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
-import { FileText, CheckCircle, ArrowRight, Phone, Loader2, AlertCircle } from 'lucide-react';
+import { FileText, CheckCircle, ArrowRight, Phone, Loader2, AlertCircle, MessageSquare, Send, ExternalLink } from 'lucide-react';
 import PengajuanDitolak from '@/components/public/PengajuanDitolak';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -11,26 +11,55 @@ import {
 } from '@/components/ui/select';
 import { Link } from 'react-router-dom';
 import { SURAT_NAMES } from '@/lib/suratTemplates';
+import { getSuratFields, getAllSuratTypes } from '@/lib/suratFieldConfig';
+import { toast } from '@/components/ui/use-toast';
+import { sendPengajuanNotification, updatePendudukWhatsApp, buildWaMeLink } from '@/lib/whatsappService';
 
 const jenisSurat = SURAT_NAMES;
 
 const today = new Date().toISOString().split('T')[0];
 
+const EMPTY_FORM = {
+  nomor_surat: '',
+  nik_pemohon: '',
+  nama_pemohon: '',
+  no_telepon: '',
+  jenis_surat: jenisSurat[0],
+  keperluan: '',
+  tanggal_pengajuan: today,
+  catatan: '',
+  extras: {},
+  // Additional fields for auto-fill
+  tempat_lahir: '',
+  tanggal_lahir: '',
+  jenis_kelamin: '',
+  alamat: '',
+  rt: '',
+  rw: '',
+  kelurahan: '',
+  kecamatan: '',
+  kabupaten: '',
+  provinsi: '',
+  kode_pos: '',
+  pekerjaan: '',
+  status_perkawinan: '',
+  no_kk: '',
+  agama: '',
+  pendidikan: '',
+  gol_darah: '',
+  email: '',
+};
+
 export default function LayananSuratPublik() {
-  const [form, setForm] = useState({
-    nomor_surat: '', nik_pemohon: '', nama_pemohon: '', no_telepon: '',
-    jenis_surat: jenisSurat[0], keperluan: '', tanggal_pengajuan: today, catatan: ''
-  });
+  const [form, setForm] = useState(EMPTY_FORM);
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [successData, setSuccessData] = useState(null);
   const [nikStatus, setNikStatus] = useState('idle'); // idle | checking | valid | invalid
   const [nikNama, setNikNama] = useState('');
   const [ditolak, setDitolak] = useState(null);
 
-  const kosongkan = () => setForm({
-    nomor_surat: '', nik_pemohon: '', nama_pemohon: '', no_telepon: '',
-    jenis_surat: jenisSurat[0], keperluan: '', tanggal_pengajuan: today, catatan: ''
-  });
+  const kosongkan = () => setForm({ ...EMPTY_FORM, jenis_surat: form.jenis_surat, tanggal_pengajuan: today });
 
   // Validasi NIK otomatis: berjalan sendiri begitu 16 digit terisi.
   useEffect(() => {
@@ -45,8 +74,45 @@ export default function LayananSuratPublik() {
         if (batal) return;
         if (data?.terdaftar) {
           setNikStatus('valid');
-          setNikNama(data.nama || '');
-          setForm((f) => (f.nama_pemohon ? f : { ...f, nama_pemohon: data.nama || '' }));
+          setNikNama(data.nama_lengkap || data.nama || '');
+          
+          // Auto-fill all biodata fields from the lookup result
+          const updatedForm = { ...form };
+          
+          // Always auto-fill nama_pemohon if empty
+          if (!updatedForm.nama_pemohon) {
+            updatedForm.nama_pemohon = data.nama_lengkap || data.nama || '';
+          }
+          
+          // Auto-fill other fields if they exist in the response
+          if (data.tempat_lahir) updatedForm.tempat_lahir = data.tempat_lahir;
+          if (data.tanggal_lahir) updatedForm.tanggal_lahir = data.tanggal_lahir;
+          if (data.jenis_kelamin) updatedForm.jenis_kelamin = data.jenis_kelamin;
+          if (data.alamat) updatedForm.alamat = data.alamat;
+          if (data.rt) updatedForm.rt = data.rt;
+          if (data.rw) updatedForm.rw = data.rw;
+          if (data.kelurahan) updatedForm.kelurahan = data.kelurahan;
+          if (data.kecamatan) updatedForm.kecamatan = data.kecamatan;
+          if (data.kabupaten) updatedForm.kabupaten = data.kabupaten;
+          if (data.provinsi) updatedForm.provinsi = data.provinsi;
+          if (data.kode_pos) updatedForm.kode_pos = data.kode_pos;
+          if (data.pekerjaan) updatedForm.pekerjaan = data.pekerjaan;
+          if (data.status_perkawinan) updatedForm.status_perkawinan = data.status_perkawinan;
+          if (data.no_kk) updatedForm.no_kk = data.no_kk;
+          if (data.agama) updatedForm.agama = data.agama;
+          if (data.pendidikan) updatedForm.pendidikan = data.pendidikan;
+          if (data.gol_darah) updatedForm.gol_darah = data.gol_darah;
+          if (data.email) updatedForm.email = data.email;
+          
+          // Auto-fill WhatsApp/Telepon from Penduduk data (no_wa, no_hp, or telepon)
+          if (!updatedForm.no_telepon) {
+            const waFromPenduduk = data.no_wa || data.no_hp || data.telepon;
+            if (waFromPenduduk) {
+              updatedForm.no_telepon = waFromPenduduk;
+            }
+          }
+          
+          setForm(updatedForm);
         } else {
           setNikStatus('invalid');
         }
@@ -57,15 +123,44 @@ export default function LayananSuratPublik() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (nikStatus === 'checking') return;
+    if (nikStatus === 'checking') {
+      toast({ title: 'Gagal', description: 'Harap tunggu hingga validasi NIK selesai.', variant: 'destructive' });
+      return;
+    }
+    if (nikStatus !== 'valid') {
+      toast({ title: 'Gagal', description: 'NIK harus valid terlebih dahulu.', variant: 'destructive' });
+      return;
+    }
     setSubmitting(true);
     try {
       const { data } = await base44.functions.invoke('ajukanSuratPortal', form);
-      if (data?.diterima) { setSuccess(true); kosongkan(); setNikStatus('idle'); }
+      if (data?.diterima) {
+        const successSurat = { ...form, nomor_surat: data.nomor_surat };
+        
+        // Trigger WhatsApp notification (non-blocking)
+        sendPengajuanNotification(successSurat).catch(err => 
+          console.warn('[LayananSuratPublik] WA notification failed:', err)
+        );
+        
+        // Update Penduduk WA number if provided (non-blocking, separate try/catch)
+        try {
+          if (form.nik_pemohon && form.no_telepon) {
+            await updatePendudukWhatsApp(form.nik_pemohon, form.no_telepon);
+          }
+        } catch (waUpdateErr) {
+          console.warn('[LayananSuratPublik] Failed to update Penduduk WA:', waUpdateErr);
+        }
+        
+        setSuccess(true); 
+        setSuccessData(successSurat); 
+        kosongkan(); 
+        setNikStatus('idle'); 
+        toast({ title: 'Berhasil', description: 'Pengajuan surat berhasil dikirim.', variant: 'default' });
+      }
       else setDitolak(data);
     } catch (err) {
       console.error(err);
-      alert(err?.response?.data?.error || 'Gagal mengajukan surat. Silakan coba lagi.');
+      toast({ title: 'Gagal', description: err?.response?.data?.error || 'Gagal mengajukan surat. Silakan coba lagi.', variant: 'destructive' });
     } finally { setSubmitting(false); }
   };
 
@@ -80,6 +175,8 @@ export default function LayananSuratPublik() {
   }
 
   if (success) {
+    const waMeLink = successData?.no_telepon ? buildWaMeLink(successData.no_telepon, `Halo, saya ingin memastikan pengajuan surat dengan kode ${successData.nomor_surat}.`) : null;
+    
     return (
       <div>
         <section className="bg-primary text-primary-foreground py-12">
@@ -96,14 +193,42 @@ export default function LayananSuratPublik() {
             Surat Anda telah diajukan dan akan diproses oleh perangkat desa. Anda akan menerima
             notifikasi WhatsApp saat surat selesai diproses.
           </p>
+          {successData?.nomor_surat && (
+            <div className="bg-card rounded-2xl border border-border p-5 text-left mb-5">
+              <h3 className="font-bold mb-2">Nomor Tiket Pengajuan</h3>
+              <p className="text-lg font-mono text-primary mb-3">{successData.nomor_surat}</p>
+              <p className="text-sm text-muted-foreground">
+                Simpan nomor tiket ini untuk memantau status surat Anda
+              </p>
+            </div>
+          )}
           <div className="bg-card rounded-2xl border border-border p-5 text-left mb-5">
             <h3 className="font-bold mb-2">Langkah Selanjutnya:</h3>
             <ol className="space-y-2 text-sm text-muted-foreground">
               <li>1. Pengajuan Anda akan ditinjau oleh perangkat desa</li>
               <li>2. Anda akan menerima notifikasi WhatsApp saat status diperbarui</li>
-              <li>3. Ambil surat di Kantor Desa setelah selesai diproses</li>
+              <li>3. Ambil surat di Kantor Desa atau dapatkan link unduhan surat dengan TTE melalui WA setelah selesai diproses</li>
             </ol>
           </div>
+          {waMeLink && (
+            <div className="bg-primary/5 border border-primary/20 rounded-2xl p-4 mb-5 text-left">
+              <p className="font-medium text-primary mb-3 flex items-center gap-2">
+                <MessageSquare className="w-5 h-5" /> Belum menerima notifikasi WhatsApp?
+              </p>
+              <p className="text-sm text-muted-foreground mb-3">
+                Jika notifikasi otomatis belum tiba, Anda bisa mengirim pesan manual ke admin desa:
+              </p>
+              <a
+                href={waMeLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+              >
+                <Send className="w-4 h-4" /> Kirim via WhatsApp (wa.me)
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            </div>
+          )}
           <Button onClick={() => setSuccess(false)} className="bg-primary hover:bg-primary/90 w-full">
             Ajukan Surat Lain
           </Button>
@@ -188,13 +313,43 @@ export default function LayananSuratPublik() {
 
             <div>
               <Label>Jenis Surat <span className="text-destructive">*</span></Label>
-              <Select value={form.jenis_surat} onValueChange={(v) => setForm({ ...form, jenis_surat: v })}>
+              <Select value={form.jenis_surat} onValueChange={(v) => setForm({ ...form, jenis_surat: v, extras: {} })}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {jenisSurat.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
+
+            {getSuratFields(form.jenis_surat).map((field) => (
+              <div key={field.name}>
+                <Label>{field.label} {field.required && <span className="text-destructive">*</span>}</Label>
+                {field.type === 'textarea' ? (
+                  <Textarea
+                    required={field.required}
+                    value={form.extras[field.name] || ''}
+                    onChange={(e) => setForm({ ...form, extras: { ...form.extras, [field.name]: e.target.value } })}
+                    placeholder={field.placeholder}
+                    rows={3}
+                  />
+                ) : field.type === 'select' ? (
+                  <Select value={form.extras[field.name] || ''} onValueChange={(v) => setForm({ ...form, extras: { ...form.extras, [field.name]: v } })}>
+                    <SelectTrigger><SelectValue placeholder={field.placeholder} /></SelectTrigger>
+                    <SelectContent>
+                      {field.options?.map((opt) => <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <Input
+                    required={field.required}
+                    type={field.type}
+                    value={form.extras[field.name] || ''}
+                    onChange={(e) => setForm({ ...form, extras: { ...form.extras, [field.name]: e.target.value } })}
+                    placeholder={field.placeholder}
+                  />
+                )}
+              </div>
+            ))}
 
             <div>
               <Label>Keperluan <span className="text-destructive">*</span></Label>

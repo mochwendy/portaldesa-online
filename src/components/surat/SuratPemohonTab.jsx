@@ -8,6 +8,7 @@ import {
 } from '@/components/ui/select';
 import { Loader2, ShieldCheck, AlertTriangle } from 'lucide-react';
 import { SURAT_TEMPLATES, KATEGORI } from '@/lib/suratTemplates';
+import { getSuratFields } from '@/lib/suratFieldConfig';
 
 export default function SuratPemohonTab({ s, set, onValidate, template }) {
   const p = s.penduduk;
@@ -60,15 +61,38 @@ export default function SuratPemohonTab({ s, set, onValidate, template }) {
         </Select>
       </div>
 
-      {template?.extras.map((x) => (
-        <div key={x.key}>
-          <Label>{x.label}</Label>
-          <Input value={s.extras[x.key] || ''} onChange={(e) => set({ extras: { ...s.extras, [x.key]: e.target.value } })} />
+      {getSuratFields(s.jenis).map((field) => (
+        <div key={field.name}>
+          <Label>{field.label} {field.required && <span className="text-destructive">*</span>}</Label>
+          {field.type === 'textarea' ? (
+            <Textarea
+              required={field.required}
+              value={s.extras[field.name] || ''}
+              onChange={(e) => set({ extras: { ...s.extras, [field.name]: e.target.value } })}
+              placeholder={field.placeholder}
+              rows={3}
+            />
+          ) : field.type === 'select' ? (
+            <Select value={s.extras[field.name] || ''} onValueChange={(v) => set({ extras: { ...s.extras, [field.name]: v } })}>
+              <SelectTrigger><SelectValue placeholder={field.placeholder} /></SelectTrigger>
+              <SelectContent>
+                {field.options?.map((opt) => <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          ) : (
+            <Input
+              required={field.required}
+              type={field.type}
+              value={s.extras[field.name] || ''}
+              onChange={(e) => set({ extras: { ...s.extras, [field.name]: e.target.value } })}
+              placeholder={field.placeholder}
+            />
+          )}
         </div>
       ))}
 
       <div>
-        <Label>Keperluan / Tujuan</Label>
+        <Label>Keperluan</Label>
         <Textarea rows={2} value={s.keperluan} onChange={(e) => set({ keperluan: e.target.value })} />
       </div>
 

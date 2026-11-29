@@ -1,5 +1,5 @@
 import { supabase, isSupabaseConfigured } from '@/lib/supabaseClient.js';
-import { createSupabaseEntity, supabaseKelolaAkunAkses, getPortalNotifications, supabaseSubmitAspirasi } from './supabaseAdapter.js';
+import { createSupabaseEntity, supabaseKelolaAkunAkses, getPortalNotifications, supabaseSubmitAspirasi, supabaseCekNikPenduduk } from './supabaseAdapter.js';
 import { createEntityAPI } from './localEntity.js';
 
 export const IS_LOCALHOST = false;
@@ -99,6 +99,11 @@ const functions = {
           return { data: await supabaseSubmitAspirasi(params) };
         }
         return { data: null };
+      case 'cekNikPenduduk':
+        if (isSupabaseConfigured()) {
+          return { data: await supabaseCekNikPenduduk(params) };
+        }
+        return { data: null };
       case 'kelolaAkunAkses':
         if (isSupabaseConfigured()) {
           return { data: await supabaseKelolaAkunAkses(params) };
@@ -109,6 +114,99 @@ const functions = {
         return { data: null };
       case 'getSuratPdfUrl':
         // Handled directly in UnduhSurat page
+        return { data: null };
+      case 'ajukanSuratPortal':
+        if (isSupabaseConfigured()) {
+          // Map form data to SuratKeterangan structure
+          const {
+            nik_pemohon,
+            nama_pemohon,
+            no_telepon,
+            jenis_surat,
+            keperluan,
+            tanggal_pengajuan,
+            alamat,
+            rt,
+            rw,
+            kelurahan,
+            kecamatan,
+            kabupaten,
+            provinsi,
+            kode_pos,
+            pekerjaan,
+            status_perkawinan,
+            no_kk,
+            agama,
+            pendidikan,
+            gol_darah,
+            email,
+            tempat_lahir,
+            tanggal_lahir,
+            jenis_kelamin,
+            status_kependudukan,
+            // Additional fields from auto-fill
+          } = params;
+          
+          // Create SuratKeterangan record via Supabase
+          const suratEntity = createSupabaseEntity('SuratKeterangan');
+          const nowDate = new Date();
+          const now = nowDate.toISOString();
+          
+          // Generate nomor_tiket for tracking
+          const stamp = `${nowDate.getFullYear()}${String(nowDate.getMonth() + 1).padStart(2, '0')}${String(nowDate.getDate()).padStart(2, '0')}`;
+          const nomorTiket = `SRT-${stamp}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+          
+          const recordPayload = {
+            id: crypto.randomUUID(),
+            data: {
+              nomor_surat: nomorTiket,
+              nik_pemohon,
+              nama_pemohon,
+              no_telepon,
+              jenis_surat,
+              keperluan,
+              tanggal_pengajuan,
+              alamat,
+              rt,
+              rw,
+              kelurahan,
+              kecamatan,
+              kabupaten,
+              provinsi,
+              kode_pos,
+              pekerjaan,
+              status_perkawinan,
+              no_kk,
+              agama,
+              pendidikan,
+              gol_darah,
+              email,
+              tempat_lahir,
+              tanggal_lahir,
+              jenis_kelamin,
+              status_kependudukan,
+              status: 'Diajukan',
+              channel: 'Portal Warga',
+              tanggal_diterima: now,
+              created_date: now,
+              updated_date: now
+            },
+            created_at: now,
+            updated_at: now
+          };
+          
+          const { data, error } = await supabase
+            .from('SuratKeterangan')
+            .insert(recordPayload)
+            .select()
+            .single();
+            
+          if (error) throw error;
+          
+          // WhatsApp notification is now handled by LayananSuratPublik.jsx via whatsappService.js
+          
+          return { data: { diterima: true, nomor_surat: nomorTiket } };
+        }
         return { data: null };
       default:
         console.warn('[api] unknown function:', funcName);

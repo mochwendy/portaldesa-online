@@ -12,8 +12,9 @@ import { findTemplate, buildVars, fillTemplate, SURAT_NAMES } from '@/lib/suratT
 import { safeJsonParse } from '@/utils';
 import { buildLetterHtml, printLetter } from '@/lib/suratDocument';
 import { buatKodeVerifikasi, buatQrSurat } from '@/lib/suratVerifikasi';
-import { kirimNotifikasiSelesai } from '@/lib/suratWaSelesai';
 import { loadKop, saveKop } from '@/lib/suratKop';
+import { sendStatusUpdateNotification } from '@/lib/whatsappService';
+import { buatPdfSuratUri } from '@/lib/suratPdf';
 
 const today = () => new Date().toISOString().split('T')[0];
 const TABS = ['Pemohon & Jenis', 'Penandatangan', 'Kop & Footer', 'Editor Surat', 'Pratinjau'];
@@ -180,6 +181,7 @@ export default function SuratProsesDialog({ open, onOpenChange, record, nomorBar
     };
     try {
       const suratEntity = createSupabaseEntity('SuratKeterangan');
+      const statusLama = record?.status || '';
       let saved;
       if (record) {
         await suratEntity.update(record.id, data);
@@ -188,7 +190,40 @@ export default function SuratProsesDialog({ open, onOpenChange, record, nomorBar
         const created = await suratEntity.create({ ...data, channel: 'Loket Desa' });
         saved = created;
       }
-      if (status === 'Selesai' && s.telp) await kirimNotifikasiSelesai(saved);
+
+      // Generate and upload PDF for Digital/TTE signatures when status is Selesai
+      let pdfUrl = '';
+      if (status === 'Selesai' && (s.tipeTtd === 'Digital' || s.tipeTtd === 'QR')) {
+        try {
+          const pdfUri = await buatPdfSuratUri({ ...saved, tipe_ttd: s.tipeTtd });
+          const { data: publicUrlData } = supabase.storage
+            .from('surat-pdf')
+            .getPublicUrl(pdfUri);
+          pdfUrl = publicUrlData.publicUrl;
+          
+          // Update the saved record with PDF URL
+          await suratEntity.update(saved.id, { pdf_url: pdfUri, public_pdf_url: pdfUrl });
+          saved.pdf_url = pdfUri;
+          saved.public_pdf_url = pdfUrl;
+        } catch (pdfErr) {
+          console.error('[SuratProsesDialog] Failed to generate/upload PDF:', pdfErr);
+        }
+      }
+
+      // Trigger WhatsApp notification for status changes: Diproses, Selesai, Ditolak
+      if (['Diproses', 'Selesai', 'Ditolak'].includes(status) && s.telp) {
+        const suratBaru = { 
+          ...saved, 
+          no_telepon: s.telp, 
+          nama_pemohon: s.penduduk?.nama_lengkap, 
+          jenis_surat: s.jenis,
+          tipe_ttd: s.tipeTtd,
+          ...(pdfUrl && { pdf_url: saved.pdf_url, public_pdf_url: pdfUrl })
+        };
+        sendStatusUpdateNotification(suratBaru, statusLama, status).catch(err => 
+          console.warn('[SuratProsesDialog] WA status notification failed:', err)
+        );
+      }
       onSaved(); onOpenChange(false);
     } catch (e) { setErr(e?.message || 'Gagal menyimpan surat'); }
     finally { setSaving(false); }

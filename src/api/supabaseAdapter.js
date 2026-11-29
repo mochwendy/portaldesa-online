@@ -915,3 +915,71 @@ export async function supabaseSubmitAspirasi(params) {
 
     return { success: true, data: record };
 }
+
+// Lookup NIK in Penduduk table - returns full biodata for auto-fill
+export async function supabaseCekNikPenduduk(params) {
+    assertSupabase();
+    
+    const { nik } = params;
+    if (!nik || !/^\d{16}$/.test(String(nik).trim())) {
+        return { terdaftar: false, error: 'NIK tidak valid (harus 16 digit)' };
+    }
+    
+    const nikTrim = String(nik).trim();
+    
+    try {
+        const { data, error } = await supabase
+            .from('Penduduk')
+            .select('*')
+            .eq('data->>nik', nikTrim)
+            .single();
+        
+        if (error || !data) {
+            return { terdaftar: false };
+        }
+        
+        const warga = transformRow(data);
+        
+        // Normalize and extract all biodata fields from both row.data and root row
+        const normalizeField = (value) => {
+            if (value === null || value === undefined) return '';
+            const str = String(value).trim();
+            return str;
+        };
+        
+        return {
+            terdaftar: true,
+            nik: normalizeField(warga.nik),
+            nama_lengkap: normalizeField(warga.nama_lengkap),
+            nama: normalizeField(warga.nama_lengkap || warga.nama),
+            tempat_lahir: normalizeField(warga.tempat_lahir),
+            tanggal_lahir: normalizeField(warga.tanggal_lahir),
+            jenis_kelamin: normalizeField(warga.jenis_kelamin),
+            alamat: normalizeField(warga.alamat),
+            rt: normalizeField(warga.rt),
+            rw: normalizeField(warga.rw),
+            kelurahan: normalizeField(warga.kelurahan),
+            kecamatan: normalizeField(warga.kecamatan),
+            kabupaten: normalizeField(warga.kabupaten),
+            provinsi: normalizeField(warga.provinsi),
+            kode_pos: normalizeField(warga.kode_pos),
+            pekerjaan: normalizeField(warga.pekerjaan),
+            status_perkawinan: normalizeField(warga.status_perkawinan),
+            status_kependudukan: normalizeField(warga.status_kependudukan),
+            no_kk: normalizeField(warga.no_kk),
+            agama: normalizeField(warga.agama),
+            pendidikan: normalizeField(warga.pendidikan),
+            gol_darah: normalizeField(warga.gol_darah),
+            no_wa: normalizeField(warga.no_wa),
+            email: normalizeField(warga.email),
+            keamanan_sosial: normalizeField(warga.keamanan_sosial),
+            status_keluarga: normalizeField(warga.status_keluarga),
+            kewarganegaraan: normalizeField(warga.kewarganegaraan),
+            nama_ayah: normalizeField(warga.nama_ayah),
+            nama_ibu: normalizeField(warga.nama_ibu)
+        };
+    } catch (e) {
+        console.error('[supabaseCekNikPenduduk] Error:', e);
+        return { terdaftar: false, error: 'Gagal mencari data NIK' };
+    }
+}
