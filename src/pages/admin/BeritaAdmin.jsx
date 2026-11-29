@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { base44 } from '@/api/base44Client';
+import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import { Plus, Search, Pencil, Trash2, Newspaper, X, Loader2, Upload, ImageIcon, AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold, Italic, ListOrdered, List, Underline, Eraser } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
 import StatusBadge from '@/components/StatusBadge';
@@ -47,7 +47,8 @@ export default function BeritaAdmin() {
   const load = async () => {
     setLoading(true);
     try {
-      const data = await base44.entities.Berita.list('-tanggal_publikasi', 200);
+      const entity = createSupabaseEntity('Berita');
+      const data = await entity.list('-tanggal_publikasi', 200);
       setRecords(normalizeBeritaData(data?.items || data));
     } catch (e) { console.error(e); }
     finally { setLoading(false); }
@@ -156,10 +157,11 @@ export default function BeritaAdmin() {
     }
 
     try {
+      const entity = createSupabaseEntity('Berita');
       if (editId) {
-        await base44.entities.Berita.update(editId, finalForm);
+        await entity.update(editId, finalForm);
       } else {
-        await base44.entities.Berita.create(finalForm);
+        await entity.create(finalForm);
       }
       setDialogOpen(false);
       load();
@@ -172,7 +174,8 @@ export default function BeritaAdmin() {
 
   const remove = async (id) => {
     if (!confirm('Hapus berita ini?')) return;
-    await base44.entities.Berita.delete(id);
+    const entity = createSupabaseEntity('Berita');
+    await entity.delete(id);
     load();
   };
 

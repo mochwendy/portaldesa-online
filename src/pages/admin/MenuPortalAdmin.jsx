@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { base44 } from '@/api/base44Client';
+import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import PageHeader from '@/components/PageHeader';
 import MenuPortalFormDialog from '@/components/menu/MenuPortalFormDialog';
 import { Button } from '@/components/ui/button';
@@ -22,7 +22,8 @@ export default function MenuPortalAdmin() {
 
   const load = useCallback(async () => {
     try {
-      const res = await base44.entities.MenuPortal.filter({}, { sort: 'urutan', limit: 100 });
+      const menuPortalEntity = createSupabaseEntity('MenuPortal');
+      const res = await menuPortalEntity.filter({}, { sort: 'urutan', limit: 100 });
       setMenus(res.items || []);
     } catch (e) {
       console.error(e);

@@ -1,6 +1,6 @@
 import React from 'react';
 import { BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { toNumber } from '@/api/base44Client';
+import { toNumber } from '@/api/supabaseAdapter';
 
 const CHART_COLORS = [
   'hsl(160 58% 32%)', 'hsl(38 75% 50%)', 'hsl(200 55% 45%)',

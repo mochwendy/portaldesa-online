@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { base44 } from '@/api/base44Client';
+import { supabaseCekNikPenduduk, supabaseSubmitAspirasi } from '@/api/supabaseAdapter';
 import { FileText, CheckCircle, ArrowRight, Phone, Loader2, AlertCircle, MessageSquare, Send, ExternalLink } from 'lucide-react';
 import PengajuanDitolak from '@/components/public/PengajuanDitolak';
 import { Input } from '@/components/ui/input';
@@ -14,6 +14,7 @@ import { SURAT_NAMES } from '@/lib/suratTemplates';
 import { getSuratFields, getAllSuratTypes } from '@/lib/suratFieldConfig';
 import { toast } from '@/components/ui/use-toast';
 import { sendPengajuanNotification, updatePendudukWhatsApp, buildWaMeLink } from '@/lib/whatsappService';
+import { createSupabaseEntity } from '@/api/supabaseAdapter';
 
 const jenisSurat = SURAT_NAMES;
 
@@ -70,7 +71,7 @@ export default function LayananSuratPublik() {
     setNikStatus('checking');
     const timer = setTimeout(async () => {
       try {
-        const { data } = await base44.functions.invoke('cekNikPenduduk', { nik });
+        const { data } = await supabaseCekNikPenduduk({ nik });
         if (batal) return;
         if (data?.terdaftar) {
           setNikStatus('valid');
@@ -133,9 +134,92 @@ export default function LayananSuratPublik() {
     }
     setSubmitting(true);
     try {
-      const { data } = await base44.functions.invoke('ajukanSuratPortal', form);
-      if (data?.diterima) {
-        const successSurat = { ...form, nomor_surat: data.nomor_surat };
+      // Map form data to SuratKeterangan structure
+      const {
+        nik_pemohon,
+        nama_pemohon,
+        no_telepon,
+        jenis_surat,
+        keperluan,
+        tanggal_pengajuan,
+        alamat,
+        rt,
+        rw,
+        kelurahan,
+        kecamatan,
+        kabupaten,
+        provinsi,
+        kode_pos,
+        pekerjaan,
+        status_perkawinan,
+        no_kk,
+        agama,
+        pendidikan,
+        gol_darah,
+        email,
+        tempat_lahir,
+        tanggal_lahir,
+        jenis_kelamin,
+        status_kependudukan,
+        // Additional fields from auto-fill
+      } = form;
+      
+      // Create SuratKeterangan record via Supabase
+      const suratEntity = createSupabaseEntity('SuratKeterangan');
+      const nowDate = new Date();
+      const now = nowDate.toISOString();
+      
+      // Generate nomor_tiket for tracking
+      const stamp = `${nowDate.getFullYear()}${String(nowDate.getMonth() + 1).padStart(2, '0')}${String(nowDate.getDate()).padStart(2, '0')}`;
+      const nomorTiket = `SRT-${stamp}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+      
+      const recordPayload = {
+        id: crypto.randomUUID(),
+        data: {
+          nomor_surat: nomorTiket,
+          nik_pemohon,
+          nama_pemohon,
+          no_telepon,
+          jenis_surat,
+          keperluan,
+          tanggal_pengajuan,
+          alamat,
+          rt,
+          rw,
+          kelurahan,
+          kecamatan,
+          kabupaten,
+          provinsi,
+          kode_pos,
+          pekerjaan,
+          status_perkawinan,
+          no_kk,
+          agama,
+          pendidikan,
+          gol_darah,
+          email,
+          tempat_lahir,
+          tanggal_lahir,
+          jenis_kelamin,
+          status_kependudukan,
+          status: 'Diajukan',
+          channel: 'Portal Warga',
+          tanggal_diterima: now,
+          created_date: now,
+          updated_date: now
+        },
+        created_at: now,
+        updated_at: now
+      };
+      
+      const { data, error } = await suratEntity.create(recordPayload);
+      
+      if (error) throw error;
+      
+      // WhatsApp notification is now handled by LayananSuratPublik.jsx via whatsappService.js
+      
+      if (data) {
+        const successSurat = { ...form, nomor_surat: nomorTiket };
         
         // Trigger WhatsApp notification (non-blocking)
         sendPengajuanNotification(successSurat).catch(err => 
@@ -157,7 +241,6 @@ export default function LayananSuratPublik() {
         setNikStatus('idle'); 
         toast({ title: 'Berhasil', description: 'Pengajuan surat berhasil dikirim.', variant: 'default' });
       }
-      else setDitolak(data);
     } catch (err) {
       console.error(err);
       toast({ title: 'Gagal', description: err?.response?.data?.error || 'Gagal mengajukan surat. Silakan coba lagi.', variant: 'destructive' });

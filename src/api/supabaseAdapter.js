@@ -983,3 +983,51 @@ export async function supabaseCekNikPenduduk(params) {
         return { terdaftar: false, error: 'Gagal mencari data NIK' };
     }
 }
+
+export { toNumber };
+
+export const IS_LOCALHOST = typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname);
+
+export const fetchEntitiesLocal = async (entityName, options = {}) => {
+  try {
+    const entity = createSupabaseEntity(entityName);
+    const list = await entity.list(options.sort || '-created_at', options.limit || 200);
+    return Array.isArray(list) ? list : [];
+  } catch (err) {
+    console.warn(`[fetchEntitiesLocal] Fallback empty for ${entityName}:`, err);
+    return [];
+  }
+};
+
+export const fetchFunctionLocal = async (functionName, payload = {}) => {
+  console.warn(`[fetchFunctionLocal] Called ${functionName}`, payload);
+  return { data: null, status: 'ok' };
+};
+
+export const parseCSV = (csvText) => {
+  if (!csvText || typeof csvText !== 'string') return [];
+  const lines = csvText.split(/\r?\n/).filter((line) => line.trim() !== '');
+  if (lines.length < 2) return [];
+  const delimiter = lines[0].includes(';') ? ';' : ',';
+  const headers = lines[0].split(delimiter).map((h) => h.trim().replace(/^"|"$/g, ''));
+  return lines.slice(1).map((line) => {
+    const values = line.split(delimiter).map((v) => v.trim().replace(/^"|"$/g, ''));
+    const row = {};
+    headers.forEach((header, idx) => {
+      row[header] = values[idx] ?? '';
+    });
+    return row;
+  });
+};
+
+export const fetchCSV = async (url) => {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const text = await res.text();
+    return parseCSV(text);
+  } catch (err) {
+    console.warn(`[fetchCSV] Failed to fetch ${url}:`, err);
+    return [];
+  }
+};

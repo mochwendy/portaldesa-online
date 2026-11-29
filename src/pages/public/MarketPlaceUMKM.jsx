@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { base44 } from '@/api/base44Client';
+import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import { Link } from 'react-router-dom';
 import { Search, Store, MapPin, MessageCircle, Tag, Plus } from 'lucide-react';
 import { Input } from '@/components/ui/input';

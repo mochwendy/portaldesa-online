@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { HardHat, Wallet, TrendingUp, ArrowRight, CheckCircle2 } from 'lucide-react';
-import { toNumber } from '@/api/base44Client';
+import { toNumber } from '@/api/supabaseAdapter';
 
 const formatRupiah = (n) =>
   new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n || 0);

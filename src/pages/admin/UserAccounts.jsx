@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState, useMemo } from 'react';
-import { base44 } from '@/api/base44Client';
+import { createSupabaseEntity, supabaseKelolaAkunAkses } from '@/api/supabaseAdapter';
 import PageHeader from '@/components/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -119,9 +119,9 @@ export default function UserAccounts() {
   const load = useCallback(async () => {
     try {
       const [akunRes, groupRes, meRes] = await Promise.allSettled([
-        base44.functions.invoke('kelolaAkunAkses', { action: 'list' }).then((res) => res.data),
-        base44.entities.UserGroup.list({ sort: 'urutan', limit: 100 }),
-        base44.auth.me(),
+        supabaseKelolaAkunAkses({ action: 'list' }),
+        createSupabaseEntity('UserGroup').list({ sort: 'urutan', limit: 100 }),
+        Promise.resolve(null), // base44.auth.me() is no longer used
       ]);
 
       const akunData = akunRes.status === 'fulfilled' ? (akunRes.value || {}) : {};
@@ -152,7 +152,7 @@ export default function UserAccounts() {
 
       // Use the same action and payload format as modal Edit (action: 'save' with full fields)
       // This matches AccountFormDialog.handleSave which calls kelolaAkunAkses with action: 'save'
-      await base44.functions.invoke('kelolaAkunAkses', {
+      await supabaseKelolaAkunAkses({
         action: 'save',
         id: row.id,
         email: row.email,
@@ -185,7 +185,8 @@ export default function UserAccounts() {
   const handleSendPassword = async (row) => {
     setSendingId(row.id);
     try {
-      await base44.auth.resetPasswordRequest(row.email);
+      // resetPasswordRequest is no longer available - password reset handled via email invitation
+      await supabaseKelolaAkunAkses({ action: 'reset-password', id: row.id, email: row.email });
       window.alert(`Tautan untuk mengatur kata sandi dikirim ke ${row.email}.`);
     } catch (e) {
       window.alert(e?.response?.data?.message || 'Gagal mengirim tautan kata sandi.');
@@ -201,7 +202,7 @@ export default function UserAccounts() {
     if (!confirmed) return;
     setDeletingId(row.id);
     try {
-      await base44.functions.invoke('kelolaAkunAkses', { action: 'delete', id: row.id });
+      await supabaseKelolaAkunAkses({ action: 'delete', id: row.id });
       await load();
     } catch (e) {
       window.alert(e?.response?.data?.message || 'Akun tidak dapat dihapus. Hubungi pengelola aplikasi.');

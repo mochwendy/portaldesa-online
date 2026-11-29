@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { base44 } from '@/api/base44Client';
+import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import { Search, Plus, Pencil, Trash2, Filter, Download, Upload, ChevronLeft, ChevronRight, Loader2, Eye } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
 import StatusBadge from '@/components/StatusBadge';
@@ -98,13 +98,14 @@ export default function Penduduk() {
       
       // No audit filter - use regular filter
       const query = buildQuery();
+        const pendudukEntity = createSupabaseEntity('Penduduk');
         const [result, count] = await Promise.all([
-          base44.entities.Penduduk.filter(query, {
+          pendudukEntity.filter(query, {
             sort: 'nama_lengkap',
             limit: PAGE_SIZE,
             ...(activeCursor ? { cursor: activeCursor } : {}),
           }),
-          base44.entities.Penduduk.count(query),
+          pendudukEntity.count(query),
         ]);
         if (requestId !== requestRef.current) return;
         setRows(result.items || []);
@@ -133,7 +134,8 @@ export default function Penduduk() {
 
   const remove = async (id) => {
     if (!confirm('Hapus data penduduk ini?')) return;
-    await base44.entities.Penduduk.delete(id);
+    const entity = createSupabaseEntity('Penduduk');
+    await entity.delete(id);
     refresh();
   };
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { base44 } from '@/api/base44Client';
+import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import {
   FileText, Plus, Search, Filter, CheckCircle, Clock, XCircle, FilePen, MessageSquare, Send, ExternalLink
 } from 'lucide-react';
@@ -27,7 +27,8 @@ export default function LayananSurat() {
   const load = async () => {
     setLoading(true);
     try {
-      const data = await base44.entities.SuratKeterangan.list('-created_date', 200);
+      const entity = createSupabaseEntity('SuratKeterangan');
+      const data = await entity.list('-created_date', 200);
       setRecords(data?.items || data);
     } catch (e) { console.error(e); }
     finally { setLoading(false); }
@@ -56,7 +57,8 @@ export default function LayananSurat() {
     const suratLama = records.find((r) => r.id === id);
     const statusLama = suratLama?.status || '';
     
-    await base44.entities.SuratKeterangan.update(id, {
+    const entity = createSupabaseEntity('SuratKeterangan');
+    await entity.update(id, {
       status,
       tanggal_selesai: status === 'Selesai' ? today : undefined
     });
@@ -79,7 +81,8 @@ export default function LayananSurat() {
 
   const remove = async (id) => {
     if (!confirm('Hapus pengajuan surat ini?')) return;
-    await base44.entities.SuratKeterangan.delete(id);
+    const entity = createSupabaseEntity('SuratKeterangan');
+    await entity.delete(id);
     load();
   };
 

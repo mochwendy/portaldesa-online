@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { base44, toNumber } from '@/api/base44Client';
+import { createSupabaseEntity, toNumber } from '@/api/supabaseAdapter';
 import { Wallet, TrendingUp, TrendingDown, Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import {
@@ -18,7 +18,8 @@ export default function TransparansiAPBDesPublik() {
   useEffect(() => {
     (async () => {
       try {
-        const data = await base44.entities.APBDes.filter({ tahun_anggaran: 2026 });
+        const apbdesEntity = createSupabaseEntity('APBDes');
+        const data = await apbdesEntity.filter({ tahun_anggaran: 2026 });
         setRecords(Array.isArray(data) ? data : data?.items || []);
       } catch (e) { console.error(e); }
       finally { setLoading(false); }

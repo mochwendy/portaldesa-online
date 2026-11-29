@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { base44 } from '@/api/base44Client';
+import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import { supabase } from '@/lib/supabaseClient';
 import {
   Store, Plus, Search, Filter, X, Pencil, Trash2, MapPin, Phone, Tag, Upload, Loader2, ImageIcon
@@ -53,7 +53,8 @@ export default function UMKM() {
   const load = async () => {
     setLoading(true);
     try {
-      const data = await base44.entities.UMKM.list('-created_date', 200);
+      const entity = createSupabaseEntity('UMKM');
+      const data = await entity.list('-created_date', 200);
       setRecords(data?.items || data);
     } catch (e) { console.error(e); }
     finally { setLoading(false); }
@@ -171,9 +172,11 @@ export default function UMKM() {
     }
 
     if (editingId) {
-      await base44.entities.UMKM.update(editingId, finalForm);
+      const entity = createSupabaseEntity('UMKM');
+      await entity.update(editingId, finalForm);
     } else {
-      await base44.entities.UMKM.create(finalForm);
+      const entity = createSupabaseEntity('UMKM');
+      await entity.create(finalForm);
     }
     setDialogOpen(false);
     load();
@@ -181,7 +184,8 @@ export default function UMKM() {
 
   const remove = async (id) => {
     if (!confirm('Hapus UMKM ini?')) return;
-    await base44.entities.UMKM.delete(id);
+    const entity = createSupabaseEntity('UMKM');
+    await entity.delete(id);
     load();
   };
 

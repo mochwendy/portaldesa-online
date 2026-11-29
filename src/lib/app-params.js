@@ -4,13 +4,13 @@ const isClearAccessTokenRequested = () =>
 	!isNode && new URLSearchParams(window.location.search).get("clear_access_token") === 'true';
 
 const clearStoredAccessToken = () => {
-	window.localStorage.removeItem('base44_access_token');
+	window.localStorage.removeItem('simdesta_auth_token');
 	window.localStorage.removeItem('token');
 }
 
 function getAccessToken() {
 	if (isNode) return null;
-	return localStorage.getItem('base44_access_token') || localStorage.getItem('token') || null;
+	return localStorage.getItem('simdesta_auth_token') || localStorage.getItem('token') || null;
 }
 
 const getAppParams = () => {

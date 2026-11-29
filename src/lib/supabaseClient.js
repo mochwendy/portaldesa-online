@@ -93,3 +93,4 @@ export function toNumber(val) {
   const num = parseFloat(cleaned);
   return Number.isFinite(num) ? num : 0;
 }
+export const supabaseClient = supabase;

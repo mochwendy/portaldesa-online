@@ -4,8 +4,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { ROLE_LEVELS, SUPER_ADMIN_CREDENTIALS } from '@/lib/AuthContext';
 
 /**
- * Menggunakan data pengguna dari AuthContext (sudah diload via base44.entities.AkunAkses.list()
- * yang memprioritaskan localStorage) untuk pengecekan hak akses per modul.
+ * Menggunakan data pengguna dari AuthContext (sudah diload via AuthContext yang memprioritaskan localStorage) untuk pengecekan hak akses per modul.
  * Hanya Super Admin yang bypass filter. SEMUA grup lain (ADM, KADES, SEKDES, STAF, WARGA)
  * WAJIB mengikuti matriks group.permissions (sudah dibatasi simdesta_enabled_modules).
  */

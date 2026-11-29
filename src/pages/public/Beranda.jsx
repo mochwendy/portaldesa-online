@@ -1,7 +1,7 @@
 import { FileText } from "lucide-react";
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { base44, fetchEntitiesLocal, fetchFunctionLocal, toNumber } from '@/api/base44Client';
+import { createSupabaseEntity, fetchEntitiesLocal, fetchFunctionLocal, toNumber } from '@/api/supabaseAdapter';
 import {
   Users, Store, Wallet, ArrowRight,
   MapPin, MessagesSquare, ShoppingBag, ClipboardList,
@@ -12,7 +12,7 @@ import BerandaUmkm from '@/components/public/BerandaUmkm';
 import PendudukStatsGrid from '@/components/penduduk/PendudukStatsGrid';
 import PendudukCharts from '@/components/penduduk/PendudukCharts';
 import useWebsiteSettings from '@/hooks/useWebsiteSettings';
-import { IS_LOCALHOST } from '@/api/base44Client';
+import { IS_LOCALHOST } from '@/api/supabaseAdapter';
 
 const safeArray = (val) => (Array.isArray(val) ? val : []);
 const safeNum = (val) => (val != null ? val : 0);
@@ -187,13 +187,13 @@ export default function Beranda() {
           });
         } else {
           const [profil, aspirasiStats, suratStats, pendudukStats, umkm, apbdes, realisasi] = await Promise.all([
-            safe(() => base44.entities.ProfilDesa.list({ sort: '-created_date', limit: 1 }), []),
-            safe(() => base44.functions.invoke('getAspirasiStats').then((res) => res.data), null),
-            safe(() => base44.functions.invoke('getSuratStats').then((res) => res.data), null),
-            safe(() => base44.functions.invoke('getPendudukStats').then((res) => res.data), null),
-            safe(() => base44.entities.UMKM.filter({ status: 'Aktif' }), []),
-            safe(() => base44.entities.APBDes.filter({ tahun_anggaran: 2026 }), []),
-            safe(() => base44.entities.RealisasiPembangunan.list({ sort: '-created_date', limit: 50 }), []),
+            safe(() => createSupabaseEntity('ProfilDesa').list({ sort: '-created_date', limit: 1 }), []),
+            safe(() => fetchFunctionLocal('getAspirasiStats').then((res) => res.data), null),
+            safe(() => fetchFunctionLocal('getSuratStats').then((res) => res.data), null),
+            safe(() => fetchFunctionLocal('getPendudukStats').then((res) => res.data), null),
+            safe(() => createSupabaseEntity('UMKM').filter({ status: 'Aktif' }), []),
+            safe(() => createSupabaseEntity('APBDes').filter({ tahun_anggaran: 2026 }), []),
+            safe(() => createSupabaseEntity('RealisasiPembangunan').list({ sort: '-created_date', limit: 50 }), []),
           ]);
 
           const profilData = safeArray(listOf(profil))[0] || await safe(() => fetchEntitiesLocal('ProfilDesa'), null);

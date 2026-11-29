@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { base44 } from '@/api/base44Client';
+import { createSupabaseEntity } from '@/api/supabaseAdapter';
 
 const ProfilDesaPublik = () => {
   const [data, setData] = useState(null);
@@ -8,7 +8,8 @@ const ProfilDesaPublik = () => {
   useEffect(() => {
     (async () => {
       try {
-        const rows = await base44.entities.ProfilDesa.list();
+        const profilDesaEntity = createSupabaseEntity('ProfilDesa');
+        const rows = await profilDesaEntity.list();
         const data = (rows?.items || rows);
         setData(data[0] || {});
       } catch (e) {

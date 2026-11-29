@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { base44, toNumber } from '@/api/base44Client';
+import { createSupabaseEntity, toNumber } from '@/api/supabaseAdapter';
 import { fetchPublicFileUrl } from '@/lib/publicFiles';
 import { Download, FileText, MapPin, Loader2, CheckCircle2, Clock, TrendingUp } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
@@ -30,9 +30,11 @@ export default function RencanaPembangunanPublik() {
   useEffect(() => {
     (async () => {
       try {
+        const usulanEntity = createSupabaseEntity('UsulanPembangunan');
+        const dokumenEntity = createSupabaseEntity('DokumenPembangunan');
         const [u, d] = await Promise.all([
-          base44.entities.UsulanPembangunan.list('-tanggal_usulan', 500),
-          base44.entities.DokumenPembangunan.filter({ status: 'Aktif' }),
+          usulanEntity.list('-tanggal_usulan', 500),
+          dokumenEntity.filter({ status: 'Aktif' }),
         ]);
         setUsulan(normalizeUsulanData(u?.items || u));
         setDokumen(normalizeUsulanData(d?.items || d));

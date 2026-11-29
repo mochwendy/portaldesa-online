@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { base44 } from '@/api/base44Client';
+import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
   DialogFooter, DialogClose, DialogDescription
@@ -55,10 +55,11 @@ export default function MenuPortalFormDialog({ open, onOpenChange, editingItem, 
         is_external: !!form.is_external,
         kategori: form.kategori || 'menu_utama',
       };
+      const menuPortalEntity = createSupabaseEntity('MenuPortal');
       if (editingItem) {
-        await base44.entities.MenuPortal.update(editingItem.id, data);
+        await menuPortalEntity.update(editingItem.id, data);
       } else {
-        await base44.entities.MenuPortal.create(data);
+        await menuPortalEntity.create(data);
       }
       onOpenChange(false);
       onSaved();

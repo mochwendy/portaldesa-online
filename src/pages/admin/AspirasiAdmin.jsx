@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { base44 } from '@/api/base44Client';
+import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import PageHeader from '@/components/PageHeader';
 import AspirasiStats from '@/components/aspirasi/AspirasiStats';
 import AspirasiTable from '@/components/aspirasi/AspirasiTable';
@@ -45,12 +45,13 @@ export default function AspirasiAdmin() {
     setLoading(true);
     try {
       const query = buildQuery();
+      const entity = createSupabaseEntity('Aspirasi');
       const [page, total, baru, diproses, selesai] = await Promise.all([
-        base44.entities.Aspirasi.filter(query, { sort: '-created_date', limit: 50 }),
-        base44.entities.Aspirasi.count(query),
-        base44.entities.Aspirasi.count({ status: 'Baru' }),
-        base44.entities.Aspirasi.count({ status: 'Diproses' }),
-        base44.entities.Aspirasi.count({ status: 'Selesai' }),
+        entity.filter(query, { sort: '-created_date', limit: 50 }),
+        entity.count(query),
+        entity.count({ status: 'Baru' }),
+        entity.count({ status: 'Diproses' }),
+        entity.count({ status: 'Selesai' }),
       ]);
       setItems(page?.items || []);
       setStats({ total, baru, diproses, selesai });
@@ -73,7 +74,8 @@ export default function AspirasiAdmin() {
 
   const remove = async (item) => {
     if (!confirm(`Hapus aspirasi ${item.nomor_tiket} dari ${item.nama}?`)) return;
-    await base44.entities.Aspirasi.delete(item.id);
+    const entity = createSupabaseEntity('Aspirasi');
+    await entity.delete(item.id);
     loadData();
   };
 

@@ -27,7 +27,8 @@ export default function DokumenManager({ dokumen, onRefresh }) {
       const { data, error } = await supabase.storage.from('surat-pdf').upload(filePath, file, { cacheControl: '3600', upsert: true });
       if (error) throw error;
       const fileUri = data.path;
-      await base44.entities.DokumenPembangunan.create({ ...form, tahun: Number(form.tahun), file_uri: fileUri });
+      const entity = createSupabaseEntity('DokumenPembangunan');
+      await entity.create({ ...form, tahun: Number(form.tahun), file_uri: fileUri });
       setForm({ nama_dokumen: '', jenis_dokumen: 'Juklak', tahun: 2026, deskripsi: '', tanggal_upload: new Date().toISOString().split('T')[0] });
       setFile(null);
       e.target.reset();
@@ -46,7 +47,8 @@ export default function DokumenManager({ dokumen, onRefresh }) {
 
   const handleDelete = async (doc) => {
     if (!confirm(`Hapus dokumen "${doc.nama_dokumen}"?`)) return;
-    await base44.entities.DokumenPembangunan.delete(doc.id);
+    const entity = createSupabaseEntity('DokumenPembangunan');
+    await entity.delete(doc.id);
     onRefresh();
   };
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { base44 } from '@/api/base44Client';
+import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import PageHeader from '@/components/PageHeader';
 import RealisasiFormDialog from '@/components/realisasi/RealisasiFormDialog';
 import RealisasiDetailDialog from '@/components/realisasi/RealisasiDetailDialog';
@@ -34,9 +34,11 @@ export default function RealisasiPembangunanAdmin() {
 
   const load = useCallback(async () => {
     try {
+      const realisasiEntity = createSupabaseEntity('RealisasiPembangunan');
+      const profilEntity = createSupabaseEntity('ProfilDesa');
       const [res, profilRes] = await Promise.all([
-        base44.entities.RealisasiPembangunan.filter({}, { sort: '-created_date', limit: 100 }),
-        base44.entities.ProfilDesa.filter({}, { limit: 1 }),
+        realisasiEntity.filter({}, { sort: '-created_date', limit: 100 }),
+        profilEntity.filter({}, { limit: 1 }),
       ]);
       setItems(res.items || []);
       if (profilRes.items?.length > 0) setProfilDesa(profilRes.items[0]);
@@ -56,7 +58,8 @@ export default function RealisasiPembangunanAdmin() {
     if (!window.confirm(`Hapus kegiatan "${item.nama_kegiatan}"?`)) return;
     setDeletingId(item.id);
     try {
-      await base44.entities.RealisasiPembangunan.delete(item.id);
+      const entity = createSupabaseEntity('RealisasiPembangunan');
+      await entity.delete(item.id);
       setItems((prev) => prev.filter((i) => i.id !== item.id));
     } catch (e) { console.error(e); }
     finally { setDeletingId(null); }

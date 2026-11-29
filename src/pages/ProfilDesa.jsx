@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { base44 } from '@/api/base44Client';
+import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import {
   Building2, MapPin, Users, Ruler, Home, Pencil, Plus, X,
   Briefcase, Camera, Eye, Target
@@ -29,7 +29,8 @@ export default function ProfilDesa() {
   const load = async () => {
     setLoading(true);
     try {
-      const data = await base44.entities.ProfilDesa.list('-created_date', 1);
+      const profilDesaEntity = createSupabaseEntity('ProfilDesa');
+      const data = await profilDesaEntity.list('-created_date', 1);
       const items = data?.items || data;
       if (items.length > 0) {
         setProfil(items[0]);

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { base44, toNumber } from '@/api/base44Client';
+import { createSupabaseEntity, toNumber } from '@/api/supabaseAdapter';
 import {
   Wallet, TrendingUp, TrendingDown, Filter, Plus, X, Pencil, Trash2
 } from 'lucide-react';
@@ -43,7 +43,8 @@ export default function TransparansiAPBDes() {
   const load = async () => {
     setLoading(true);
     try {
-      const data = await base44.entities.APBDes.filter({ tahun_anggaran: 2026 });
+      const entity = createSupabaseEntity('APBDes');
+      const data = await entity.filter({ tahun_anggaran: 2026 });
       setRecords(Array.isArray(data) ? data : data?.items || []);
     } catch (e) { console.error(e); }
     finally { setLoading(false); }
@@ -79,10 +80,11 @@ export default function TransparansiAPBDes() {
   const openEdit = (r) => { setForm(r); setEditingId(r.id); setDialogOpen(true); };
 
   const save = async () => {
+    const entity = createSupabaseEntity('APBDes');
     if (editingId) {
-      await base44.entities.APBDes.update(editingId, form);
+      await entity.update(editingId, form);
     } else {
-      await base44.entities.APBDes.create(form);
+      await entity.create(form);
     }
     setDialogOpen(false);
     load();
@@ -90,7 +92,8 @@ export default function TransparansiAPBDes() {
 
   const remove = async (id) => {
     if (!confirm('Hapus item anggaran ini?')) return;
-    await base44.entities.APBDes.delete(id);
+    const entity = createSupabaseEntity('APBDes');
+    await entity.delete(id);
     load();
   };
 

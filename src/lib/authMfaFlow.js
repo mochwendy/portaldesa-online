@@ -1,4 +1,4 @@
-import { base44 } from '@/api/base44Client';
+import { supabaseClient } from '@/lib/supabaseClient';
 import { appParams } from '@/lib/app-params';
 
 // The app's own MFA: sign-in challenge, enrollment and factor management, against the app's
@@ -47,7 +47,7 @@ export function mfaSession(challenge) {
   const call = async (suffix, body, method) => {
     const result = await request(`mfa/${suffix}`, { method, body, token: credential });
     if (result.mfa_management_token) credential = result.mfa_management_token;
-    if (result.access_token) base44.auth.setToken(result.access_token);
+    if (result.access_token) supabaseClient.auth.setAccessToken(result.access_token);
     return result;
   };
   return {
@@ -108,7 +108,7 @@ export async function signInWithProvider(provider, returnTo, { manage = false } 
   const info = await loadSignInOptions();
   // Enterprise SSO sign-in is exempt from Base44 MFA; only managing factors asks for it.
   if (!manage && (info.auth_config?.mfa_policy !== 'required' || provider === 'sso')) {
-    return base44.auth.loginWithProvider(provider, returnTo);
+    return supabaseClient.auth.signInWithOAuth({ provider });
   }
   if (isInAppBrowser()) {
     // In-app browsers hand sign-in to the system browser through the platform's MFA page.

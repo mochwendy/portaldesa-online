@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { base44 } from '@/api/base44Client';
+import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import { Building2, Phone, Mail, User } from 'lucide-react';
 
 export default function PerangkatDesaPublik() {
@@ -9,7 +9,8 @@ export default function PerangkatDesaPublik() {
   useEffect(() => {
     (async () => {
       try {
-        const data = await base44.entities.PerangkatDesa.list('urutan', 100);
+        const perangkatDesaEntity = createSupabaseEntity('PerangkatDesa');
+        const data = await perangkatDesaEntity.list('urutan', 100);
         setRecords(data?.items || data);
       } catch (e) { console.error(e); }
       finally { setLoading(false); }

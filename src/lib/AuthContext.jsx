@@ -1,5 +1,5 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
-import { base44 } from '@/api/base44Client';
+import { createSupabaseEntity, getAppSetting } from '@/api/supabaseAdapter';
 import { appParams } from '@/lib/app-params';
 
 // 4-Tier Role Hierarchy constants (kept for backward compatibility with other components)
@@ -94,9 +94,9 @@ export const AuthProvider = ({ children }) => {
       setIsLoadingPublicSettings(true);
       setAuthError(null);
 
-      // Load from base44.entities (prioritizes localStorage, falls back to CSV)
-      // This ensures we use the SAME data source as UserAccounts.jsx and login()
-      const akunList = await base44.entities.AkunAkses.list({ sort: 'nama', limit: 500 });
+      // Load from supabaseAdapter (prioritizes Supabase, falls back to localStorage)
+      const akunEntity = createSupabaseEntity('AkunAkses');
+      const akunList = await akunEntity.list({ sort: 'nama', limit: 500 });
       const akunRows = Array.isArray(akunList) ? akunList : (akunList?.items || []);
       setCsvAccounts(Array.isArray(akunRows) ? akunRows : []);
 
@@ -141,7 +141,8 @@ export const AuthProvider = ({ children }) => {
             // Also ensure grup_nama is populated from UserGroup if missing
             if (!parsedUser.grup_nama && parsedUser.grup_kode) {
               try {
-                const groupList = await base44.entities.UserGroup.list({ limit: 500 });
+                const groupEntity = createSupabaseEntity('UserGroup');
+                const groupList = await groupEntity.list({ limit: 500 });
                 const groups = Array.isArray(groupList) ? groupList : (groupList?.items || []);
                 const userGroup = (Array.isArray(groups) ? groups : []).find(g => g.kode === parsedUser.grup_kode);
                 if (userGroup) {
@@ -154,7 +155,6 @@ export const AuthProvider = ({ children }) => {
           }
           setUser(parsedUser);
           setIsAuthenticated(true);
-          base44.auth.setToken(customToken);
         } catch (e) {
           localStorage.removeItem('simdesta_auth_token');
           localStorage.removeItem('simdesta_auth_user');
@@ -162,7 +162,7 @@ export const AuthProvider = ({ children }) => {
       }
 
       try {
-        const publicSettings = await base44.app.getPublicSettings();
+        const publicSettings = await getAppSetting('public');
         setAppPublicSettings(publicSettings || {});
       } catch (appError) {
         console.warn('Failed to load public settings:', appError);
@@ -203,11 +203,18 @@ export const AuthProvider = ({ children }) => {
       return;
     }
 
+    // base44.auth.me() is deprecated - checkUserAuth now relies on localStorage token
     try {
       setIsLoadingAuth(true);
-      const currentUser = await base44.auth.me();
-      setUser(currentUser);
-      setIsAuthenticated(true);
+      const customToken = localStorage.getItem('simdesta_auth_token');
+      const customUser = localStorage.getItem('simdesta_auth_user');
+      if (customToken && customUser) {
+        const parsedUser = JSON.parse(customUser);
+        setUser(parsedUser);
+        setIsAuthenticated(true);
+      } else {
+        setIsAuthenticated(false);
+      }
       setIsLoadingAuth(false);
       setAuthChecked(true);
     } catch (error) {
@@ -269,7 +276,6 @@ export const AuthProvider = ({ children }) => {
         const token = 'simdesta-token-super-admin-' + Date.now();
         localStorage.setItem('simdesta_auth_token', token);
         localStorage.setItem('simdesta_auth_user', JSON.stringify(userObj));
-        base44.auth.setToken(token);
 
         setUser(userObj);
         setIsAuthenticated(true);
@@ -277,7 +283,8 @@ export const AuthProvider = ({ children }) => {
         return { success: true, user: userObj, role: 'SUPER_ADMIN', isSuper: true };
       }
 
-      const akunList = await base44.entities.AkunAkses.list({ sort: 'nama', limit: 500 });
+      const akunEntity = createSupabaseEntity('AkunAkses');
+      const akunList = await akunEntity.list({ sort: 'nama', limit: 500 });
       const akunRows = Array.isArray(akunList) ? akunList : (akunList?.items || []);
 
       const matched = (Array.isArray(akunRows) ? akunRows : []).find((a) => 
@@ -319,7 +326,8 @@ export const AuthProvider = ({ children }) => {
       // Try to fetch UserGroup to get role_level and permissions
       if (matched.grup_kode) {
         try {
-          const groupList = await base44.entities.UserGroup.list({ limit: 500 });
+          const groupEntity = createSupabaseEntity('UserGroup');
+          const groupList = await groupEntity.list({ limit: 500 });
           const groups = Array.isArray(groupList) ? groupList : (groupList?.items || []);
           const userGroup = (Array.isArray(groups) ? groups : []).find(g => g.kode === matched.grup_kode);
           if (userGroup) {
@@ -386,7 +394,7 @@ export const AuthProvider = ({ children }) => {
       const token = 'simdesta-token-' + matched.id + '-' + Date.now();
       localStorage.setItem('simdesta_auth_token', token);
       localStorage.setItem('simdesta_auth_user', JSON.stringify(userObj));
-      base44.auth.setToken(token);
+      supabaseClient.auth.setAccessToken(token);
 
       setUser(userObj);
       setIsAuthenticated(true);
@@ -405,14 +413,12 @@ export const AuthProvider = ({ children }) => {
     sessionStorage.clear();
 
     if (shouldRedirect) {
-      base44.auth.logout(window.location.href);
-    } else {
-      base44.auth.logout();
+      window.location.href = '/login';
     }
   };
 
   const navigateToLogin = () => {
-    base44.auth.redirectToLogin(window.location.href);
+    window.location.href = '/login';
   };
 
   return (

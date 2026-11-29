@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { base44 } from '@/api/base44Client';
+import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import {
   Megaphone, Plus, Search, Filter, X, Pencil, Trash2, Calendar, User
 } from 'lucide-react';
@@ -45,7 +45,8 @@ export default function Pengumuman() {
   const load = async () => {
     setLoading(true);
     try {
-      const data = await base44.entities.Pengumuman.list('-tanggal_publikasi', 200);
+      const pengumumanEntity = createSupabaseEntity('Pengumuman');
+      const data = await pengumumanEntity.list('-tanggal_publikasi', 200);
       setRecords(data?.items || data);
     } catch (e) { console.error(e); }
     finally { setLoading(false); }
@@ -63,10 +64,11 @@ export default function Pengumuman() {
   const openEdit = (r) => { setForm(r); setEditingId(r.id); setDialogOpen(true); };
 
   const save = async () => {
+    const pengumumanEntity = createSupabaseEntity('Pengumuman');
     if (editingId) {
-      await base44.entities.Pengumuman.update(editingId, form);
+      await pengumumanEntity.update(editingId, form);
     } else {
-      await base44.entities.Pengumuman.create(form);
+      await pengumumanEntity.create(form);
     }
     setDialogOpen(false);
     load();
@@ -74,7 +76,8 @@ export default function Pengumuman() {
 
   const remove = async (id) => {
     if (!confirm('Hapus pengumuman ini?')) return;
-    await base44.entities.Pengumuman.delete(id);
+    const pengumumanEntity = createSupabaseEntity('Pengumuman');
+    await pengumumanEntity.delete(id);
     load();
   };
 

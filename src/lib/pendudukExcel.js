@@ -1,5 +1,5 @@
 import * as XLSX from 'xlsx';
-import { base44 } from '@/api/base44Client';
+import { createSupabaseEntity } from '@/api/supabaseAdapter';
 
 const text = (v) => (v === null || v === undefined ? '' : String(v).replace(/\s+/g, ' ').trim());
 const upper = (v) => text(v).toUpperCase();
@@ -240,18 +240,19 @@ export async function upsertPendudukBatch(rows) {
     for (const row of batch) {
       try {
         // Cek apakah NIK sudah ada
-        const existing = await base44.entities.Penduduk.filter(
+        const pendudukEntity = createSupabaseEntity('Penduduk');
+        const existing = await pendudukEntity.filter(
           { nik: { $regex: `^${row.nik}$` } },
           { limit: 1 }
         );
         
         if (existing.items && existing.items.length > 0) {
           // Update existing
-          await base44.entities.Penduduk.update(existing.items[0].id, row);
+          await pendudukEntity.update(existing.items[0].id, row);
           updated++;
         } else {
           // Insert new
-          await base44.entities.Penduduk.create(row);
+          await pendudukEntity.create(row);
           inserted++;
         }
       } catch (e) {

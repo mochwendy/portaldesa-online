@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { base44, toNumber } from '@/api/base44Client';
+import { createSupabaseEntity, toNumber } from '@/api/supabaseAdapter';
 import { Button } from '@/components/ui/button';
 import { Plus, Wallet, TrendingUp, AlertCircle } from 'lucide-react';
 import UsulanStats from '@/components/pembangunan/UsulanStats';
@@ -32,10 +32,13 @@ export default function UsulanPembangunanAdmin() {
 
   const loadData = async () => {
     try {
+      const usulanEntity = createSupabaseEntity('UsulanPembangunan');
+      const dokumenEntity = createSupabaseEntity('DokumenPembangunan');
+      const apbdesEntity = createSupabaseEntity('APBDes');
       const [u, d, a] = await Promise.all([
-        base44.entities.UsulanPembangunan.list('-created_date', 500),
-        base44.entities.DokumenPembangunan.filter({ status: 'Aktif' }),
-        base44.entities.APBDes.filter({ tahun_anggaran: 2026 }),
+        usulanEntity.list('-created_date', 500),
+        dokumenEntity.filter({ status: 'Aktif' }),
+        apbdesEntity.filter({ tahun_anggaran: 2026 }),
       ]);
       setUsulan(normalizeUsulanData(u?.items || u));
       setDokumen(normalizeUsulanData(d?.items || d));
@@ -56,8 +59,9 @@ export default function UsulanPembangunanAdmin() {
   });
 
   const handleSubmit = async (data) => {
-    if (editing) await base44.entities.UsulanPembangunan.update(editing.id, data);
-    else await base44.entities.UsulanPembangunan.create(data);
+    const entity = createSupabaseEntity('UsulanPembangunan');
+    if (editing) await entity.update(editing.id, data);
+    else await entity.create(data);
     setDialogOpen(false); setEditing(null); loadData();
   };
 
@@ -67,11 +71,13 @@ export default function UsulanPembangunanAdmin() {
   const handleDelete = async (u) => {
     if (!u) return;
     if (!confirm(`Hapus usulan "${u.judul_usulan || 'usulan'}"?`)) return;
-    await base44.entities.UsulanPembangunan.delete(u.id); loadData();
+    const entity = createSupabaseEntity('UsulanPembangunan');
+    await entity.delete(u.id); loadData();
   };
 
   const handleStatusChange = async (id, status) => {
-    await base44.entities.UsulanPembangunan.update(id, { status }); loadData();
+    const entity = createSupabaseEntity('UsulanPembangunan');
+    await entity.update(id, { status }); loadData();
   };
 
   const totalAnggaranUsulan = usulan.filter(u => u && (u?.status || u?.data?.status || 'Menunggu') !== 'Ditolak').reduce((s, u) => s + toNumber(u.estimasi_anggaran), 0);

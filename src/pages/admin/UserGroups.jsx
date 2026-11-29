@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { base44 } from '@/api/base44Client';
+import { createSupabaseEntity, fetchCSV, parseCSV } from '@/api/supabaseAdapter';
 import PageHeader from '@/components/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -11,7 +11,6 @@ import {
 } from 'lucide-react';
 import { ADMIN_MODULES, parsePermissions, countAllowedModules } from '@/lib/adminModules';
 import { ROLE_LABELS, ROLE_LEVELS } from '@/lib/AuthContext';
-import { fetchCSV, parseCSV } from '@/api/base44Client';
 
 export default function UserGroups() {
   const [groups, setGroups] = useState([]);
@@ -58,7 +57,8 @@ export default function UserGroups() {
       }
       
       // Find existing ADM group in Supabase (using normalized kode)
-      const existingGroups = await base44.entities.UserGroup.filter({ kode: { $in: ['ADM', 'KADES'] } });
+      const groupEntity = createSupabaseEntity('UserGroup');
+      const existingGroups = await groupEntity.filter({ kode: { $in: ['ADM', 'KADES'] } });
       const admGroup = Array.isArray(existingGroups) ? existingGroups.find(g => normalizeGroupKode(g.kode) === 'ADM' || g.kode === 'KADES') 
                           : (existingGroups.items?.find(g => normalizeGroupKode(g.kode) === 'ADM' || g.kode === 'KADES'));
       
@@ -75,7 +75,7 @@ export default function UserGroups() {
           urutan: admCsv.urutan ? Number(admCsv.urutan) : admGroup.urutan,
         };
         
-        await base44.entities.UserGroup.update(admGroup.id, payload);
+        await groupEntity.update(admGroup.id, payload);
         console.log('Recovered ADM group from CSV:', payload);
         // Reload after recovery
         await load();
@@ -90,7 +90,8 @@ export default function UserGroups() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await base44.entities.UserGroup.list({ sort: 'urutan', limit: 100 });
+      const groupEntity = createSupabaseEntity('UserGroup');
+      const res = await groupEntity.list({ sort: 'urutan', limit: 100 });
       const rawGroups = Array.isArray(res) ? res : [];
       // Normalize kode AND nama for all groups (ADMDES -> ADM, Admin Desa (ADMDES) -> Admin Desa)
       const normalizedGroups = rawGroups.map(g => {
@@ -134,7 +135,8 @@ export default function UserGroups() {
     if (!confirmed) return;
     setDeletingId(group.id);
     try {
-      await base44.entities.UserGroup.delete(group.id);
+      const groupEntity = createSupabaseEntity('UserGroup');
+      await groupEntity.delete(group.id);
       setGroups((prev) => prev.filter((g) => g.id !== group.id));
     } finally {
       setDeletingId(null);

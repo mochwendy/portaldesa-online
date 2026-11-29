@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { base44 } from '@/api/base44Client';
+import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -81,7 +81,8 @@ export default function PendudukFormDialog({ open, onOpenChange, initial, onSave
     if (!nik || !validateNikFormat(nik)) return;
     setCheckingNik(true);
     try {
-      const existing = await base44.entities.Penduduk.filter(
+      const entity = createSupabaseEntity('Penduduk');
+      const existing = await entity.filter(
         { nik: { $regex: `^${nik}$` } },
         { limit: 1 }
       );
@@ -156,8 +157,9 @@ export default function PendudukFormDialog({ open, onOpenChange, initial, onSave
       delete payload.created_date;
       delete payload.updated_date;
       delete payload.jumlah_anggota;
-      if (initial?.id) await base44.entities.Penduduk.update(initial.id, payload);
-      else await base44.entities.Penduduk.create(payload);
+      const entity = createSupabaseEntity('Penduduk');
+      if (initial?.id) await entity.update(initial.id, payload);
+      else await entity.create(payload);
       onOpenChange(false);
       onSaved();
     } finally {

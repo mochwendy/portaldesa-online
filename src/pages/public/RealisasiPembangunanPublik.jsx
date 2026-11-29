@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { base44, toNumber } from '@/api/base44Client';
+import { createSupabaseEntity, toNumber } from '@/api/supabaseAdapter';
 import { HardHat, Wallet, TrendingUp, CheckCircle2, MapPin, Calendar } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import RealisasiPhotoGallery from '@/components/realisasi/RealisasiPhotoGallery';
@@ -21,7 +21,8 @@ export default function RealisasiPembangunanPublik() {
   useEffect(() => {
     (async () => {
       try {
-        const { items: data } = await base44.entities.RealisasiPembangunan.filter(
+        const realisasiEntity = createSupabaseEntity('RealisasiPembangunan');
+        const { items: data } = await realisasiEntity.filter(
           {},
           { sort: '-persentase_progress', limit: 100 }
         );

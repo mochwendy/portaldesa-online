@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { base44 } from '@/api/base44Client';
+import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import {
   Share2, CheckCircle, AlertCircle, Clock, RefreshCw, Database,
   Building, Map, Globe, Server, Activity, Zap
@@ -11,7 +11,6 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
-import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import { isSupabaseConfigured } from '@/lib/supabaseClient';
 import { useToast } from '@/components/ui/use-toast';
 
@@ -67,7 +66,8 @@ export default function IntegrasiSistem() {
   const triggerSync = async (sistem) => {
     setSyncing(sistem.nama);
     try {
-      await base44.entities.IntegrasiLog.create({
+      const entity = createSupabaseEntity('IntegrasiLog');
+      await entity.create({
         sistem_tujuan: sistem.nama,
         level: sistem.level,
         jenis_data: 'Sinkronisasi data penduduk, APBDes, dan layanan',

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { base44 } from '@/api/base44Client';
+import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import { Search, Newspaper, Calendar } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import {
@@ -22,7 +22,8 @@ export default function BeritaPublik() {
   useEffect(() => {
     (async () => {
       try {
-        const data = await base44.entities.Berita.filter({ status: 'Dipublikasi' }, '-tanggal_publikasi', 100);
+        const entity = createSupabaseEntity('Berita');
+        const data = await entity.filter({ status: 'Dipublikasi' }, { sort: '-tanggal_publikasi', limit: 100 });
         setRecords(normalizeBeritaData(data?.items || data));
       } catch (e) { console.error(e); }
       finally { setLoading(false); }

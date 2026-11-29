@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { base44 } from '@/api/base44Client';
+import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import { ArrowLeft, Calendar, User, Newspaper } from 'lucide-react';
 
 function normalizeBeritaData(item) {
@@ -15,7 +15,8 @@ export default function BeritaDetail() {
   useEffect(() => {
     (async () => {
       try {
-        const data = await base44.entities.Berita.get(id);
+        const entity = createSupabaseEntity('Berita');
+        const data = await entity.get(id);
         setBerita(normalizeBeritaData(data));
       } catch (e) { console.error(e); }
       finally { setLoading(false); }

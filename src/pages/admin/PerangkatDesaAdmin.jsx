@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { base44 } from '@/api/base44Client';
+import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import { Plus, Pencil, Trash2, User, Phone, Mail } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
 import { Button } from '@/components/ui/button';
@@ -33,7 +33,8 @@ export default function PerangkatDesaAdmin() {
   const load = async () => {
     setLoading(true);
     try {
-      const data = await base44.entities.PerangkatDesa.list('urutan', 100);
+      const perangkatDesaEntity = createSupabaseEntity('PerangkatDesa');
+      const data = await perangkatDesaEntity.list('urutan', 100);
       setRecords(data?.items || data);
     } catch (e) { console.error(e); }
     finally { setLoading(false); }
@@ -45,10 +46,11 @@ export default function PerangkatDesaAdmin() {
   const openEdit = (r) => { setForm({ ...r }); setEditId(r.id); setDialogOpen(true); };
 
   const save = async () => {
+    const perangkatDesaEntity = createSupabaseEntity('PerangkatDesa');
     if (editId) {
-      await base44.entities.PerangkatDesa.update(editId, form);
+      await perangkatDesaEntity.update(editId, form);
     } else {
-      await base44.entities.PerangkatDesa.create(form);
+      await perangkatDesaEntity.create(form);
     }
     setDialogOpen(false);
     load();
@@ -56,7 +58,8 @@ export default function PerangkatDesaAdmin() {
 
   const remove = async (id) => {
     if (!confirm('Hapus perangkat desa ini?')) return;
-    await base44.entities.PerangkatDesa.delete(id);
+    const perangkatDesaEntity = createSupabaseEntity('PerangkatDesa');
+    await perangkatDesaEntity.delete(id);
     load();
   };
 
