@@ -25,6 +25,29 @@ function updateFavicon(logoUrl) {
   }
 }
 
+function getValidNamaDesa(settings) {
+  const nama = settings?.nama_desa;
+  if (!nama || nama.trim() === '' || nama.toLowerCase() === 'default') {
+    return 'SIMDESTA';
+  }
+  return nama;
+}
+
+function updateDocumentTitle(settings) {
+  const namaDesa = getValidNamaDesa(settings);
+  const kecamatan = settings?.kecamatan || '';
+  const kabupaten = settings?.kabupaten || '';
+  const tagline = settings?.hero_deskripsi || '';
+  
+  if (kecamatan && kabupaten) {
+    document.title = `${namaDesa} - ${kecamatan}, ${kabupaten}`;
+  } else if (tagline) {
+    document.title = `${namaDesa} - ${tagline}`;
+  } else {
+    document.title = namaDesa;
+  }
+}
+
 export default function useWebsiteSettings() {
   const [settings, setSettings] = useState(getSettingsCache() || DEFAULT_SETTINGS);
   const [loading, setLoading] = useState(!getSettingsCache());
@@ -48,6 +71,7 @@ export default function useWebsiteSettings() {
   useEffect(() => {
     if (!loading && settings) {
       updateFavicon(settings.logo_url);
+      updateDocumentTitle(settings);
     }
   }, [settings, loading]);
 

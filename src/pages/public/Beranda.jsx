@@ -15,6 +15,7 @@ import BerandaUmkm from '@/components/public/BerandaUmkm';
 import PendudukStatsGrid from '@/components/penduduk/PendudukStatsGrid';
 import PendudukCharts from '@/components/penduduk/PendudukCharts';
 import useWebsiteSettings from '@/hooks/useWebsiteSettings';
+import { getValidNamaDesa } from '@/lib/websiteSettings';
 
 const safeArray = (val) => (Array.isArray(val) ? val : []);
 const safeNum = (val) => (val != null ? val : 0);
@@ -114,36 +115,68 @@ export default function Beranda() {
     { to: '/transparansi-apbdes', icon: Wallet, label: 'Transparansi APBDes', desc: 'Anggaran & realisasi desa' },
   ];
 
+  const hasHeaderImage = (settings.gaya_hero === 'tengah' || settings.gaya_hero === 'kiri') && settings.header_image_url;
+
   return (
     <div className="bg-slate-50 min-h-screen">
       <div className="flex flex-col space-y-6 md:space-y-12">
         {/* Hero */}
-        <section className="relative py-8 md:py-16 bg-gradient-to-br from-sky-50 via-teal-50/60 to-white overflow-hidden border-b border-slate-200">
+        <section className="relative py-8 md:py-16 overflow-hidden border-b border-slate-200">
+          {/* Background image for 'tengah' or 'kiri' layout */}
+          {hasHeaderImage && (
+            <div className="absolute inset-0 z-0">
+              <img
+                src={settings.header_image_url}
+                alt="Header background"
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-b from-slate-950/70 via-slate-900/60 to-slate-950/75" />
+            </div>
+          )}
+          {!hasHeaderImage && (
+            <div className="absolute inset-0 z-0 bg-gradient-to-br from-sky-50 via-teal-50/60 to-white" />
+          )}
           <div className="max-w-7xl mx-auto px-4 relative z-10">
-          <div className="max-w-3xl mx-auto text-center">
-            <span className="inline-block px-4 py-1.5 rounded-full bg-teal-100 text-teal-800 text-xs font-semibold uppercase tracking-wider mb-4 shadow-sm">
-              PORTAL DIGITAL RESMI DESA
-            </span>
-            <h1 className="text-2xl sm:text-3xl md:text-5xl font-extrabold tracking-tight mb-4 text-slate-900">
-              Desa Tagog Apu
-            </h1>
-            <p className="text-slate-600 text-xs sm:text-sm md:text-base max-w-2xl mb-6 mx-auto leading-relaxed">
-              Smart Society — Menghadirkan kemudahan pelayanan administrasi, transparansi anggaran, dan pemberdayaan ekonomi warga dalam satu genggaman.
-            </p>
-            <div className="flex flex-wrap gap-3 justify-center">
-              <Link to="/layanan-surat" className="inline-flex items-center gap-2 bg-teal-600 text-white px-4 py-2 text-xs sm:text-sm font-semibold shadow-md shadow-teal-600/30 hover:bg-teal-700 transition-all">
-                <FileText className="w-4 h-4" /> Ajukan Surat Online
-              </Link>
-              <Link to="/marketplace-umkm" className="inline-flex items-center gap-2 bg-white text-slate-700 border border-slate-200 px-4 py-2 text-xs sm:text-sm font-semibold shadow-sm hover:bg-slate-50 transition-all">
-                <Store className="w-4 h-4 text-teal-600" /> Jelajahi UMKM
-              </Link>
-              <Link to="/aspirasi" className="inline-flex items-center gap-2 bg-white text-slate-700 border border-slate-200 px-4 py-2 text-xs sm:text-sm font-semibold shadow-sm hover:bg-slate-50 transition-all">
-                <MessagesSquare className="w-4 h-4 text-teal-600" /> Aspirasi Warga
-              </Link>
+            <div className={`max-w-3xl mx-auto text-center ${settings.gaya_hero === 'kiri' ? 'mx-0 text-left' : ''}`}>
+              <span className={`inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider mb-4 shadow-sm ${
+                hasHeaderImage
+                  ? 'bg-emerald-950/75 text-emerald-200 border border-emerald-400/30 backdrop-blur-sm'
+                  : 'bg-teal-100 text-teal-800'
+              }`}>
+                PORTAL DIGITAL RESMI DESA
+              </span>
+              <h1 className={`text-2xl sm:text-3xl md:text-5xl font-extrabold tracking-tight mb-4 ${
+                hasHeaderImage ? 'text-white drop-shadow-md' : 'text-slate-900'
+              }`}>
+                {getValidNamaDesa(settings)}
+              </h1>
+              {settings.hero_deskripsi ? (
+                <p className={`text-xs sm:text-sm md:text-base max-w-2xl mb-6 mx-auto leading-relaxed ${settings.gaya_hero === 'kiri' ? 'mx-0' : ''} ${
+                  hasHeaderImage ? 'text-slate-100 font-normal drop-shadow-sm' : 'text-slate-600'
+                }`}>
+                  {settings.hero_deskripsi}
+                </p>
+              ) : (
+                <p className={`text-xs sm:text-sm md:text-base max-w-2xl mb-6 mx-auto leading-relaxed ${settings.gaya_hero === 'kiri' ? 'mx-0' : ''} ${
+                  hasHeaderImage ? 'text-slate-100 font-normal drop-shadow-sm' : 'text-slate-600'
+                }`}>
+                  Smart Society — Menghadirkan kemudahan pelayanan administrasi, transparansi anggaran, dan pemberdayaan ekonomi warga dalam satu genggaman.
+                </p>
+              )}
+              <div className={`flex flex-wrap gap-3 ${settings.gaya_hero === 'kiri' ? 'justify-start' : 'justify-center'}`}>
+                <Link to="/layanan-surat" className="inline-flex items-center gap-2 bg-teal-600 text-white px-4 py-2 text-xs sm:text-sm font-semibold shadow-md shadow-teal-600/30 hover:bg-teal-700 transition-all">
+                  <FileText className="w-4 h-4" /> Ajukan Surat Online
+                </Link>
+                <Link to="/marketplace-umkm" className="inline-flex items-center gap-2 bg-white text-slate-700 border border-slate-200 px-4 py-2 text-xs sm:text-sm font-semibold shadow-sm hover:bg-slate-50 transition-all">
+                  <Store className="w-4 h-4 text-teal-600" /> Jelajahi UMKM
+                </Link>
+                <Link to="/aspirasi" className="inline-flex items-center gap-2 bg-white text-slate-700 border border-slate-200 px-4 py-2 text-xs sm:text-sm font-semibold shadow-sm hover:bg-slate-50 transition-all">
+                  <MessagesSquare className="w-4 h-4 text-teal-600" /> Aspirasi Warga
+                </Link>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
       {/* Stats */}
       <section className="max-w-7xl mx-auto px-4">
@@ -291,9 +324,9 @@ export default function Beranda() {
           <div className="rounded-3xl bg-gradient-to-br from-teal-700 to-teal-900 p-6 md:p-10 text-white shadow-xl grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
             <div>
               <span className="px-3 py-1 rounded-full bg-teal-600/60 text-teal-200 text-xs font-semibold uppercase tracking-wider">TENTANG KAMI</span>
-              <h2 className="text-3xl font-extrabold mt-3 mb-3">Desa {profil.nama_desa}</h2>
+              <h2 className="text-3xl font-extrabold mt-3 mb-3">Desa {profil.nama_desa || getValidNamaDesa(settings)}</h2>
               <div className="space-y-2 text-teal-100 text-sm">
-                <p className="flex items-center gap-2"><MapPin className="w-4 h-4 text-amber-400" /> {profil.kecamatan}, {profil.kabupaten}, {profil.provinsi}</p>
+                <p className="flex items-center gap-2"><MapPin className="w-4 h-4 text-amber-400" /> {profil.kecamatan || settings.kecamatan}, {profil.kabupaten || settings.kabupaten}, {profil.provinsi || settings.provinsi}</p>
                 <p>Luas Wilayah: {profil.luas_wilayah} km² · {profil.jumlah_rt} RT / {profil.jumlah_rw} RW</p>
                 <p className="leading-relaxed text-teal-50/90">{profil.potensi_ekonomi || 'Desa dengan potensi ekonomi, pertanian, dan pariwisata yang berkembang pesat.'}</p>
               </div>

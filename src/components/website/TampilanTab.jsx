@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import {
   FONT_OPTIONS,
-  HERO_OPTIONS,
   DEFAULT_PRIMARY_HEX,
   DEFAULT_ACCENT_HEX,
 } from '@/lib/websiteSettings';
@@ -75,19 +74,6 @@ export default function TampilanTab({ form, onChange }) {
             </SelectContent>
           </Select>
         </div>
-      </div>
-
-      <div className="space-y-2 max-w-md">
-        <Label>Layout Header Beranda</Label>
-        <Select value={form.gaya_hero || 'tengah'} onValueChange={(v) => onChange('gaya_hero', v)}>
-          <SelectTrigger><SelectValue /></SelectTrigger>
-          <SelectContent>
-            {HERO_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <p className="text-xs text-muted-foreground">
-          Mengatur posisi teks sambutan pada header portal. Pilihan “polos” menghilangkan foto latar.
-        </p>
       </div>
 
       <div className="rounded-xl border border-border bg-muted/40 p-4">

@@ -11,6 +11,14 @@ export const HERO_OPTIONS = [
   { value: 'polos', label: 'Polos tanpa foto' },
 ];
 
+export function getValidNamaDesa(settings) {
+  const nama = settings?.nama_desa;
+  if (!nama || nama.trim() === '' || nama.toLowerCase() === 'default') {
+    return 'SIMDESTA';
+  }
+  return nama;
+}
+
 export const DEFAULT_FOOTER_LINKS = [
   { label: 'Profil Desa', url: '/profil-desa' },
   { label: 'Perangkat Desa', url: '/perangkat-desa' },
@@ -30,6 +38,7 @@ export const DEFAULT_SETTINGS = {
   hero_badge: '',
   hero_judul: '',
   hero_deskripsi: '',
+  header_image_url: '',
   footer_narasi: '',
   footer_alamat: '',
   footer_telepon: '',
@@ -37,7 +46,7 @@ export const DEFAULT_SETTINGS = {
   footer_links: '',
   footer_copyright: '',
   app_id: 'default',
-  nama_desa: 'Default',
+  nama_desa: 'SIMDESTA',
   active_modules: [],
   paket: 'premium',
 };
@@ -80,7 +89,7 @@ export async function fetchSettings(force = false, appId = null) {
       if (isSupabaseConfigured()) {
         const entity = createSupabaseEntity('WebsiteSetting');
         // Filter by app_id in data JSONB
-        const list = await entity.filter({ 'data->>app_id': targetAppId }, { limit: 1 });
+        const list = await entity.filter({ app_id: targetAppId }, { limit: 1 });
         if (list.items.length > 0) {
           const setting = list.items[0];
           const data = setting.data || setting;

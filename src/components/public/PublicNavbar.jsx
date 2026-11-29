@@ -5,6 +5,7 @@ import { createSupabaseEntity } from '@/api/supabaseAdapter.js';
 import { Image } from '@/components/ui/image';
 import useWebsiteSettings from '@/hooks/useWebsiteSettings';
 import { useAuth } from '@/lib/AuthContext';
+import { getValidNamaDesa } from '@/lib/websiteSettings';
 
 const FALLBACK_ITEMS = [
   { to: '/', label: 'Beranda', end: true },
@@ -76,12 +77,16 @@ export default function PublicNavbar() {
               )}
             </div>
             <div>
-              <h1 className="font-extrabold text-base leading-tight text-slate-900">Desa Tagog Apu</h1>
-              <p className="text-[10px] text-slate-500 leading-tight">Kab. Bandung Barat</p>
+              <h1 className="font-extrabold text-base leading-tight text-slate-900">
+                {getValidNamaDesa(settings)}
+              </h1>
+              <p className="text-[10px] text-slate-500 leading-tight">
+                {settings.kecamatan ? `${settings.kecamatan}, ${settings.kabupaten}` : 'Kab. Bandung Barat'}
+              </p>
             </div>
           </Link>
 
-          <nav className="hidden lg:flex items-center gap-1 overflow-x-auto py-2">
+          <nav className="hidden lg:flex items-center gap-3 overflow-x-auto py-2 ml-4">
             {navItems.map((item) =>
               item.is_external ? (
                 <a

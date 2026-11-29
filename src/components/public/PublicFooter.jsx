@@ -3,10 +3,10 @@ import { Link } from 'react-router-dom';
 import { Building2, MapPin, Phone, Mail } from 'lucide-react';
 import { Image } from '@/components/ui/image';
 import useWebsiteSettings from '@/hooks/useWebsiteSettings';
-import { DEFAULT_FOOTER_LINKS, parseFooterLinks } from '@/lib/websiteSettings';
+import { DEFAULT_FOOTER_LINKS, parseFooterLinks, getValidNamaDesa } from '@/lib/websiteSettings';
 
 const DEFAULT_NARASI =
-  'Website resmi Pemerintah Desa Tagog Apu, Kecamatan Padalarang, Kabupaten Bandung Barat, Provinsi Jawa Barat.';
+  'Website resmi Pemerintah Desa.';
 
 export default function PublicFooter() {
   const { settings } = useWebsiteSettings();
@@ -15,7 +15,7 @@ export default function PublicFooter() {
   const narasi = settings.footer_narasi || DEFAULT_NARASI;
   const copyright =
     settings.footer_copyright ||
-    `© ${new Date().getFullYear()} Pemerintah Desa Tagog Apu. Dikelola oleh SIMDESTA (Sistem Informasi Manajemen Desa Terintegrasi).`;
+    `© ${new Date().getFullYear()} Pemerintah Desa ${getValidNamaDesa(settings)}. Dikelola oleh SIMDESTA (Sistem Informasi Manajemen Desa Terintegrasi).`;
 
   return (
     <footer className="bg-primary text-primary-foreground mt-16">
@@ -24,18 +24,18 @@ export default function PublicFooter() {
           <div>
             <div className="flex items-center gap-2.5 mb-4">
               <div className="w-10 h-10 rounded-xl bg-accent flex items-center justify-center overflow-hidden">
-                {settings.logo_url ? (
+                {settings.logo_url && settings.logo_url.trim() !== '' && !settings.logo_url.includes('base44.app') ? (
                   <Image src={settings.logo_url} alt="Logo Desa" className="w-full h-full" fittingType="fit" />
                 ) : (
                   <Building2 className="w-5 h-5 text-primary" />
                 )}
               </div>
               <div>
-                <h3 className="font-extrabold text-lg">Desa Tagog Apu</h3>
-                <p className="text-xs text-primary-foreground/60">Pemerintah Desa Tagog Apu</p>
+                <h3 className="font-extrabold text-lg">{getValidNamaDesa(settings)}</h3>
+                <p className="text-xs text-primary-foreground/60">Pemerintah Desa {getValidNamaDesa(settings)}</p>
               </div>
             </div>
-            <p className="text-sm text-primary-foreground/70 leading-relaxed">{narasi}</p>
+            <p className="text-sm text-primary-foreground/70 leading-relaxed text-justify">{narasi}</p>
           </div>
 
           <div>

@@ -14,6 +14,7 @@ import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import { getCurrentAppId } from '@/lib/tenantConfig';
 import useWebsiteSettings from '@/hooks/useWebsiteSettings';
 import { Image } from '@/components/ui/image';
+import { getValidNamaDesa } from '@/lib/websiteSettings';
 
 const LoadingScreen = () => (
   <div className="fixed inset-0 flex items-center justify-center bg-slate-50 z-50">
@@ -190,8 +191,8 @@ export default function Layout() {
               )}
             </div>
             <div>
-              <h1 className="font-extrabold text-lg leading-tight tracking-tight">SIMDESTA</h1>
-              <p className="text-xs text-primary-foreground/60">Desa Digital Mandiri</p>
+              <h1 className="font-extrabold text-lg leading-tight tracking-tight">{getValidNamaDesa(settings)}</h1>
+              <p className="text-xs text-primary-foreground/60">{settings.kecamatan ? `${settings.kecamatan}, ${settings.kabupaten}` : 'Desa Digital Mandiri'}</p>
             </div>
           </div>
         </div>

@@ -7,6 +7,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { Upload, Trash2, ImageIcon, Loader2 } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
 import { FileUpload } from '@/components/ui/file-upload';
+import { getValidNamaDesa } from '@/lib/websiteSettings';
 
 export default function IdentitasTab({ form, onChange }) {
   const inputRef = useRef(null);
@@ -41,6 +42,51 @@ export default function IdentitasTab({ form, onChange }) {
 
   return (
     <div className="space-y-6">
+      <div className="rounded-xl border border-border bg-muted/40 p-5">
+        <h3 className="font-semibold text-foreground mb-4">Identitas Instansi</h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <Label htmlFor="nama-desa">Nama Desa / Instansi</Label>
+            <Input
+              id="nama-desa"
+              placeholder="SIMDESTA"
+              value={form.nama_desa || ''}
+              onChange={(e) => onChange('nama_desa', e.target.value)}
+            />
+            <p className="text-xs text-muted-foreground">
+              Nama akan tampil di header, sidebar, footer, dan dokumen. Default: <span className="font-mono text-primary">SIMDESTA</span>
+            </p>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="kabupaten">Kabupaten / Kota</Label>
+            <Input
+              id="kabupaten"
+              placeholder="Kab. Bandung Barat"
+              value={form.kabupaten || ''}
+              onChange={(e) => onChange('kabupaten', e.target.value)}
+            />
+          </div>
+          <div className="space-y-2 sm:col-span-2">
+            <Label htmlFor="kecamatan">Kecamatan (Opsional)</Label>
+            <Input
+              id="kecamatan"
+              placeholder="Padalarang"
+              value={form.kecamatan || ''}
+              onChange={(e) => onChange('kecamatan', e.target.value)}
+            />
+          </div>
+        </div>
+        <div className="mt-4 p-3 rounded-lg bg-card border border-border">
+          <p className="text-sm font-medium text-foreground">Pratinjau Nama:</p>
+          <p className="text-lg font-extrabold text-primary mt-1">{getValidNamaDesa(form)}</p>
+          {form.kecamatan && form.kabupaten && (
+            <p className="text-sm text-muted-foreground mt-0.5">
+              {form.kecamatan}, {form.kabupaten}
+            </p>
+          )}
+        </div>
+      </div>
+
       <div>
         <Label>Logo Pemerintah Desa</Label>
         <div className="mt-3 flex flex-wrap items-center gap-5">

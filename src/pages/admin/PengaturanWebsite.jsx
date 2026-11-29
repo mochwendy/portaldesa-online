@@ -77,19 +77,13 @@ export default function PengaturanWebsite() {
         </Button>
       </PageHeader>
 
-      <Tabs defaultValue="tampilan" className="mt-6">
+      <Tabs defaultValue="identitas" className="mt-6">
         <TabsList className="w-full justify-start overflow-x-auto">
-          <TabsTrigger value="tampilan">Tampilan &amp; Warna</TabsTrigger>
-          <TabsTrigger value="identitas">Logo Website</TabsTrigger>
+          <TabsTrigger value="identitas">Identitas Instansi</TabsTrigger>
           <TabsTrigger value="header">Header Beranda</TabsTrigger>
-          <TabsTrigger value="footer">Footer, Kontak &amp; Tautan</TabsTrigger>
+          <TabsTrigger value="footer">Footer, Kontak & Tautan</TabsTrigger>
+          <TabsTrigger value="tampilan">Tampilan & Warna</TabsTrigger>
         </TabsList>
-
-        <TabsContent value="tampilan" className="mt-6">
-          <div className="bg-card border border-border rounded-2xl p-5">
-            <TampilanTab form={form} onChange={onChange} />
-          </div>
-        </TabsContent>
 
         <TabsContent value="identitas" className="mt-6">
           <div className="bg-card border border-border rounded-2xl p-5">
@@ -106,6 +100,12 @@ export default function PengaturanWebsite() {
         <TabsContent value="footer" className="mt-6">
           <div className="bg-card border border-border rounded-2xl p-5">
             <FooterTab form={form} onChange={onChange} />
+          </div>
+        </TabsContent>
+
+        <TabsContent value="tampilan" className="mt-6">
+          <div className="bg-card border border-border rounded-2xl p-5">
+            <TampilanTab form={form} onChange={onChange} />
           </div>
         </TabsContent>
       </Tabs>
