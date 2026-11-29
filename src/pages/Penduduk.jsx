@@ -98,19 +98,20 @@ export default function Penduduk() {
       
       // No audit filter - use regular filter
       const query = buildQuery();
-        const pendudukEntity = createSupabaseEntity('Penduduk');
-        const [result, count] = await Promise.all([
-          pendudukEntity.filter(query, {
-            sort: 'nama_lengkap',
-            limit: PAGE_SIZE,
-            ...(activeCursor ? { cursor: activeCursor } : {}),
-          }),
-          pendudukEntity.count(query),
-        ]);
-        if (requestId !== requestRef.current) return;
-        setRows(result.items || []);
-        setPageInfo({ has_more: result.has_more, next_cursor: result.next_cursor });
-        setTotal(count);
+      const pendudukEntity = createSupabaseEntity('Penduduk');
+      const [result, count] = await Promise.all([
+        pendudukEntity.filter(query, {
+          sort: 'nama_lengkap',
+          limit: PAGE_SIZE,
+          ...(activeCursor ? { cursor: activeCursor } : {}),
+        }),
+        pendudukEntity.count(query),
+      ]);
+      if (requestId !== requestRef.current) return;
+      const items = Array.isArray(result) ? result : (result?.items || result?.data || []);
+      setRows(items);
+      setPageInfo({ has_more: result?.has_more, next_cursor: result?.next_cursor });
+      setTotal(count);
     } catch (e) {
       // Jika audit filter gagal, tampilkan data kosong (tidak fallback ke seluruh warga)
       if (requestId === requestRef.current) {

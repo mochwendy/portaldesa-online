@@ -1,7 +1,10 @@
 import { FileText } from "lucide-react";
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { createSupabaseEntity, fetchEntitiesLocal, fetchFunctionLocal, toNumber } from '@/api/supabaseAdapter';
+import { createSupabaseEntity, fetchEntitiesLocal, toNumber, IS_LOCALHOST } from '@/api/supabaseAdapter';
+import { fetchPendudukStats } from '@/lib/pendudukStats';
+import { fetchAspirasiStats } from '@/lib/aspirasiStats';
+import { fetchSuratStats } from '@/lib/suratStats';
 import {
   Users, Store, Wallet, ArrowRight,
   MapPin, MessagesSquare, ShoppingBag, ClipboardList,
@@ -12,7 +15,6 @@ import BerandaUmkm from '@/components/public/BerandaUmkm';
 import PendudukStatsGrid from '@/components/penduduk/PendudukStatsGrid';
 import PendudukCharts from '@/components/penduduk/PendudukCharts';
 import useWebsiteSettings from '@/hooks/useWebsiteSettings';
-import { IS_LOCALHOST } from '@/api/supabaseAdapter';
 
 const safeArray = (val) => (Array.isArray(val) ? val : []);
 const safeNum = (val) => (val != null ? val : 0);
@@ -43,176 +45,39 @@ export default function Beranda() {
   useEffect(() => {
     (async () => {
       try {
-        if (IS_LOCALHOST) {
-          const pendudukRows = safeArray(await fetchEntitiesLocal('Penduduk'));
-          
-          const genderCounts = {};
-          pendudukRows.forEach((r) => {
-            const g = r.jenis_kelamin || 'Tidak Diketahui';
-            genderCounts[g] = (genderCounts[g] || 0) + 1;
-          });
-          const gender = Object.entries(genderCounts).map(([name, value]) => ({ name, value: Number(value) || 0 }));
+        const [profil, umkm, apbdes, realisasi, pendudukStats, aspirasiStats, suratStats] = await Promise.all([
+          safe(() => createSupabaseEntity('ProfilDesa').list({ sort: '-created_date', limit: 1 }), []),
+          safe(() => createSupabaseEntity('UMKM').filter({ status: 'Aktif' }), []),
+          safe(() => createSupabaseEntity('APBDes').filter({ tahun_anggaran: 2026 }), []),
+          safe(() => createSupabaseEntity('RealisasiPembangunan').list({ sort: '-created_date', limit: 50 }), []),
+          safe(() => fetchPendudukStats({ force: false }), null),
+          safe(() => fetchAspirasiStats({ force: false }), null),
+          safe(() => fetchSuratStats({ force: false }), null),
+        ]);
 
-          const usiaCounts = {};
-          pendudukRows.forEach((r) => {
-            const u = r.kelompok_usia || 'Tidak Diketahui';
-            usiaCounts[u] = (usiaCounts[u] || 0) + 1;
-          });
-          const usia = Object.entries(usiaCounts).map(([name, value]) => ({ name, value: Number(value) || 0 }));
+        const profilData = safeArray(listOf(profil))[0] || null;
+        const umkmData = safeArray(listOf(umkm));
+        const apbdesFromAPI = safeArray(listOf(apbdes));
+        const apbdesData = apbdesFromAPI.length > 0 ? apbdesFromAPI : safeArray(await safe(() => fetchEntitiesLocal('APBDes'), []));
+        const realisasiFromAPI = safeArray(listOf(realisasi));
+        const realisasiData = realisasiFromAPI.length > 0 ? realisasiFromAPI : safeArray(await safe(() => fetchEntitiesLocal('RealisasiPembangunan'), []));
 
-          const pendidikanCounts = {};
-          pendudukRows.forEach((r) => {
-            const p = r.pendidikan || 'Tidak Diketahui';
-            pendidikanCounts[p] = (pendidikanCounts[p] || 0) + 1;
-          });
-          const pendidikan = Object.entries(pendidikanCounts).map(([name, value]) => ({ name, value: Number(value) || 0 }));
+        const withProgress = realisasiData.map((r) => {
+          const total = toNumber(r.anggaran);
+          const realisasi = toNumber(r.realisasi_anggaran);
+          const pct = r.persentase_progress ?? (total > 0 ? Math.round((realisasi / total) * 100) : 0);
+          return { ...r, persentase_progress: pct };
+        });
 
-          const pekerjaanCounts = {};
-          pendudukRows.forEach((r) => {
-            const p = r.pekerjaan || 'Tidak Diketahui';
-            pekerjaanCounts[p] = (pekerjaanCounts[p] || 0) + 1;
-          });
-          const pekerjaan = Object.entries(pekerjaanCounts).map(([name, value]) => ({ name, value: Number(value) || 0 })).slice(0, 10);
-
-          const perkawinanCounts = {};
-          pendudukRows.forEach((r) => {
-            const p = r.status_perkawinan || 'Tidak Diketahui';
-            perkawinanCounts[p] = (perkawinanCounts[p] || 0) + 1;
-          });
-          const perkawinan = Object.entries(perkawinanCounts).map(([name, value]) => ({ name, value: Number(value) || 0 }));
-
-          const keluargaCounts = {};
-          pendudukRows.forEach((r) => {
-            const k = r.status_keluarga || 'Tidak Diketahui';
-            keluargaCounts[k] = (keluargaCounts[k] || 0) + 1;
-          });
-          const keluarga = Object.entries(keluargaCounts).map(([name, value]) => ({ name, value: Number(value) || 0 }));
-
-          const agamaCounts = {};
-          pendudukRows.forEach((r) => {
-            const a = r.agama || 'Tidak Diketahui';
-            agamaCounts[a] = (agamaCounts[a] || 0) + 1;
-          });
-          const agama = Object.entries(agamaCounts).map(([name, value]) => ({ name, value: Number(value) || 0 }));
-
-          const wilayahCounts = {};
-          pendudukRows.forEach((r) => {
-            const rw = r.rw || '';
-            if (rw) wilayahCounts[rw] = (wilayahCounts[rw] || 0) + 1;
-          });
-          const wilayah = Object.entries(wilayahCounts).map(([name, value]) => ({ name: `RW ${name}`, value: Number(value) || 0 })).sort((a, b) => a.name.localeCompare(b.name));
-
-          let usiaProduktif = 0;
-          pendudukRows.forEach((r) => {
-            const k = (r.kelompok_usia || '');
-            const m = k.match(/(\d+)/);
-            if (m && Number(m[1]) >= 15 && Number(m[1]) <= 64) usiaProduktif++;
-          });
-
-          const disabilitas = pendudukRows.filter((r) => (r.disabilitas || '') !== '').length;
-
-          const pendudukStats = {
-            total: pendudukRows.length,
-            lakiLaki: safeNum(pendudukRows.filter((r) => (r.jenis_kelamin || '').toLowerCase() === 'laki-laki').length),
-            perempuan: safeNum(pendudukRows.filter((r) => (r.jenis_kelamin || '').toLowerCase() === 'perempuan').length),
-            totalKK: safeNum(new Set(pendudukRows.map((r) => r.no_kk).filter((k) => k)).size),
-            usiaProduktif,
-            disabilitas,
-            gender,
-            usia,
-            pendidikan,
-            pekerjaan,
-            perkawinan,
-            keluarga,
-            agama,
-            wilayah,
-          };
-
-          const umkmRows = safeArray(await fetchEntitiesLocal('UMKM'));
-          const umkmData = umkmRows.filter((r) => (r.status || '').toLowerCase() === 'aktif');
-
-          const apbdesRows = safeArray(await fetchEntitiesLocal('APBDes'));
-          const apbdesFromCSV = apbdesRows.filter((r) => String(r.tahun_anggaran) === '2026');
-
-          const realisasiRows = safeArray(await fetchEntitiesLocal('RealisasiPembangunan'));
-          const withProgress = realisasiRows.map((r) => {
-            const total = toNumber(r.anggaran);
-            const realisasi = toNumber(r.realisasi_anggaran);
-            const pct = r.persentase_progress ?? (total > 0 ? Math.round((realisasi / total) * 100) : 0);
-            return { ...r, persentase_progress: pct };
-          });
-
-          const aspirasiRows = safeArray(await fetchEntitiesLocal('Aspirasi'));
-          const countByStatus = {};
-          aspirasiRows.forEach((r) => {
-            const s = r.status || 'Tidak Diketahui';
-            countByStatus[s] = (countByStatus[s] || 0) + 1;
-          });
-          const aspirasiStats = {
-            total: aspirasiRows.length,
-            status: countByStatus,
-            baru: countByStatus['Baru'] || 0,
-            diproses: (countByStatus['Diproses'] || 0) + (countByStatus['Dijawab'] || 0),
-            selesai: countByStatus['Selesai'] || 0,
-            ditolak: countByStatus['Ditolak'] || 0,
-            kategori: {},
-          };
-
-          const suratRows = safeArray(await fetchEntitiesLocal('SuratKeterangan'));
-          const countByStatus2 = {};
-          suratRows.forEach((r) => {
-            const s = r.status || 'Tidak Diketahui';
-            countByStatus2[s] = (countByStatus2[s] || 0) + 1;
-          });
-          const suratStats = {
-            total: suratRows.length,
-            status: countByStatus2,
-            diajukan: countByStatus2['Diajukan'] || 0,
-            diproses: (countByStatus2['Diproses'] || 0) + (countByStatus2['Disetujui'] || 0),
-            selesai: countByStatus2['Selesai'] || 0,
-            ditolak: countByStatus2['Ditolak'] || 0,
-          };
-
-          const profilRows = safeArray(await fetchEntitiesLocal('ProfilDesa'));
-          const profil = profilRows.length > 0 ? profilRows[0] : null;
-
-          setData({
-            profil,
-            aspirasiStats,
-            suratStats,
-            pendudukStats,
-            umkm: safeArray(umkmData),
-            apbdes: safeArray(apbdesFromCSV),
-            realisasi: safeArray(withProgress),
-          });
-        } else {
-          const [profil, aspirasiStats, suratStats, pendudukStats, umkm, apbdes, realisasi] = await Promise.all([
-            safe(() => createSupabaseEntity('ProfilDesa').list({ sort: '-created_date', limit: 1 }), []),
-            safe(() => fetchFunctionLocal('getAspirasiStats').then((res) => res.data), null),
-            safe(() => fetchFunctionLocal('getSuratStats').then((res) => res.data), null),
-            safe(() => fetchFunctionLocal('getPendudukStats').then((res) => res.data), null),
-            safe(() => createSupabaseEntity('UMKM').filter({ status: 'Aktif' }), []),
-            safe(() => createSupabaseEntity('APBDes').filter({ tahun_anggaran: 2026 }), []),
-            safe(() => createSupabaseEntity('RealisasiPembangunan').list({ sort: '-created_date', limit: 50 }), []),
-          ]);
-
-          const profilData = safeArray(listOf(profil))[0] || await safe(() => fetchEntitiesLocal('ProfilDesa'), null);
-          const umkmData = safeArray(listOf(umkm)).length > 0 ? safeArray(listOf(umkm)) : await safe(() => fetchEntitiesLocal('UMKM'), []);
-          const apbdesFromAPI = safeArray(listOf(apbdes));
-          const apbdesData = apbdesFromAPI.length > 0 ? apbdesFromAPI : safeArray(await safe(() => fetchEntitiesLocal('APBDes'), []));
-          const realisasiFromAPI = safeArray(listOf(realisasi));
-          const realisasiData = realisasiFromAPI.length > 0 ? realisasiFromAPI : safeArray(await safe(() => fetchEntitiesLocal('RealisasiPembangunan'), []));
-
-          setData({
-            profil: profilData,
-            aspirasiStats: aspirasiStats || await safe(() => fetchFunctionLocal('getAspirasiStats'), null),
-            suratStats: suratStats || await safe(() => fetchFunctionLocal('getSuratStats'), null),
-            pendudukStats: pendudukStats || await safe(() => fetchFunctionLocal('getPendudukStats'), null),
-            umkm: safeArray(umkmData),
-            apbdes: safeArray(apbdesData),
-            realisasi: safeArray(realisasiData),
-          });
-        }
+        setData({
+          profil: profilData,
+          aspirasiStats,
+          suratStats,
+          pendudukStats,
+          umkm: safeArray(umkmData),
+          apbdes: safeArray(apbdesData),
+          realisasi: safeArray(withProgress),
+        });
 
         setLoading(false);
       } catch (e) { console.error(e); }
