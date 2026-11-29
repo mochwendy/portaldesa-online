@@ -67,33 +67,33 @@ export default function TransparansiAPBDesPublik() {
 
       <div className="max-w-7xl mx-auto px-4 py-10 space-y-8">
         {/* Summary */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+          <div className="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-6 shadow-sm">
             <div className="flex items-center justify-between mb-3">
-              <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                <TrendingUp className="w-6 h-6" />
+              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <TrendingUp className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
               <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">Pendapatan</span>
             </div>
-            <p className="text-2xl font-extrabold text-slate-900">{formatRupiah(totalPendapatan)}</p>
+            <p className="text-base sm:text-2xl font-extrabold text-slate-900 break-words">{formatRupiah(totalPendapatan)}</p>
           </div>
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <div className="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-6 shadow-sm">
             <div className="flex items-center justify-between mb-3">
-              <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
-                <TrendingDown className="w-6 h-6" />
+              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                <TrendingDown className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
               <span className="text-xs font-semibold text-amber-700 bg-amber-50 px-3 py-1 rounded-full border border-amber-200">Belanja</span>
             </div>
-            <p className="text-2xl font-extrabold text-slate-900">{formatRupiah(totalBelanja)}</p>
+            <p className="text-base sm:text-2xl font-extrabold text-slate-900 break-words">{formatRupiah(totalBelanja)}</p>
           </div>
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <div className="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-6 shadow-sm">
             <div className="flex items-center justify-between mb-3">
-              <div className="w-12 h-12 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center">
-                <Wallet className="w-6 h-6" />
+              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center">
+                <Wallet className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
               <span className="text-xs font-semibold text-teal-700 bg-teal-50 px-3 py-1 rounded-full border border-teal-200">{persentase}% terealisasi</span>
             </div>
-            <p className="text-2xl font-extrabold text-slate-900">{formatRupiah(totalRealisasi)}</p>
+            <p className="text-base sm:text-2xl font-extrabold text-slate-900 break-words">{formatRupiah(totalRealisasi)}</p>
           </div>
         </div>
 

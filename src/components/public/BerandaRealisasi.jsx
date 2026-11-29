@@ -39,13 +39,13 @@ export default function BerandaRealisasi({ items = [] }) {
         </Link>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
         {stats.map((s) => (
-          <div key={s.label} className="bg-card rounded-2xl border border-border p-5 shadow-sm">
-            <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-3">
-              <s.icon className="w-5 h-5" />
+          <div key={s.label} className="bg-card rounded-2xl border border-border p-3.5 sm:p-5 shadow-sm">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-2">
+              <s.icon className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
-            <p className="text-xl font-extrabold text-foreground truncate">{s.value}</p>
+            <p className="text-base sm:text-xl font-extrabold text-foreground break-words">{s.value}</p>
             <p className="text-xs text-muted-foreground font-medium">{s.label}</p>
           </div>
         ))}

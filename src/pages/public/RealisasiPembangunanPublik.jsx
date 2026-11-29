@@ -69,18 +69,18 @@ export default function RealisasiPembangunanPublik() {
 
       {/* Stats */}
       <section className="max-w-7xl mx-auto px-4 -mt-6 relative z-10">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {[
             { icon: HardHat, label: 'Total Kegiatan', value: items.length, color: 'text-primary', bg: 'bg-primary/10' },
             { icon: Wallet, label: 'Total Anggaran', value: formatRupiah(totalAnggaran), color: 'text-amber-600', bg: 'bg-amber-50' },
             { icon: TrendingUp, label: 'Realisasi Anggaran', value: formatRupiah(totalRealisasi), color: 'text-blue-600', bg: 'bg-blue-50' },
             { icon: CheckCircle2, label: 'Rata-rata Progress', value: `${avgProgress}%`, color: 'text-emerald-600', bg: 'bg-emerald-50' },
           ].map((s) => (
-            <div key={s.label} className="bg-card rounded-xl border border-border p-4 shadow-sm">
-              <div className={`w-10 h-10 rounded-lg ${s.bg} ${s.color} flex items-center justify-center mb-2`}>
-                <s.icon className="w-5 h-5" />
+            <div key={s.label} className="bg-card rounded-xl border border-border p-3.5 sm:p-4 shadow-sm">
+              <div className={`w-8 h-8 sm:w-10 sm:h-10 rounded-lg ${s.bg} ${s.color} flex items-center justify-center mb-2`}>
+                <s.icon className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
-              <p className="text-lg font-extrabold truncate">{s.value}</p>
+              <p className="text-base sm:text-lg font-extrabold break-words">{s.value}</p>
               <p className="text-xs text-muted-foreground">{s.label}</p>
             </div>
           ))}

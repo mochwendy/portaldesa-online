@@ -38,6 +38,7 @@ import RencanaPembangunanPublik from '@/pages/public/RencanaPembangunanPublik';
 import RealisasiPembangunanPublik from '@/pages/public/RealisasiPembangunanPublik';
 import DaftarUMKM from '@/pages/public/DaftarUMKM';
 import AspirasiWarga from '@/pages/public/AspirasiWarga';
+import PengumumanPublik from '@/pages/public/PengumumanPublik';
 import VerifikasiSurat from '@/pages/public/VerifikasiSurat';
 import UnduhSurat from '@/pages/public/UnduhSurat';
 
@@ -99,6 +100,7 @@ const AuthenticatedApp = () => {
         <Route path="/" element={<Beranda />} />
         <Route path="/berita" element={<BeritaPublik />} />
         <Route path="/berita/:id" element={<BeritaDetail />} />
+        <Route path="/pengumuman" element={<PengumumanPublik />} />
         <Route path="/profil-desa" element={<ProfilDesaPublik />} />
         <Route path="/perangkat-desa" element={<PerangkatDesaPublik />} />
         <Route path="/transparansi-apbdes" element={<TransparansiAPBDesPublik />} />

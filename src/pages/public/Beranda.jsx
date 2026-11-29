@@ -282,7 +282,7 @@ export default function Beranda() {
 
       {/* Stats */}
       <section className="max-w-7xl mx-auto px-4">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 md:gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {[
             { icon: Users, label: 'Penduduk', value: totalPenduduk.toLocaleString('id-ID'), sub: `${lakiLaki}L / ${perempuan}P · ${totalKK} KK` },
             { icon: Store, label: 'UMKM Aktif', value: umkmItems.length, sub: 'Marketplace desa' },
@@ -299,11 +299,11 @@ export default function Beranda() {
               sub: `${data.aspirasiStats?.diproses || 0} diproses · ${data.aspirasiStats?.selesai || 0} selesai`,
             },
           ].map((s) => (
-            <div key={s.label} className="rounded-2xl bg-white border border-slate-200/80 p-3 md:p-5 shadow-sm hover:shadow-md transition-all">
-              <div className="w-8 h-8 md:w-10 md:h-10 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center mb-2">
-                <s.icon className="w-5 h-5" />
+            <div key={s.label} className="rounded-2xl bg-white border border-slate-200/80 p-3.5 sm:p-6 shadow-sm hover:shadow-md transition-all">
+              <div className="w-8 h-8 sm:w-11 sm:h-11 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center mb-2">
+                <s.icon className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
-              <p className="text-lg md:text-2xl font-extrabold text-slate-900">{s.value}</p>
+              <p className="text-base sm:text-2xl font-extrabold text-slate-900 break-words">{s.value}</p>
               <p className="text-sm font-semibold text-slate-700">{s.label}</p>
               <p className="text-xs text-slate-500 mt-0.5">{s.sub}</p>
             </div>

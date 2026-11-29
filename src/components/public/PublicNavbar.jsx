@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { NavLink, Link } from 'react-router-dom';
-import { Menu, X, Building2, Lock } from 'lucide-react';
+import { Menu, X, Lock } from 'lucide-react';
 import { createSupabaseEntity } from '@/api/supabaseAdapter.js';
 import { Image } from '@/components/ui/image';
 import useWebsiteSettings from '@/hooks/useWebsiteSettings';
@@ -11,6 +11,7 @@ const FALLBACK_ITEMS = [
   { to: '/profil-desa', label: 'Profil Desa' },
   { to: '/perangkat-desa', label: 'Perangkat Desa' },
   { to: '/berita', label: 'Berita' },
+  { to: '/pengumuman', label: 'Pengumuman' },
   { to: '/rencana-pembangunan', label: 'Rencana Pembangunan' },
   { to: '/transparansi-apbdes', label: 'Transparansi' },
   { to: '/layanan-surat', label: 'Layanan Surat' },
@@ -32,12 +33,28 @@ export default function PublicNavbar() {
     )
       .then((result) => {
         if (result && result.items && result.items.length > 0) {
-          setNavItems(result.items.map((m) => ({
+          const fetchedItems = result.items.map((m) => ({
             to: m.path,
             label: m.label,
             end: m.path === '/',
             is_external: !!m.is_external,
-          })));
+          }));
+          
+          // Ensure Pengumuman is always present (insert after Berita if exists)
+          const hasPengumuman = fetchedItems.some(item => item.to === '/pengumuman');
+          if (!hasPengumuman) {
+            const beritaIndex = fetchedItems.findIndex(item => item.to === '/berita');
+            const insertIndex = beritaIndex >= 0 ? beritaIndex + 1 : 4; // fallback position
+            const pengumumanItem = { to: '/pengumuman', label: 'Pengumuman', end: false, is_external: false };
+            const mergedItems = [
+              ...fetchedItems.slice(0, insertIndex),
+              pengumumanItem,
+              ...fetchedItems.slice(insertIndex)
+            ];
+            setNavItems(mergedItems);
+          } else {
+            setNavItems(fetchedItems);
+          }
         }
       })
       .catch(() => {});
@@ -50,12 +67,12 @@ export default function PublicNavbar() {
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 text-slate-800 shadow-sm">
       <div className="max-w-7xl mx-auto px-4">
         <div className="flex items-center justify-between h-16">
-          <Link to="/" className="flex items-center gap-2.5 flex-shrink-0">
+          <Link to="/" className="flex items-center gap-2.5 flex-shrink-0 mr-4">
             <div className="w-10 h-10 rounded-xl bg-teal-50 border border-teal-200 flex items-center justify-center overflow-hidden">
-              {settings.logo_url ? (
-                <Image src={settings.logo_url} alt="Logo Desa" className="w-full h-full" fittingType="fit" />
+              {settings.logo_url && settings.logo_url.trim() !== '' && !settings.logo_url.includes('base44.app') ? (
+                <Image src={settings.logo_url} alt="Logo Desa" className="w-full h-full" fittingType="fit" onError={(e) => { e.target.src = '/favicon-simdesta.png'; }} />
               ) : (
-                <Building2 className="w-5 h-5 text-teal-600" />
+                <Image src="/favicon-simdesta.png" alt="Logo Desa" className="w-full h-full" fittingType="fit" />
               )}
             </div>
             <div>

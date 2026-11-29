@@ -12,6 +12,8 @@ import AkunBelumTerdaftar from '@/components/admin/AkunBelumTerdaftar';
 import PortalNotifications from '@/components/admin/PortalNotifications';
 import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import { getCurrentAppId } from '@/lib/tenantConfig';
+import useWebsiteSettings from '@/hooks/useWebsiteSettings';
+import { Image } from '@/components/ui/image';
 
 const LoadingScreen = () => (
   <div className="fixed inset-0 flex items-center justify-center bg-slate-50 z-50">
@@ -75,6 +77,7 @@ export default function Layout() {
   const navigate = useNavigate();
   const { isLoadingAuth } = useAuth();
   const { canAccess, group, user, loading, terdaftar, alasan, logout } = useAccessPermissions();
+  const { settings } = useWebsiteSettings();
 
   if (isLoadingAuth) {
     return <LoadingScreen />;
@@ -179,8 +182,12 @@ export default function Layout() {
       >
         <div className="p-6 border-b border-white/10">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-accent flex items-center justify-center shadow-lg">
-              <Building2 className="w-6 h-6 text-primary" />
+            <div className="w-11 h-11 rounded-xl bg-accent flex items-center justify-center shadow-lg overflow-hidden">
+              {settings.logo_url && settings.logo_url.trim() !== '' && !settings.logo_url.includes('base44.app') ? (
+                <Image src={settings.logo_url} alt="Logo Desa" className="w-full h-full" fittingType="fit" onError={(e) => { e.target.src = '/favicon-simdesta.png'; }} />
+              ) : (
+                <Image src="/favicon-simdesta.png" alt="Logo Desa" className="w-full h-full" fittingType="fit" />
+              )}
             </div>
             <div>
               <h1 className="font-extrabold text-lg leading-tight tracking-tight">SIMDESTA</h1>

@@ -24,7 +24,31 @@ export default function MenuPortalAdmin() {
     try {
       const menuPortalEntity = createSupabaseEntity('MenuPortal');
       const res = await menuPortalEntity.filter({}, { sort: 'urutan', limit: 100 });
-      setMenus(res.items || []);
+      let menus = res.items || [];
+      
+      // Ensure Pengumuman default item exists for ordering management
+      const hasPengumuman = menus.some(m => m.path === '/pengumuman');
+      if (!hasPengumuman) {
+        const beritaIndex = menus.findIndex(m => m.path === '/berita');
+        const insertIndex = beritaIndex >= 0 ? beritaIndex + 1 : 4;
+        const pengumumanDefault = {
+          id: 'default-pengumuman',
+          label: 'Pengumuman',
+          path: '/pengumuman',
+          kategori: 'menu_utama',
+          urutan: insertIndex * 10,
+          published: true,
+          is_default: true,
+          is_external: false,
+        };
+        menus = [
+          ...menus.slice(0, insertIndex),
+          pengumumanDefault,
+          ...menus.slice(insertIndex)
+        ];
+      }
+      
+      setMenus(menus);
     } catch (e) {
       console.error(e);
     } finally {
@@ -35,6 +59,7 @@ export default function MenuPortalAdmin() {
   useEffect(() => { load(); }, [load]);
 
   const handleTogglePublish = async (menu) => {
+    if (menu.is_default) return; // Prevent toggling default items
     setTogglingId(menu.id);
     try {
       await base44.entities.MenuPortal.update(menu.id, { published: !menu.published });
@@ -47,6 +72,7 @@ export default function MenuPortalAdmin() {
   };
 
   const handleDelete = async (menu) => {
+    if (menu.is_default) return; // Prevent deleting default items
     if (!window.confirm(`Hapus menu "${menu.label}"?`)) return;
     setDeletingId(menu.id);
     try {
@@ -121,9 +147,12 @@ export default function MenuPortalAdmin() {
             </thead>
             <tbody>
               {menus.map((m) => (
-                <tr key={m.id} className="border-t border-border hover:bg-muted/30">
+                <tr key={m.id} className={`border-t border-border hover:bg-muted/30 ${m.is_default ? 'bg-emerald-50/30' : ''}`}>
                   <td className="px-4 py-3 text-muted-foreground/40"><GripVertical className="w-4 h-4" /></td>
-                  <td className="px-4 py-3 font-medium">{m.label}</td>
+                  <td className="px-4 py-3 font-medium flex items-center gap-2">
+                    {m.label}
+                    {m.is_default && <Badge variant="outline" className="text-[10px] h-4 px-1.5 text-emerald-600 border-emerald-200 bg-emerald-50">Default</Badge>}
+                  </td>
                   <td className="px-4 py-3 text-muted-foreground font-mono text-xs">{m.path}</td>
                   <td className="px-4 py-3">
                     <Badge variant="secondary" className="text-xs">{KATEGORI_LABELS[m.kategori] || m.kategori}</Badge>
@@ -134,19 +163,20 @@ export default function MenuPortalAdmin() {
                       <Switch
                         checked={!!m.published}
                         onCheckedChange={() => handleTogglePublish(m)}
-                        disabled={togglingId === m.id}
+                        disabled={togglingId === m.id || m.is_default}
                       />
                       <span className={`text-xs font-medium whitespace-nowrap ${m.published ? 'text-emerald-600' : 'text-muted-foreground'}`}>
                         {m.published ? 'Publish' : 'Unpublish'}
+                        {m.is_default && ' (default)'}
                       </span>
                     </div>
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center justify-end gap-1">
-                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(m)}>
+                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(m)} disabled={m.is_default} title={m.is_default ? 'Menu default tidak bisa diedit' : ''}>
                         <Pencil className="w-3.5 h-3.5" />
                       </Button>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => handleDelete(m)} disabled={deletingId === m.id}>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => handleDelete(m)} disabled={deletingId === m.id || m.is_default} title={m.is_default ? 'Menu default tidak bisa dihapus' : ''}>
                         {deletingId === m.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
                       </Button>
                     </div>
