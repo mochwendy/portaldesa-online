@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
+import { supabase } from '@/lib/supabaseClient';
 import {
-  Store, Plus, Search, Filter, X, Pencil, Trash2, MapPin, Phone, Tag
+  Store, Plus, Search, Filter, X, Pencil, Trash2, MapPin, Phone, Tag, Upload, Loader2, ImageIcon
 } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
 import StatCard from '@/components/StatCard';
-import StatusBadge from '@/components/StatusBadge';
 import { Image } from '@/components/ui/image';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -35,6 +35,8 @@ const placeholderImages = {
   Lainnya: 'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=600&q=80',
 };
 
+const UMKM_BUCKET = 'umkm';
+
 export default function UMKM() {
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -43,6 +45,10 @@ export default function UMKM() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
+  const [imagePreview, setImagePreview] = useState(null);
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const fileInputRef = useRef(null);
 
   const load = async () => {
     setLoading(true);
@@ -63,15 +69,111 @@ export default function UMKM() {
     return matchSearch && matchKategori && r.status === 'Aktif';
   });
 
-  const openAdd = () => { setForm(emptyForm); setEditingId(null); setDialogOpen(true); };
-  const openEdit = (r) => { setForm(r); setEditingId(r.id); setDialogOpen(true); };
+  const resetForm = () => {
+    setForm(emptyForm);
+    setImagePreview(null);
+    setEditingId(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const openAdd = () => { resetForm(); setDialogOpen(true); };
+  const openEdit = (r) => {
+    setForm(r);
+    setImagePreview(r.gambar_url || null);
+    setEditingId(r.id);
+    setDialogOpen(true);
+  };
+
+  const handleFileSelect = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.match(/^image\/(jpeg|png|webp)$/)) {
+      alert('Format file tidak didukung. Gunakan JPG, PNG, atau WEBP.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      alert('Ukuran file terlalu besar. Maksimal 5MB.');
+      return;
+    }
+    setSelectedFile(file);
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      setImagePreview(event.target.result);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const uploadImage = async (file) => {
+    if (!supabase) {
+      alert('Supabase tidak dikonfigurasi');
+      return null;
+    }
+    try {
+      const fileExt = file.name.split('.').pop().toLowerCase();
+      const fileName = `umkm-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${fileExt}`;
+      const { error: uploadError } = await supabase.storage
+        .from(UMKM_BUCKET)
+        .upload(fileName, file, { cacheControl: '3600', upsert: false });
+      if (uploadError) throw uploadError;
+      const { data: urlData } = supabase.storage.from(UMKM_BUCKET).getPublicUrl(fileName);
+      return urlData.publicUrl;
+    } catch (err) {
+      console.error('Upload error:', err);
+      throw err;
+    }
+  };
+
+  const handleUploadImage = async () => {
+    const file = selectedFile;
+    if (!file) {
+      alert('Pilih file gambar terlebih dahulu');
+      return;
+    }
+    setUploadingImage(true);
+    try {
+      const publicUrl = await uploadImage(file);
+      if (publicUrl) {
+        setForm((f) => ({ ...f, gambar_url: publicUrl }));
+        setImagePreview(publicUrl);
+      }
+    } catch (err) {
+      alert('Gagal mengunggah gambar: ' + (err?.message || 'Unknown error'));
+    } finally {
+      setUploadingImage(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      setSelectedFile(null);
+    }
+  };
+
+  const handleRemoveImage = () => {
+    setForm((f) => ({ ...f, gambar_url: '' }));
+    setImagePreview(null);
+    setSelectedFile(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
 
   const save = async () => {
-    const data = { ...form, gambar_url: form.gambar_url || placeholderImages[form.kategori] };
+    let finalForm = { ...form, gambar_url: form.gambar_url || placeholderImages[form.kategori] };
+    
+    if (selectedFile && !form.gambar_url.startsWith('http')) {
+      setUploadingImage(true);
+      try {
+        const publicUrl = await uploadImage(selectedFile);
+        if (publicUrl) {
+          finalForm.gambar_url = publicUrl;
+        }
+      } catch (err) {
+        setUploadingImage(false);
+        alert('Gagal mengunggah gambar: ' + (err?.message || 'Unknown error'));
+        return;
+      }
+      setUploadingImage(false);
+    }
+
     if (editingId) {
-      await base44.entities.UMKM.update(editingId, data);
+      await base44.entities.UMKM.update(editingId, finalForm);
     } else {
-      await base44.entities.UMKM.create(data);
+      await base44.entities.UMKM.create(finalForm);
     }
     setDialogOpen(false);
     load();
@@ -167,10 +269,10 @@ export default function UMKM() {
                   </div>
                 )}
                 <div className="flex gap-2 mt-3">
-                  <button onClick={() => openEdit(r)} className="flex-1 py-2 rounded-lg bg-muted text-muted-foreground hover:bg-muted/70 text-xs font-medium flex items-center justify-center gap-1">
+                  <button onClick={() => openEdit(r)} className="flex-1 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-medium flex items-center justify-center gap-1 shadow-sm">
                     <Pencil className="w-3.5 h-3.5" /> Edit
                   </button>
-                  <button onClick={() => remove(r.id)} className="px-3 py-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 text-xs font-medium">
+                  <button onClick={() => remove(r.id)} className="px-3 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700 text-xs font-medium flex items-center justify-center gap-1 shadow-sm">
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -226,8 +328,86 @@ export default function UMKM() {
               </div>
             </div>
             <div>
-              <Label>URL Gambar Produk (opsional)</Label>
-              <Input value={form.gambar_url} onChange={(e) => setForm({ ...form, gambar_url: e.target.value })} placeholder="https://..." />
+              <Label>Foto Produk (opsional)</Label>
+              <div className="space-y-3">
+                {imagePreview ? (
+                  <div className="relative w-48 h-48 rounded-xl overflow-hidden border border-border">
+                    <Image src={imagePreview} alt="Preview foto produk" className="w-full h-full" fittingType="fill" />
+                    <button
+                      type="button"
+                      onClick={handleRemoveImage}
+                      className="absolute top-2 right-2 bg-black/60 text-white rounded-full p-1.5 hover:bg-black/80 transition-colors"
+                      aria-label="Hapus foto"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="w-48 h-48 rounded-xl border-2 border-dashed border-border flex items-center justify-center bg-muted/30">
+                    <ImageIcon className="w-10 h-10 text-muted-foreground" />
+                  </div>
+                )}
+                
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleFileSelect}
+                    className="hidden"
+                    id="umkm-image-upload"
+                    disabled={uploadingImage}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={uploadingImage}
+                    className="w-full sm:w-auto"
+                  >
+                    {uploadingImage ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin mr-1" />
+                        Mengunggah...
+                      </>
+                    ) : (
+                      <>
+                        <Upload className="w-4 h-4 mr-1" />
+                        Pilih File (JPG/PNG/WEBP)
+                      </>
+                    )}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleUploadImage}
+                    disabled={uploadingImage || !fileInputRef.current?.files?.length}
+                    className="w-full sm:w-auto"
+                  >
+                    <ImageIcon className="w-4 h-4 mr-1" />
+                    Unggah ke Server
+                  </Button>
+                </div>
+                
+                <div className="flex items-center gap-2">
+                  <label className="text-xs text-muted-foreground flex items-center gap-1 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={!!form.gambar_url && form.gambar_url.startsWith('http')}
+                      onChange={() => {}}
+                      className="w-3 h-3"
+                      disabled
+                    />
+                    Atau gunakan URL manual:
+                  </label>
+                </div>
+                <Input
+                  value={form.gambar_url && !form.gambar_url.startsWith('data:') ? form.gambar_url : ''}
+                  onChange={(e) => setForm({ ...form, gambar_url: e.target.value })}
+                  placeholder="https://..."
+                  className="text-sm"
+                />
+              </div>
             </div>
           </div>
           <DialogFooter>

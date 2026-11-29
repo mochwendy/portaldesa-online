@@ -7,6 +7,10 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue
 } from '@/components/ui/select';
 
+function normalizeBeritaData(rawList) {
+  return (rawList || []).filter(Boolean).map(item => ({ ...item, ...(item.data || {}) }));
+}
+
 const kategoriOpts = ['Semua', 'Berita', 'Pengumuman', 'Kegiatan', 'Agenda'];
 
 export default function BeritaPublik() {
@@ -19,7 +23,7 @@ export default function BeritaPublik() {
     (async () => {
       try {
         const data = await base44.entities.Berita.filter({ status: 'Dipublikasi' }, '-tanggal_publikasi', 100);
-        setRecords(data?.items || data);
+        setRecords(normalizeBeritaData(data?.items || data));
       } catch (e) { console.error(e); }
       finally { setLoading(false); }
     })();
@@ -29,7 +33,7 @@ export default function BeritaPublik() {
     const matchSearch = !search ||
       r.judul?.toLowerCase().includes(search.toLowerCase()) ||
       r.ringkasan?.toLowerCase().includes(search.toLowerCase());
-    const matchKategori = kategori === 'Semua' || r.kategori === kategori;
+    const matchKategori = kategori === 'Semua' || (r.kategori || r.data?.kategori) === kategori;
     return matchSearch && matchKategori;
   });
 
@@ -81,12 +85,12 @@ export default function BeritaPublik() {
                   )}
                 </div>
                 <div className="p-5">
-                  <span className="inline-block text-xs font-medium text-primary bg-primary/10 px-2 py-0.5 rounded-full mb-2">{b.kategori}</span>
+                  <span className="inline-block text-xs font-medium text-primary bg-primary/10 px-2 py-0.5 rounded-full mb-2">{b.kategori || (b.data?.kategori || '-')}</span>
                   <h3 className="font-bold text-base leading-snug line-clamp-2 group-hover:text-primary transition-colors">{b.judul}</h3>
                   {b.ringkasan && <p className="text-sm text-muted-foreground mt-2 line-clamp-2">{b.ringkasan}</p>}
                   <div className="flex items-center gap-2 text-xs text-muted-foreground mt-3">
                     <Calendar className="w-3.5 h-3.5" />
-                    {b.tanggal_publikasi ? new Date(b.tanggal_publikasi).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }) : '-'}
+                    {b.tanggal_publikasi ? new Date(b.tanggal_publikasi).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }) : (b.data?.tanggal_publikasi ? new Date(b.data.tanggal_publikasi).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }) : '-')}
                     {b.penulis && <span>· {b.penulis}</span>}
                   </div>
                 </div>

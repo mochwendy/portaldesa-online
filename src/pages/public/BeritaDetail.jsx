@@ -3,6 +3,10 @@ import { useParams, Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { ArrowLeft, Calendar, User, Newspaper } from 'lucide-react';
 
+function normalizeBeritaData(item) {
+  return { ...item, ...(item.data || {}) };
+}
+
 export default function BeritaDetail() {
   const { id } = useParams();
   const [berita, setBerita] = useState(null);
@@ -12,7 +16,7 @@ export default function BeritaDetail() {
     (async () => {
       try {
         const data = await base44.entities.Berita.get(id);
-        setBerita(data);
+        setBerita(normalizeBeritaData(data));
       } catch (e) { console.error(e); }
       finally { setLoading(false); }
     })();
@@ -53,14 +57,14 @@ export default function BeritaDetail() {
           <ArrowLeft className="w-4 h-4" /> Kembali ke Berita
         </Link>
 
-        <span className="inline-block text-xs font-medium text-primary bg-primary/10 px-2.5 py-1 rounded-full mb-4">{berita.kategori}</span>
+        <span className="inline-block text-xs font-medium text-primary bg-primary/10 px-2.5 py-1 rounded-full mb-4">{berita.kategori || (berita.data?.kategori || '-')}</span>
         <h1 className="text-2xl md:text-4xl font-extrabold tracking-tight mb-4">{berita.judul}</h1>
 
         <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground mb-8 pb-6 border-b border-border">
-          {berita.tanggal_publikasi && (
+          {berita.tanggal_publikasi || berita.data?.tanggal_publikasi && new Date(berita.data.tanggal_publikasi) && (
             <span className="flex items-center gap-1.5">
               <Calendar className="w-4 h-4" />
-              {new Date(berita.tanggal_publikasi).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })}
+              {new Date(berita.tanggal_publikasi || berita.data.tanggal_publikasi).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })}
             </span>
           )}
           {berita.penulis && (
@@ -77,11 +81,7 @@ export default function BeritaDetail() {
           </p>
         )}
 
-        <div className="prose prose-sm md:prose-base max-w-none">
-          {berita.isi?.split('\n').map((para, i) => (
-            para.trim() ? <p key={i} className="text-foreground/80 leading-relaxed mb-4">{para}</p> : <br key={i} />
-          ))}
-        </div>
+        <div className="prose prose-sm md:prose-base max-w-none" dangerouslySetInnerHTML={{ __html: berita.isi || '' }} />
       </div>
     </div>
   );

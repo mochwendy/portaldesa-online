@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,9 +8,8 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue
 } from '@/components/ui/select';
 import { Image } from '@/components/ui/image';
-import { Loader2, Upload, X } from 'lucide-react';
+import { Loader2, Upload, X, ImageIcon } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
-import { FileUpload } from '@/components/ui/file-upload';
 
 const KATEGORI = ['Kuliner', 'Kerajinan', 'Pertanian', 'Perdagangan', 'Jasa', 'Pariwisata', 'Lainnya'];
 
@@ -25,31 +24,87 @@ const initialForm = {
   gambar_url: '',
 };
 
+const UMKM_BUCKET = 'umkm';
+
 export default function UmkmDaftarForm({ onSubmitted }) {
   const [form, setForm] = useState(initialForm);
   const [uploading, setUploading] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [imagePreview, setImagePreview] = useState(null);
+  const [selectedFile, setSelectedFile] = useState(null);
+  const fileInputRef = useRef(null);
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
-  const handleUpload = async (e) => {
+  const handleFileSelect = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (!file.type.match(/^image\/(jpeg|png|webp)$/)) {
+      setError('Format file tidak didukung. Gunakan JPG, PNG, atau WEBP.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setError('Ukuran file terlalu besar. Maksimal 5MB.');
+      return;
+    }
     setError('');
-    setUploading(true);
+    setSelectedFile(file);
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      setImagePreview(event.target.result);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const uploadImage = async (file) => {
+    if (!supabase) {
+      setError('Supabase tidak dikonfigurasi');
+      return null;
+    }
     try {
-      const filePath = `umkm-${Date.now()}-${file.name}`;
-      const { data, error: uploadErr } = await supabase.storage.from('surat-pdf').upload(filePath, file, { cacheControl: '3600' });
-      if (uploadErr) throw uploadErr;
-      const file_url = data.path;
-      setForm((f) => ({ ...f, gambar_url: file_url }));
+      const fileExt = file.name.split('.').pop().toLowerCase();
+      const fileName = `umkm-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${fileExt}`;
+      const { error: uploadError } = await supabase.storage
+        .from(UMKM_BUCKET)
+        .upload(fileName, file, { cacheControl: '3600', upsert: false });
+      if (uploadError) throw uploadError;
+      const { data: urlData } = supabase.storage.from(UMKM_BUCKET).getPublicUrl(fileName);
+      return urlData.publicUrl;
     } catch (err) {
-      setError(err?.message || 'Gagal mengunggah foto produk');
+      console.error('Upload error:', err);
+      throw err;
+    }
+  };
+
+  const handleUploadImage = async () => {
+    const file = selectedFile;
+    if (!file) {
+      setError('Pilih file gambar terlebih dahulu');
+      return;
+    }
+    setUploading(true);
+    setError('');
+    try {
+      const publicUrl = await uploadImage(file);
+      if (publicUrl) {
+        setForm((f) => ({ ...f, gambar_url: publicUrl }));
+        setImagePreview(publicUrl);
+      }
+    } catch (err) {
+      setError('Gagal mengunggah gambar: ' + (err?.message || 'Unknown error'));
     } finally {
       setUploading(false);
-      e.target.value = '';
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      setSelectedFile(null);
     }
+  };
+
+  const handleRemoveImage = () => {
+    setForm((f) => ({ ...f, gambar_url: '' }));
+    setImagePreview(null);
+    setSelectedFile(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
   const handleSubmit = async (e) => {
@@ -59,10 +114,28 @@ export default function UmkmDaftarForm({ onSubmitted }) {
       setError('Nama usaha, nama pemilik, dan kontak wajib diisi.');
       return;
     }
+    
+    let finalForm = { ...form };
+    
+    if (selectedFile && !form.gambar_url.startsWith('http')) {
+      setUploading(true);
+      try {
+        const publicUrl = await uploadImage(selectedFile);
+        if (publicUrl) {
+          finalForm.gambar_url = publicUrl;
+        }
+      } catch (err) {
+        setUploading(false);
+        setError('Gagal mengunggah gambar: ' + (err?.message || 'Unknown error'));
+        return;
+      }
+      setUploading(false);
+    }
+
     setLoading(true);
     try {
       const entity = createSupabaseEntity('UMKM');
-      const created = await entity.create({ ...form, status: 'Aktif' });
+      const created = await entity.create({ ...finalForm, status: 'Aktif' });
       onSubmitted?.(created);
     } catch (err) {
       setError(err?.message || 'Gagal menyimpan data UMKM');
@@ -111,31 +184,86 @@ export default function UmkmDaftarForm({ onSubmitted }) {
       </div>
 
       <div className="space-y-2">
-        <Label>Foto Produk</Label>
-        {form.gambar_url ? (
-          <div className="relative w-40 h-40 rounded-xl overflow-hidden border border-border">
-            <Image src={form.gambar_url} alt="Foto produk" className="w-full h-full" />
-            <button
+        <Label>Foto Produk (opsional)</Label>
+        <div className="space-y-3">
+          {imagePreview ? (
+            <div className="relative w-48 h-48 rounded-xl overflow-hidden border border-border">
+              <Image src={imagePreview} alt="Preview foto produk" className="w-full h-full" fittingType="fill" />
+              <button
+                type="button"
+                onClick={handleRemoveImage}
+                className="absolute top-2 right-2 bg-black/60 text-white rounded-full p-1.5 hover:bg-black/80 transition-colors"
+                aria-label="Hapus foto"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          ) : (
+            <div className="w-48 h-48 rounded-xl border-2 border-dashed border-border flex items-center justify-center bg-muted/30">
+              <ImageIcon className="w-10 h-10 text-muted-foreground" />
+            </div>
+          )}
+          
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={handleFileSelect}
+              className="hidden"
+              id="umkm-front-image-upload"
+              disabled={uploading}
+            />
+            <Button
               type="button"
-              onClick={() => setForm((f) => ({ ...f, gambar_url: '' }))}
-              className="absolute top-1.5 right-1.5 bg-black/60 text-white rounded-full p-1 hover:bg-black/80"
-              aria-label="Hapus foto"
+              variant="outline"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploading}
+              className="w-full sm:w-auto"
             >
-              <X className="w-3.5 h-3.5" />
-            </button>
+              {uploading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin mr-1" />
+                  Memproses...
+                </>
+              ) : (
+                <>
+                  <Upload className="w-4 h-4 mr-1" />
+                  Pilih File (JPG/PNG/WEBP)
+                </>
+              )}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleUploadImage}
+              disabled={uploading || !fileInputRef.current?.files?.length}
+              className="w-full sm:w-auto"
+            >
+              <ImageIcon className="w-4 h-4 mr-1" />
+              Unggah ke Server
+            </Button>
           </div>
-        ) : (
-          <FileUpload
-            label=""
-            accept="image/*"
-            onChange={handleUpload}
-            value={null}
-            disabled={uploading}
-            uploading={uploading}
-            buttonText="Unggah Foto Produk (JPG/PNG)"
-            showFileName={true}
+          
+          <div className="flex items-center gap-2">
+            <label className="text-xs text-muted-foreground flex items-center gap-1 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={!!form.gambar_url && form.gambar_url.startsWith('http')}
+                onChange={() => {}}
+                className="w-3 h-3"
+                disabled
+              />
+              Atau gunakan URL manual:
+            </label>
+          </div>
+          <Input
+            value={form.gambar_url && !form.gambar_url.startsWith('data:') ? form.gambar_url : ''}
+            onChange={(e) => setForm({ ...form, gambar_url: e.target.value })}
+            placeholder="https://..."
+            className="text-sm"
           />
-        )}
+        </div>
       </div>
 
       {error && <p className="text-sm text-destructive">{error}</p>}
