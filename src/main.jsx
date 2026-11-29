@@ -3,6 +3,13 @@ import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
 import '@/index.css'
 
-ReactDOM.createRoot(document.getElementById('root')).render(
-  <App />
-)
+const root = ReactDOM.createRoot(document.getElementById('root'))
+root.render(<App />)
+
+const splash = document.getElementById('splash-screen')
+if (splash) {
+  requestAnimationFrame(() => {
+    splash.classList.add('hidden')
+    splash.addEventListener('transitionend', () => splash.remove(), { once: true })
+  })
+}

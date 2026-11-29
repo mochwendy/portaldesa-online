@@ -6,6 +6,25 @@ import {
   subscribeSettings,
 } from '@/lib/websiteSettings';
 
+function updateFavicon(logoUrl) {
+  const isValidLogo = logoUrl && 
+    typeof logoUrl === 'string' && 
+    logoUrl.trim() !== '' && 
+    !logoUrl.includes('base44.app');
+  
+  const faviconUrl = isValidLogo ? logoUrl : '/favicon-simdesta.png';
+  
+  const iconLink = document.querySelector("link[rel~='icon']");
+  if (iconLink) {
+    iconLink.href = faviconUrl;
+  }
+  
+  const appleTouchIcon = document.querySelector("link[rel='apple-touch-icon']");
+  if (appleTouchIcon) {
+    appleTouchIcon.href = faviconUrl;
+  }
+}
+
 export default function useWebsiteSettings() {
   const [settings, setSettings] = useState(getSettingsCache() || DEFAULT_SETTINGS);
   const [loading, setLoading] = useState(!getSettingsCache());
@@ -25,6 +44,12 @@ export default function useWebsiteSettings() {
       unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    if (!loading && settings) {
+      updateFavicon(settings.logo_url);
+    }
+  }, [settings, loading]);
 
   return { settings, loading };
 }

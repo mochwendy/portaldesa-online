@@ -1,6 +1,7 @@
 import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import { loadLocalData } from './localData';
 import { isSupabaseConfigured } from '@/lib/supabaseClient';
+import { getCurrentAppId } from './tenantConfig';
 
 export const FONT_OPTIONS = ['Plus Jakarta Sans', 'Inter', 'Poppins', 'Merriweather'];
 
@@ -35,6 +36,10 @@ export const DEFAULT_SETTINGS = {
   footer_email: '',
   footer_links: '',
   footer_copyright: '',
+  app_id: 'default',
+  nama_desa: 'Default',
+  active_modules: [],
+  paket: 'premium',
 };
 
 // Warna bawaan tema (dipakai sebagai nilai awal pada pemilih warna)
@@ -43,6 +48,7 @@ export const DEFAULT_ACCENT_HEX = '#df9920';
 
 let cache = null;
 let inflight = null;
+let currentAppId = null;
 const listeners = new Set();
 
 const publish = (settings) => {
@@ -57,15 +63,32 @@ export function subscribeSettings(listener) {
   return () => listeners.delete(listener);
 }
 
-export async function fetchSettings(force = false) {
+export async function fetchSettings(force = false, appId = null) {
+  const targetAppId = appId || getCurrentAppId();
+  
+  // If appId changed, force refresh
+  if (currentAppId !== targetAppId) {
+    currentAppId = targetAppId;
+    cache = null;
+    force = true;
+  }
+  
   if (!force && cache) return cache;
   if (!force && inflight) return inflight;
   inflight = (async () => {
     try {
       if (isSupabaseConfigured()) {
         const entity = createSupabaseEntity('WebsiteSetting');
-        const list = await entity.list('-updated_date', 1);
-        publish({ ...DEFAULT_SETTINGS, ...(list[0] || {}) });
+        // Filter by app_id in data JSONB
+        const list = await entity.filter({ 'data->>app_id': targetAppId }, { limit: 1 });
+        if (list.items.length > 0) {
+          const setting = list.items[0];
+          const data = setting.data || setting;
+          publish({ ...DEFAULT_SETTINGS, ...data, app_id: targetAppId });
+        } else {
+          // No setting found for this app_id, use defaults
+          publish({ ...DEFAULT_SETTINGS, app_id: targetAppId });
+        }
       } else {
         throw new Error('Supabase not configured');
       }
@@ -75,13 +98,15 @@ export async function fetchSettings(force = false) {
       try {
         const rows = await loadLocalData('WebsiteSetting');
         if (rows.length > 0) {
-          publish({ ...DEFAULT_SETTINGS, ...rows[0] });
+          // Try to find matching app_id in local data
+          const matched = rows.find(r => (r.data?.app_id || r.app_id) === targetAppId) || rows[0];
+          publish({ ...DEFAULT_SETTINGS, ...matched, app_id: targetAppId });
         } else {
-          publish({ ...DEFAULT_SETTINGS });
+          publish({ ...DEFAULT_SETTINGS, app_id: targetAppId });
         }
       } catch (err) {
         console.warn('Local CSV fallback also failed', err);
-        publish({ ...DEFAULT_SETTINGS });
+        publish({ ...DEFAULT_SETTINGS, app_id: targetAppId });
       }
     }
     inflight = null;
@@ -92,6 +117,10 @@ export async function fetchSettings(force = false) {
 
 export function setSettingsCache(next) {
   publish({ ...DEFAULT_SETTINGS, ...next });
+}
+
+export function getCurrentAppIdFromSettings() {
+  return currentAppId || getCurrentAppId();
 }
 
 const HEX_RE = /^#?([0-9a-f]{6})$/i;

@@ -10,6 +10,8 @@ import { useAuth, SUPER_ADMIN_CREDENTIALS, ROLE_LEVELS, ROLE_LABELS } from '@/li
 import useAccessPermissions from '@/hooks/useAccessPermissions';
 import AkunBelumTerdaftar from '@/components/admin/AkunBelumTerdaftar';
 import PortalNotifications from '@/components/admin/PortalNotifications';
+import { createSupabaseEntity } from '@/api/supabaseAdapter';
+import { getCurrentAppId } from '@/lib/tenantConfig';
 
 const LoadingScreen = () => (
   <div className="fixed inset-0 flex items-center justify-center bg-slate-50 z-50">
@@ -36,7 +38,7 @@ const ALL_MODULES = {
   website: 'Pengaturan Aplikasi',
   pengguna_grup: 'Grup Pengguna',
   pengguna_akun: 'Akun Pengguna',
-  manajemen_modul: 'Kontrol Modul Aplikasi',
+  manajemen_modul: 'Manajemen Klien',
 };
 
 const navItems = [
@@ -64,7 +66,7 @@ const navItems = [
       { to: '/admin/pengguna/akun', label: 'Akun Pengguna', icon: UserCog, module: 'pengguna_akun' },
     ],
   },
-  { to: '/admin/manajemen-modul', label: 'Kontrol Modul Aplikasi', icon: Sliders, module: 'manajemen_modul', superAdminOnly: true },
+  { to: '/admin/manajemen-modul', label: 'Manajemen Klien', icon: Sliders, module: 'manajemen_modul', superAdminOnly: true },
 ];
 
 export default function Layout() {
@@ -85,6 +87,7 @@ export default function Layout() {
   const roleLabel = isSuperAdmin ? 'Super Admin' : user?.role_label || 'Pengguna';
 
   // Get enabled modules from localStorage (set by Super Admin in Kontrol Modul Aplikasi)
+  // This is tenant-aware - loads based on current app_id
   const [enabledModules, setEnabledModules] = useState(() => {
     try {
       const stored = localStorage.getItem('simdesta_enabled_modules');
@@ -93,6 +96,28 @@ export default function Layout() {
       return Object.keys(ALL_MODULES);
     }
   });
+
+  // Load enabled modules for current tenant on mount
+  useEffect(() => {
+    const loadTenantModules = async () => {
+      const appId = getCurrentAppId();
+      try {
+        if (typeof window !== 'undefined' && window.__SUPABASE_CONFIGURED__) {
+          const entity = createSupabaseEntity('WebsiteSetting');
+          const list = await entity.filter({ 'data->>app_id': appId }, { limit: 1 });
+          if (list.items.length > 0) {
+            const setting = list.items[0];
+            const modules = setting.data?.active_modules || setting.active_modules || Object.keys(ALL_MODULES);
+            setEnabledModules(modules);
+            localStorage.setItem('simdesta_enabled_modules', JSON.stringify(modules));
+          }
+        }
+      } catch (e) {
+        console.warn('Failed to load tenant modules:', e);
+      }
+    };
+    loadTenantModules();
+  }, [user?.id]); // Reload when user changes
 
   // For super-admin: show ALL items without any filtering
   // For ALL other groups (including Admin Desa): filter by enabled_modules AND group.permissions

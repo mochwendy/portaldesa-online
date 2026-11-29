@@ -67,8 +67,11 @@ const AuthenticatedApp = () => {
 
   if (isLoadingPublicSettings || isLoadingAuth) {
     return (
-      <div className="fixed inset-0 flex items-center justify-center">
-        <div className="w-8 h-8 border-4 border-slate-200 border-t-slate-800 rounded-full animate-spin"></div>
+      <div className="fixed inset-0 flex items-center justify-center z-50" style={{ background: 'linear-gradient(135deg, #064e3b 0%, #065f46 50%, #047857 100%)' }}>
+        <div className="flex flex-col items-center gap-4 text-center">
+          <img src="/favicon-simdesta.png" alt="SIMDESTA" className="w-28 h-28 animate-spin" style={{ animationDuration: '2s', animationTimingFunction: 'linear', filter: 'drop-shadow(0 4px 12px rgba(0,0,0,0.3))' }} />
+          <p className="text-white font-medium text-base" style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif", opacity: 0.9 }}>SIMDESTA — Memuat Portal Desa...</p>
+        </div>
       </div>
     );
   }

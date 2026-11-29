@@ -34,11 +34,16 @@ export default function KontakDaruratAdmin() {
   const [form, setForm] = useState(emptyForm);
   const [search, setSearch] = useState('');
 
+  const entity = createSupabaseEntity('KontakDarurat');
+
   const load = async () => {
     setLoading(true);
     try {
-      const data = await base44.entities.KontakDarurat.list('urutan', 100);
-      setRecords(data?.items || data);
+      const data = await entity.list('-created_at', 100);
+      const records = data?.items || data;
+      // Sort by urutan in frontend since urutan is a JSONB field
+      const sortedRecords = [...records].sort((a, b) => (a.urutan || 0) - (b.urutan || 0));
+      setRecords(sortedRecords);
     } catch (e) { console.error(e); }
     finally { setLoading(false); }
   };
@@ -58,9 +63,9 @@ export default function KontakDaruratAdmin() {
 
   const save = async () => {
     if (editId) {
-      await base44.entities.KontakDarurat.update(editId, form);
+      await entity.update(editId, form);
     } else {
-      await base44.entities.KontakDarurat.create(form);
+      await entity.create(form);
     }
     setDialogOpen(false);
     load();
@@ -68,12 +73,12 @@ export default function KontakDaruratAdmin() {
 
   const remove = async (id) => {
     if (!confirm('Hapus nomor darurat ini?')) return;
-    await base44.entities.KontakDarurat.delete(id);
+    await entity.delete(id);
     load();
   };
 
   const toggleAktif = async (r) => {
-    await base44.entities.KontakDarurat.update(r.id, { aktif: !r.aktif });
+    await entity.update(r.id, { aktif: !r.aktif });
     load();
   };
 

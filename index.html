@@ -2,9 +2,13 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" href="/favicon-simdesta.png" />
+  <link rel="apple-touch-icon" href="/favicon-simdesta.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="manifest" href="/manifest.json" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="theme-color" content="#064e3b" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -12,7 +16,65 @@
     <title>SIMDESTA — Tata Kelola Desa Digital Terintegrasi</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="splash-screen" class="splash-screen" role="status" aria-label="Memuat portal desa">
+        <div class="splash-content">
+          <img src="/favicon-simdesta.png" alt="SIMDESTA" class="splash-logo" width="128" height="128" />
+          <p class="splash-text">SIMDESTA — Memuat Portal Desa...</p>
+        </div>
+      </div>
+      <style>
+        .splash-screen {
+          position: fixed;
+          inset: 0;
+          z-index: 9999;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background: linear-gradient(135deg, #064e3b 0%, #065f46 50%, #047857 100%);
+          transition: opacity 0.4s ease-out, visibility 0.4s ease-out;
+        }
+        .splash-screen.hidden {
+          opacity: 0;
+          visibility: hidden;
+          pointer-events: none;
+        }
+        .splash-content {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 1rem;
+          text-align: center;
+        }
+        .splash-logo {
+          width: 128px;
+          height: 128px;
+          animation: spin 2s linear infinite, pulse 2s ease-in-out infinite;
+          filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.3));
+        }
+        .splash-text {
+          color: #ffffff;
+          font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+          font-size: 1rem;
+          font-weight: 500;
+          letter-spacing: 0.02em;
+          opacity: 0.9;
+        }
+        @keyframes spin {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+        @keyframes pulse {
+          0%, 100% { transform: scale(1); }
+          50% { transform: scale(1.05); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .splash-logo {
+            animation: none;
+          }
+        }
+      </style>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
