@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import {
-  FileText, Plus, Search, Filter, CheckCircle, Clock, XCircle, FilePen, MessageSquare, Send, ExternalLink
+  FileText, Plus, Search, Filter, CheckCircle, Clock, XCircle, FilePen
 } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
 import StatCard from '@/components/StatCard';
@@ -12,7 +12,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue
 } from '@/components/ui/select';
 import SuratProsesDialog from '@/components/surat/SuratProsesDialog';
-import { sendStatusUpdateNotification, buildWaMeLink } from '@/lib/whatsappService';
+import { sendStatusUpdateNotification } from '@/lib/whatsappService';
 
 const today = new Date().toISOString().split('T')[0];
 

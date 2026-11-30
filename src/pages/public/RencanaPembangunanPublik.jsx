@@ -1,17 +1,31 @@
 import React, { useState, useEffect } from 'react';
 import { createSupabaseEntity, toNumber } from '@/api/supabaseAdapter';
 import { fetchPublicFileUrl } from '@/lib/publicFiles';
-import { Download, FileText, MapPin, Loader2, CheckCircle2, Clock, TrendingUp } from 'lucide-react';
+import { Download, FileText, MapPin, Loader2, CheckCircle2, Clock, TrendingUp, Filter, X } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import useWebsiteSettings from '@/hooks/useWebsiteSettings';
 
 const formatRupiah = (n) => 'Rp ' + new Intl.NumberFormat('id-ID').format(n || 0);
+
 const STATUS_STYLES = {
   'Disetujui': 'bg-emerald-100 text-emerald-700',
   'Direalisasi': 'bg-purple-100 text-purple-700',
   'Selesai': 'bg-teal-100 text-teal-700',
   'Diverifikasi': 'bg-blue-100 text-blue-700',
   'Diajukan': 'bg-amber-100 text-amber-700',
+  'Masuk Anggaran': 'bg-indigo-100 text-indigo-700',
+  'Masuk RKP': 'bg-blue-100 text-blue-700',
+  'Ditolak': 'bg-red-100 text-red-700',
 };
+
+const FILTER_OPTIONS = [
+  { value: 'all', label: 'Semua Status' },
+  { value: 'Diajukan', label: 'Diajukan' },
+  { value: 'Diverifikasi', label: 'Diverifikasi' },
+  { value: 'Disetujui', label: 'Disetujui' },
+  { value: 'Masuk Anggaran', label: 'Masuk Anggaran' },
+  { value: 'Masuk RKP', label: 'Masuk RKP' },
+];
 
 function normalizeUsulanData(rawList) {
   return (rawList || []).filter(Boolean).map(item => ({ ...item, ...(item.data || {}) }));
@@ -22,26 +36,33 @@ function getStatus(u) {
 }
 
 export default function RencanaPembangunanPublik() {
+  const { settings } = useWebsiteSettings();
   const [usulan, setUsulan] = useState([]);
   const [dokumen, setDokumen] = useState([]);
   const [loading, setLoading] = useState(true);
   const [downloading, setDownloading] = useState(null);
+  const [filters, setFilters] = useState({ status: 'all', search: '' });
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const usulanEntity = createSupabaseEntity('UsulanPembangunan');
-        const dokumenEntity = createSupabaseEntity('DokumenPembangunan');
-        const [u, d] = await Promise.all([
-          usulanEntity.list('-tanggal_usulan', 500),
-          dokumenEntity.filter({ status: 'Aktif' }),
-        ]);
-        setUsulan(normalizeUsulanData(u?.items || u));
-        setDokumen(normalizeUsulanData(d?.items || d));
-      } catch (e) { console.error(e); }
-      finally { setLoading(false); }
-    })();
-  }, []);
+  const loadData = async () => {
+    try {
+      const usulanEntity = createSupabaseEntity('UsulanPembangunan');
+      const dokumenEntity = createSupabaseEntity('DokumenPembangunan');
+      
+      const [u, d] = await Promise.all([
+        usulanEntity.list('-created_date', 500),
+        dokumenEntity.filter({ status: 'Aktif' }),
+      ]);
+      
+      setUsulan(normalizeUsulanData(u?.items || u));
+      setDokumen(normalizeUsulanData(d?.items || d));
+    } catch (e) { 
+      console.error(e); 
+    } finally { 
+      setLoading(false); 
+    }
+  };
+
+  useEffect(() => { loadData(); }, []);
 
   const handleDownload = async (doc) => {
     setDownloading(doc.id);
@@ -52,36 +73,43 @@ export default function RencanaPembangunanPublik() {
     finally { setDownloading(null); }
   };
 
-  if (loading) {
-    return <div className="flex items-center justify-center h-96"><div className="w-8 h-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin" /></div>;
-  }
+  const filteredUsulan = usulan.filter(u => {
+    if (!u) return false;
+    if (filters.search && !u.judul_usulan?.toLowerCase().includes(filters.search.toLowerCase()) && !u.pengusul?.toLowerCase().includes(filters.search.toLowerCase())) return false;
+    const itemStatus = getStatus(u);
+    if (filters.status !== 'all' && itemStatus !== filters.status) return false;
+    return true;
+  });
 
-  const approved = usulan.filter(u => u && ['Disetujui', 'Direalisasi', 'Selesai'].includes(getStatus(u)));
-  const totalAnggaran = approved.reduce((s, u) => s + toNumber(u.estimasi_anggaran), 0);
+  const totalAnggaran = filteredUsulan.reduce((s, u) => s + toNumber(u.estimasi_anggaran), 0);
 
   const kategoriData = {};
-  approved.forEach(u => { if (u) kategoriData[u.kategori] = (kategoriData[u.kategori] || 0) + 1; });
+  filteredUsulan.forEach(u => { if (u) kategoriData[u.kategori] = (kategoriData[u.kategori] || 0) + 1; });
   const kategoriChart = Object.entries(kategoriData).map(([name, value]) => ({ name, value }));
 
   const rwData = {};
-  usulan.forEach(u => { if (u) { const key = u.rw ? `RW ${u.rw}` : (u.dusun || '-'); rwData[key] = (rwData[key] || 0) + 1; } });
+  filteredUsulan.forEach(u => { if (u) { const key = u.rw ? `RW ${u.rw}` : (u.dusun || '-'); rwData[key] = (rwData[key] || 0) + 1; } });
   const rwChart = Object.entries(rwData).map(([name, value]) => ({ name, value })).sort((a, b) => a.name.localeCompare(b.name));
 
   const grouped = {};
-  approved.forEach(u => {
+  filteredUsulan.forEach(u => {
     const key = [u.dusun || '', u.rw ? `RW ${u.rw}` : ''].filter(Boolean).join(' - ') || 'Lainnya';
     if (!grouped[key]) grouped[key] = [];
     grouped[key].push(u);
   });
+
+  if (loading) {
+    return <div className="flex items-center justify-center h-96"><div className="w-8 h-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin" /></div>;
+  }
 
   return (
     <div>
       <section className="bg-primary text-primary-foreground py-12 px-4">
         <div className="max-w-7xl mx-auto">
           <p className="text-accent font-semibold text-sm uppercase tracking-wider mb-2">Rencana Kerja Pembangunan Desa (RKPDes)</p>
-          <h1 className="text-3xl md:text-4xl font-extrabold mb-3">Rencana Pembangunan Desa Tagog Apu 2026</h1>
+          <h1 className="text-3xl md:text-4xl font-extrabold mb-3">Rencana Pembangunan {settings?.nama_desa || 'Desa'} 2026</h1>
           <p className="text-primary-foreground/80 max-w-2xl">
-            Usulan pembangunan dari setiap RW dan Dusun yang telah disetujui, diselaraskan dengan APBDes tahun berjalan sesuai juklak/juknis.
+            Usulan pembangunan dari setiap RW dan Dusun, diselaraskan dengan APBDes tahun berjalan sesuai juklak/juknis.
           </p>
         </div>
       </section>
@@ -89,7 +117,7 @@ export default function RencanaPembangunanPublik() {
       <section className="max-w-7xl mx-auto px-4 -mt-6 relative z-10">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {[
-            { icon: CheckCircle2, label: 'Usulan Disetujui', value: approved.length, color: 'text-emerald-600', bg: 'bg-emerald-50' },
+            { icon: CheckCircle2, label: 'Usulan Disetujui', value: filteredUsulan.filter(u => getStatus(u) === 'Disetujui').length, color: 'text-emerald-600', bg: 'bg-emerald-50' },
             { icon: Clock, label: 'Total Usulan', value: usulan.length, color: 'text-amber-600', bg: 'bg-amber-50' },
             { icon: TrendingUp, label: 'Total Anggaran', value: formatRupiah(totalAnggaran), color: 'text-primary', bg: 'bg-primary/10' },
             { icon: FileText, label: 'Dokumen Tersedia', value: dokumen.length, color: 'text-blue-600', bg: 'bg-blue-50' },
@@ -109,7 +137,7 @@ export default function RencanaPembangunanPublik() {
         <h2 className="text-xl font-extrabold mb-4">Grafik Rencana Pembangunan</h2>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div className="bg-card rounded-xl border border-border p-5">
-            <h3 className="font-bold text-sm mb-1">Usulan Disetujui per Kategori</h3>
+            <h3 className="font-bold text-sm mb-1">Usulan per Kategori</h3>
             <p className="text-xs text-muted-foreground mb-4">Distribusi rencana pembangunan berdasarkan kategori</p>
             <ResponsiveContainer width="100%" height={250}>
               <BarChart data={kategoriChart} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
@@ -138,9 +166,39 @@ export default function RencanaPembangunanPublik() {
       </section>
 
       <section className="max-w-7xl mx-auto px-4 py-4">
-        <h2 className="text-xl font-extrabold mb-4">Rencana Kerja Pembangunan per Wilayah</h2>
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
+          <div>
+            <h2 className="text-xl font-extrabold">Rencana Kerja Pembangunan per Wilayah</h2>
+            <p className="text-sm text-muted-foreground">Menampilkan {filteredUsulan.length} dari {usulan.length} usulan</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="relative">
+              <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <select
+                value={filters.status}
+                onChange={(e) => setFilters(prev => ({ ...prev, status: e.target.value }))}
+                className="appearance-none pl-9 pr-8 py-2 border border-border rounded-lg bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+              >
+                {FILTER_OPTIONS.map(opt => (
+                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                ))}
+              </select>
+            </div>
+            {filters.status !== 'all' && (
+              <button
+                onClick={() => setFilters({ status: 'all', search: '' })}
+                className="inline-flex items-center gap-1 px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground border border-border rounded-lg transition-colors"
+              >
+                <X className="w-3 h-3" /> Hapus Filter
+              </button>
+            )}
+          </div>
+        </div>
+
         {Object.keys(grouped).length === 0 ? (
-          <p className="text-center text-muted-foreground py-8 bg-card rounded-xl border border-border">Belum ada usulan pembangunan yang disetujui.</p>
+          <p className="text-center text-muted-foreground py-8 bg-card rounded-xl border border-border">
+            {filters.status !== 'all' ? `Tidak ada usulan dengan status "${FILTER_OPTIONS.find(f => f.value === filters.status)?.label || filters.status}"` : 'Belum ada usulan pembangunan.'}
+          </p>
         ) : (
           <div className="space-y-4">
             {Object.entries(grouped).sort().map(([wilayah, items]) => (

@@ -6,11 +6,10 @@ import { Badge } from '@/components/ui/badge';
 import GroupFormDialog from '@/components/users/GroupFormDialog';
 import GroupPermissionsDialog from '@/components/users/GroupPermissionsDialog';
 import {
-  Loader2, Plus, Pencil, X, ShieldCheck, ShieldAlert, KeyRound, Info, Shield, Building2, Users, User,
-  AlertCircle, RotateCcw,
+  Loader2, Plus, Pencil, X, ShieldCheck, ShieldAlert, KeyRound, Info, Shield, Building2, Users, User, RotateCcw,
 } from 'lucide-react';
 import { ADMIN_MODULES, parsePermissions, countAllowedModules } from '@/lib/adminModules';
-import { ROLE_LABELS, ROLE_LEVELS } from '@/lib/AuthContext';
+import { ROLE_LEVELS } from '@/lib/AuthContext';
 
 export default function UserGroups() {
   const [groups, setGroups] = useState([]);

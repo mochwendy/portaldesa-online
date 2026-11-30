@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import { Link } from 'react-router-dom';
 import { Search, Store, MapPin, MessageCircle, Tag, Plus } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { buildWhatsAppLink } from '@/lib/whatsapp';
+import useWebsiteSettings from '@/hooks/useWebsiteSettings';
+import { base44 } from '@/api/base44Client';
 
 const kategoriOpts = ['Semua', 'Kuliner', 'Kerajinan', 'Pertanian', 'Perdagangan', 'Jasa', 'Pariwisata', 'Lainnya'];
 
@@ -18,6 +19,7 @@ const placeholderImages = {
 };
 
 export default function MarketplaceUMKM() {
+  const { settings } = useWebsiteSettings();
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -43,7 +45,7 @@ export default function MarketplaceUMKM() {
   });
 
   const openWhatsApp = (umkm) => {
-    const message = `Halo, saya tertarik dengan produk ${umkm.nama_usaha} yang ada di marketplace Desa Tagog Apu. Apakah masih tersedia?`;
+    const message = `Halo, saya tertarik dengan produk ${umkm.nama_usaha} yang ada di marketplace ${settings?.nama_desa || 'Desa'}. Apakah masih tersedia?`;
     window.open(buildWhatsAppLink(umkm.kontak, message), '_blank');
   };
 
@@ -56,7 +58,7 @@ export default function MarketplaceUMKM() {
               EKONOMI KREATIF WARGA
             </span>
             <h1 className="text-3xl md:text-4xl font-extrabold text-slate-900 mb-2">Marketplace UMKM Desa</h1>
-            <p className="text-slate-600 text-base max-w-2xl">Dukung produk unggulan warga Desa Tagog Apu — beli lokal, majukan ekonomi desa.</p>
+            <p className="text-slate-600 text-base max-w-2xl">Dukung produk unggulan warga {settings?.nama_desa || 'Desa'} — beli lokal, majukan ekonomi desa.</p>
           </div>
           <Link
             to="/daftar-umkm"

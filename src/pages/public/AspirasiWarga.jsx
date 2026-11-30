@@ -1,6 +1,7 @@
 import React from 'react';
-import { MessageSquare, ShieldCheck, Clock, Phone, Info } from 'lucide-react';
+import { ShieldCheck, Clock, Phone, Info } from 'lucide-react';
 import AspirasiForm from '@/components/aspirasi/AspirasiForm';
+import useWebsiteSettings from '@/hooks/useWebsiteSettings';
 
 const ALUR = [
   { icon: ShieldCheck, title: 'Verifikasi NIK', desc: 'NIK dicocokkan dengan data penduduk desa sebelum aspirasi diterima.' },
@@ -9,6 +10,7 @@ const ALUR = [
 ];
 
 export default function AspirasiWarga() {
+  const { settings } = useWebsiteSettings();
   return (
     <div className="bg-slate-50 min-h-screen">
       <section className="py-16 bg-gradient-to-br from-sky-50 via-teal-50/60 to-white border-b border-slate-200">
@@ -18,7 +20,7 @@ export default function AspirasiWarga() {
           </span>
           <h1 className="text-3xl md:text-4xl font-extrabold text-slate-900 mb-2">Sampaikan Aspirasi, Pengaduan, dan Permintaan Informasi</h1>
           <p className="text-slate-600 text-base max-w-2xl">
-            Saluran resmi Pemerintah Desa Tagog Apu bagi warga terdaftar untuk menyampaikan laporan, usulan, dan permintaan informasi publik secara online. Setiap pengiriman menerima nomor tiket sebagai bukti penerimaan.
+            Saluran resmi Pemerintah {settings?.nama_desa || 'Desa'} bagi warga terdaftar untuk menyampaikan laporan, usulan, dan permintaan informasi publik secara online. Setiap pengiriman menerima nomor tiket sebagai bukti penerimaan.
           </p>
         </div>
       </section>

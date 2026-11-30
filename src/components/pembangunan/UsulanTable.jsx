@@ -4,8 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { supabase } from '@/lib/supabaseClient';
-import { KATEGORI_OPTIONS, PRIORITAS_OPTIONS, STATUS_OPTIONS } from './constants';
+import { KATEGORI_OPTIONS, STATUS_OPTIONS } from './constants';
 import { openMusdusPreview, downloadMusdusDocument } from '@/lib/musdusUtils';
 
 const PRIORITAS_STYLES = {

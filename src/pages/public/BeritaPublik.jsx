@@ -6,6 +6,8 @@ import { Input } from '@/components/ui/input';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue
 } from '@/components/ui/select';
+import useWebsiteSettings from '@/hooks/useWebsiteSettings';
+import { getValidImageUrl } from '@/lib/websiteSettings';
 
 function normalizeBeritaData(rawList) {
   return (rawList || []).filter(Boolean).map(item => ({ ...item, ...(item.data || {}) }));
@@ -14,6 +16,7 @@ function normalizeBeritaData(rawList) {
 const kategoriOpts = ['Semua', 'Berita', 'Pengumuman', 'Kegiatan', 'Agenda'];
 
 export default function BeritaPublik() {
+  const { settings } = useWebsiteSettings();
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -44,7 +47,7 @@ export default function BeritaPublik() {
       <section className="bg-primary text-primary-foreground py-12">
         <div className="max-w-7xl mx-auto px-4">
           <h1 className="text-3xl md:text-4xl font-extrabold mb-2">Berita Desa</h1>
-          <p className="text-primary-foreground/70">Informasi terkini seputar kegiatan dan pengumuman Desa Tagog Apu</p>
+          <p className="text-primary-foreground/70">Informasi terkini seputar kegiatan dan pengumuman {settings?.nama_desa || 'Desa'}</p>
         </div>
       </section>
 
@@ -77,8 +80,8 @@ export default function BeritaPublik() {
             {filtered.map((b) => (
               <Link key={b.id} to={`/berita/${b.id}`} className="group bg-card rounded-2xl border border-border overflow-hidden hover:shadow-md transition-all">
                 <div className="aspect-video overflow-hidden bg-muted">
-                  {b.gambar_url ? (
-                    <img src={b.gambar_url} alt={b.judul} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
+                  {getValidImageUrl(b.gambar_url) ? (
+                    <img src={getValidImageUrl(b.gambar_url)} alt={b.judul} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center bg-primary/10 text-primary">
                       <Newspaper className="w-12 h-12" />

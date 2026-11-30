@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ShoppingBag, Tag } from 'lucide-react';
 import { Image } from '@/components/ui/image';
+import useWebsiteSettings from '@/hooks/useWebsiteSettings';
 
 const PLACEHOLDER = {
   Kuliner: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=500&q=80',
@@ -14,6 +15,7 @@ const PLACEHOLDER = {
 };
 
 export default function BerandaUmkm({ items = [] }) {
+  const { settings } = useWebsiteSettings();
   const products = items.slice(0, 8);
 
   return (
@@ -21,7 +23,7 @@ export default function BerandaUmkm({ items = [] }) {
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
           <h2 className="text-lg font-extrabold">Koleksi Produk UMKM</h2>
-          <p className="text-muted-foreground text-xs">Produk unggulan warga Desa Tagog Apu</p>
+          <p className="text-muted-foreground text-xs">Produk unggulan warga {settings?.nama_desa || 'Desa'}</p>
         </div>
         <Link to="/marketplace-umkm" className="text-xs text-primary font-medium flex items-center gap-1 hover:underline">
           Semua Produk <ArrowRight className="w-3.5 h-3.5" />

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { supabaseCekNikPenduduk, supabaseSubmitAspirasi } from '@/api/supabaseAdapter';
+import { supabaseCekNikPenduduk } from '@/api/supabaseAdapter';
 import { FileText, CheckCircle, ArrowRight, Phone, Loader2, AlertCircle, MessageSquare, Send, ExternalLink } from 'lucide-react';
 import PengajuanDitolak from '@/components/public/PengajuanDitolak';
 import { Input } from '@/components/ui/input';
@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/select';
 import { Link } from 'react-router-dom';
 import { SURAT_NAMES } from '@/lib/suratTemplates';
-import { getSuratFields, getAllSuratTypes } from '@/lib/suratFieldConfig';
+import { getSuratFields } from '@/lib/suratFieldConfig';
 import { toast } from '@/components/ui/use-toast';
 import { sendPengajuanNotification, updatePendudukWhatsApp, buildWaMeLink } from '@/lib/whatsappService';
 import { createSupabaseEntity } from '@/api/supabaseAdapter';

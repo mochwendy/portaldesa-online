@@ -3,10 +3,8 @@ import { toNumber } from '@/lib/supabaseClient.js';
 import { createSupabaseEntity } from '@/api/supabaseAdapter.js';
 import { Link } from 'react-router-dom';
 import {
-  Users, FileText, Wallet, Store, Share2, TrendingUp,
-  CheckCircle, Clock, AlertCircle, ArrowRight, Activity
+  FileText, Wallet, ArrowRight
 } from 'lucide-react';
-import StatCard from '@/components/StatCard';
 import StatusBadge from '@/components/StatusBadge';
 import DashboardUsulanCharts from '@/components/dashboard/DashboardUsulanCharts';
 import DashboardAspirasiPanel from '@/components/dashboard/DashboardAspirasiPanel';
@@ -18,6 +16,9 @@ import {
 import PendudukStatsGrid from '@/components/penduduk/PendudukStatsGrid';
 import PendudukCharts from '@/components/penduduk/PendudukCharts';
 import { fetchPendudukStats } from '@/lib/pendudukStats';
+import ExecutiveKPIIndicators from '@/components/dashboard/ExecutiveKPIIndicators';
+import ActionCenter from '@/components/dashboard/ActionCenter';
+import CrossSectorAnalytics from '@/components/dashboard/CrossSectorAnalytics';
 
 const EMPTY_DATA = {
   pendudukStats: null, 
@@ -37,7 +38,17 @@ const EMPTY_DATA = {
 const safeArray = (val) => (Array.isArray(val) ? val : []);
 const safeObject = (val) => (val && typeof val === 'object' ? val : {});
 
+import { useAuth } from '@/lib/AuthContext';
+import { useRoleAccess } from '@/lib/AuthContext';
+
 export default function Dashboard() {
+  const { user } = useAuth();
+  
+  // Role-based access control: SU, ADM, KADES, SEKDES, STAF can see dashboard
+  // WARGA (warga) cannot see executive dashboard
+  // ROLE_LEVELS: SUPER_ADMIN(3), ADMIN_DESA(2), OPERATOR(1), WARGA(0)
+  const hasAccess = useRoleAccess('ADMIN_DESA') || user?.role_level >= 1; // SUPER_ADMIN, ADMIN_DESA, OPERATOR
+  
   const [data, setData] = useState(EMPTY_DATA);
   const [loading, setLoading] = useState(true);
 
@@ -98,6 +109,14 @@ export default function Dashboard() {
       }
     })();
   }, []);
+
+  if (!hasAccess) {
+    return <div className="p-8 text-center">
+      <h2 className="text-2xl font-bold text-red-600">Akses Ditolak</h2>
+      <p className="text-sm text-muted-foreground">Anda tidak memiliki izin untuk mengakses dashboard ini.</p>
+      <p className="text-xs text-muted-foreground mt-2">Hubungi administrator untuk akses penuh.</p>
+    </div>;
+  }
 
   if (loading) {
     return (
@@ -164,13 +183,14 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard icon={Users} label="Total Penduduk" value={totalPenduduk} sublabel={`${lakiLaki} L / ${perempuan} P`} accent="bg-primary/10 text-primary" />
-        <StatCard icon={FileText} label="Surat Bulan Ini" value={safeArray(data.surat).length} sublabel={`${suratSelesai} selesai · ${suratProses} proses`} accent="bg-blue-50 text-blue-600" />
-        <StatCard icon={Wallet} label="Realisasi APBDes" value={`${persentaseRealisasi}%`} sublabel={formatRupiah(totalRealisasi)} accent="bg-amber-50 text-amber-600" />
-        <StatCard icon={Store} label="UMKM Aktif" value={umkmItems.length} sublabel="Terdaftar di marketplace" accent="bg-emerald-50 text-emerald-600" />
-      </div>
+      {/* Executive KPI Indicators */}
+      <ExecutiveKPIIndicators data={data} />
+
+      {/* Action Center */}
+      <ActionCenter data={data} />
+
+      {/* Cross Sector Analytics */}
+      <CrossSectorAnalytics data={data} />
 
       {/* Data Kependudukan */}
       <div className="space-y-4" style={{ width: '100%', maxWidth: '100%', display: 'block' }}>

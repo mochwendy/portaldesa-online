@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { supabaseClient } from "@/lib/supabaseClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,6 +12,7 @@ import { safeReturnTo } from "@/lib/authReturnTo";
 import { signInWithProvider } from "@/lib/authMfaFlow";
 import { MfaScreen } from "@/components/MfaParts";
 import MfaFlow from "@/components/MfaFlow";
+import { base44 } from "@/api/base44Client";
 
 export default function Register() {
   const [email, setEmail] = useState("");

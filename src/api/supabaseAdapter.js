@@ -602,7 +602,7 @@ export async function supabaseKelolaAkunAkses(payload) {
 
 export async function getAppSetting(key) {
     assertSupabase();
-    const { data, error } = await supabase.from('app_settings').select('value').eq('key', key).single();
+    const { data, error } = await supabase.from('app_settings').select('value').eq('key', key).maybeSingle();
     if (error && error.code !== 'PGRST116') throw error;
     let value = data?.value ?? null;
     // Handle JSONB string from Postgres
@@ -622,13 +622,45 @@ export async function getAppSetting(key) {
 
 export async function setAppSetting(key, value) {
     assertSupabase();
-    const { data, error } = await supabase
+    
+    // Use explicit SELECT then UPDATE/INSERT to avoid unique constraint issues
+    const { data: existingData, error: fetchError } = await supabase
         .from('app_settings')
-        .upsert({ key, value, updated_at: new Date().toISOString() }, { onConflict: 'key' })
-        .select()
-        .single();
-    if (error) throw error;
-    return data;
+        .select('id, value')
+        .eq('key', key)
+        .maybeSingle();
+
+    if (fetchError && fetchError.code !== 'PGRST116') {
+        throw fetchError;
+    }
+
+    let result;
+    if (existingData) {
+        // Update existing row
+        result = await supabase
+            .from('app_settings')
+            .update({ 
+                value: value, 
+                updated_at: new Date().toISOString() 
+            })
+            .eq('key', key)
+            .select()
+            .single();
+    } else {
+        // Insert new row
+        result = await supabase
+            .from('app_settings')
+            .insert({ 
+                key: key, 
+                value: value, 
+                updated_at: new Date().toISOString() 
+            })
+            .select()
+            .single();
+    }
+
+    if (result.error) throw result.error;
+    return result.data;
 }
 
 export async function getPortalNotifications() {
@@ -818,7 +850,7 @@ export async function supabaseSubmitAspirasi(params) {
         .single();
     
     if (pendudukError || !pendudukRows) {
-        return { error: 'NIK tidak terdaftar dalam data penduduk Desa Tagog Apu.' };
+        return { error: 'NIK tidak terdaftar dalam data penduduk desa.' };
     }
     
     const warga = transformRow(pendudukRows);

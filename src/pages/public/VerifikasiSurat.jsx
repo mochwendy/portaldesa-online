@@ -1,14 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { supabase, isSupabaseConfigured } from '@/lib/supabaseClient';
-import { ShieldCheck, Search, Loader2, CheckCircle, AlertCircle } from 'lucide-react';
+import { ShieldCheck, Search, Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import VerifikasiSuratHasil from '@/components/surat/VerifikasiSuratHasil';
 import { transformRow } from '@/api/supabaseAdapter';
+import useWebsiteSettings from '@/hooks/useWebsiteSettings';
 
 export default function VerifikasiSurat() {
+  const { settings } = useWebsiteSettings();
   const { kode: kodeParam } = useParams();
   const kodeQuery = new URLSearchParams(window.location.search).get('kode') || '';
   const kodeAwal = kodeParam || kodeQuery;
@@ -63,7 +65,7 @@ export default function VerifikasiSurat() {
         pdf_file_uri: surat.pdf_file_uri || '',
         waktu_ttd: surat.waktu_ttd || surat.tanggal_surat || new Date().toISOString(),
         profil: {
-          nama_desa: surat.nama_desa || 'Desa Tagog Apu',
+          nama_desa: surat.nama_desa || settings?.nama_desa || 'Desa',
           kecamatan: surat.kecamatan || '',
           kabupaten: surat.kabupaten || '',
           provinsi: surat.provinsi || ''

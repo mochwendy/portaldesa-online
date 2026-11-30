@@ -1,7 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { createSupabaseEntity, toNumber } from '@/api/supabaseAdapter';
-import { Wallet, TrendingUp, TrendingDown, Search } from 'lucide-react';
+import { Wallet, TrendingUp, TrendingDown, Filter, Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import StatCard from '@/components/StatCard';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend
 } from 'recharts';
@@ -9,41 +11,60 @@ import {
 const formatRupiah = (n) =>
   new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n || 0);
 
+const formatJt = (n) => `${(n / 1000000).toFixed(1)}jt`;
+
 export default function TransparansiAPBDesPublik() {
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filterJenis, setFilterJenis] = useState('all');
+  const [filterPembiayaan, setFilterPembiayaan] = useState('all');
+  const [tahunAnggaran, setTahunAnggaran] = useState(2026);
   const [search, setSearch] = useState('');
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const apbdesEntity = createSupabaseEntity('APBDes');
-        const data = await apbdesEntity.filter({ tahun_anggaran: 2026 });
-        setRecords(Array.isArray(data) ? data : data?.items || []);
-      } catch (e) { console.error(e); }
-      finally { setLoading(false); }
-    })();
-  }, []);
+  const load = useCallback(async (tahun = tahunAnggaran) => {
+    setLoading(true);
+    try {
+      const entity = createSupabaseEntity('APBDes');
+      const data = await entity.filter({ tahun_anggaran: tahun });
+      setRecords(Array.isArray(data) ? data : data?.items || []);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLoading(false);
+    }
+  }, [tahunAnggaran]);
 
-  const totalPendapatan = records.filter((a) => a.jenis === 'Pendapatan').reduce((s, a) => s + toNumber(a.anggaran), 0);
-  const totalBelanja = records.filter((a) => a.jenis === 'Belanja').reduce((s, a) => s + toNumber(a.anggaran), 0);
-  const totalRealisasi = records.filter((a) => a.jenis === 'Belanja').reduce((s, a) => s + toNumber(a.realisasi), 0);
+  useEffect(() => { load(); }, [tahunAnggaran]);
+
+  const filtered = filterJenis === 'all' ? records : records.filter((r) => r.jenis === filterJenis);
+  const filteredByPembiayaan = filterPembiayaan === 'all' ? filtered : filtered.filter(r => 
+    filterPembiayaan === 'penerimaan' ? (r.bidang || r.kategori || '').includes('Penerimaan') :
+    filterPembiayaan === 'pengeluaran' ? (r.bidang || r.kategori || '').includes('Pengeluaran') :
+    r.jenis === 'Pembiayaan'
+  );
+
+  const totalPendapatan = records.filter((r) => r.jenis === 'Pendapatan').reduce((s, r) => s + toNumber(r.anggaran), 0);
+  const totalBelanja = records.filter((r) => r.jenis === 'Belanja').reduce((s, r) => s + toNumber(r.anggaran), 0);
+  const totalRealisasi = records.filter((r) => r.jenis === 'Belanja').reduce((s, r) => s + toNumber(r.realisasi), 0);
   const persentase = totalBelanja > 0 ? Math.round((totalRealisasi / totalBelanja) * 100) : 0;
 
+  const pembiayaanRecords = records.filter((r) => r.jenis === 'Pembiayaan');
+  const totalPenerimaanPembiayaan = pembiayaanRecords
+    .filter(r => (r.bidang || r.kategori || '').includes('Penerimaan'))
+    .reduce((s, r) => s + toNumber(r.anggaran), 0);
+  const totalPengeluaranPembiayaan = pembiayaanRecords
+    .filter(r => (r.bidang || r.kategori || '').includes('Pengeluaran'))
+    .reduce((s, r) => s + toNumber(r.anggaran), 0);
+  const silpa = totalPenerimaanPembiayaan - totalPengeluaranPembiayaan;
+  const surplusDefisit = totalPendapatan + totalPenerimaanPembiayaan - totalBelanja - totalPengeluaranPembiayaan;
+
   const belanjaByKategori = {};
-  records.filter((a) => a.jenis === 'Belanja').forEach((a) => {
-    if (!belanjaByKategori[a.kategori]) belanjaByKategori[a.kategori] = { anggaran: 0, realisasi: 0 };
-    belanjaByKategori[a.kategori].anggaran += toNumber(a.anggaran);
-    belanjaByKategori[a.kategori].realisasi += toNumber(a.realisasi);
+  records.filter((r) => r.jenis === 'Belanja').forEach((r) => {
+    if (!belanjaByKategori[r.kategori]) belanjaByKategori[r.kategori] = { anggaran: 0, realisasi: 0 };
+    belanjaByKategori[r.kategori].anggaran += toNumber(r.anggaran);
+    belanjaByKategori[r.kategori].realisasi += toNumber(r.realisasi);
   });
   const chartData = Object.entries(belanjaByKategori).map(([name, v]) => ({ name, Anggaran: v.anggaran, Realisasi: v.realisasi }));
-
-  const filtered = records.filter((r) => {
-    const matchJenis = filterJenis === 'all' || r.jenis === filterJenis;
-    const matchSearch = !search || r.kategori?.toLowerCase().includes(search.toLowerCase()) || r.sub_kategori?.toLowerCase().includes(search.toLowerCase());
-    return matchJenis && matchSearch;
-  });
 
   if (loading) {
     return (
@@ -60,40 +81,34 @@ export default function TransparansiAPBDesPublik() {
           <span className="inline-block px-4 py-1.5 rounded-full bg-teal-100 text-teal-800 text-xs font-semibold uppercase tracking-wider mb-3 shadow-sm">
             AKUNTABILITAS PUBLIK
           </span>
-          <h1 className="text-3xl md:text-4xl font-extrabold text-slate-900 mb-2">Transparansi APBDes 2026</h1>
-          <p className="text-slate-600 text-base max-w-2xl">Anggaran Pendapatan dan Belanja Desa tahun 2026 — transparan, akuntabel, dan dapat diakses publik.</p>
+          <h1 className="text-3xl md:text-4xl font-extrabold text-slate-900 mb-2">Transparansi APBDes</h1>
+          <p className="text-slate-600 text-base max-w-2xl">Anggaran Pendapatan dan Belanja Desa — transparan, akuntabel, dan dapat diakses publik.</p>
         </div>
       </section>
 
       <div className="max-w-7xl mx-auto px-4 py-10 space-y-8">
-        {/* Summary */}
-        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-          <div className="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-6 shadow-sm">
-            <div className="flex items-center justify-between mb-3">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                <TrendingUp className="w-5 h-5 sm:w-6 sm:h-6" />
-              </div>
-              <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">Pendapatan</span>
+        {/* Filters & Summary */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Tahun filter */}
+          <div className="lg:col-span-2">
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+              <h3 className="font-bold text-sm text-slate-600 mb-3">Tahun Anggaran</h3>
+              <select
+                value={tahunAnggaran}
+                onChange={(e) => setTahunAnggaran(Number(e.target.value))}
+                className="w-full border border-border rounded-lg px-3 py-1.5 text-sm bg-background"
+              >
+                {[2024, 2025, 2026, 2027].map(y => <option key={y} value={y}>{y}</option>)}
+              </select>
             </div>
-            <p className="text-base sm:text-2xl font-extrabold text-slate-900 break-words">{formatRupiah(totalPendapatan)}</p>
           </div>
-          <div className="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-6 shadow-sm">
-            <div className="flex items-center justify-between mb-3">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
-                <TrendingDown className="w-5 h-5 sm:w-6 sm:h-6" />
-              </div>
-              <span className="text-xs font-semibold text-amber-700 bg-amber-50 px-3 py-1 rounded-full border border-amber-200">Belanja</span>
-            </div>
-            <p className="text-base sm:text-2xl font-extrabold text-slate-900 break-words">{formatRupiah(totalBelanja)}</p>
-          </div>
-          <div className="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-6 shadow-sm">
-            <div className="flex items-center justify-between mb-3">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center">
-                <Wallet className="w-5 h-5 sm:w-6 sm:h-6" />
-              </div>
-              <span className="text-xs font-semibold text-teal-700 bg-teal-50 px-3 py-1 rounded-full border border-teal-200">{persentase}% terealisasi</span>
-            </div>
-            <p className="text-base sm:text-2xl font-extrabold text-slate-900 break-words">{formatRupiah(totalRealisasi)}</p>
+
+          {/* Summary Cards */}
+          <div>
+            <StatCard icon={TrendingUp} label="Total Pendapatan" value={formatRupiah(totalPendapatan)} accent="bg-emerald-50 text-emerald-600" />
+            <StatCard icon={TrendingDown} label="Total Belanja" value={formatRupiah(totalBelanja)} accent="bg-amber-50 text-amber-600" />
+            <StatCard icon={Wallet} label="Surplus/Defisit" value={formatRupiah(surplusDefisit)} accent="bg-green-50 text-green-600" />
+            <StatCard icon={Wallet} label="SiLPA" value={formatRupiah(silpa)} accent="bg-purple-50 text-purple-600" />
           </div>
         </div>
 
@@ -125,25 +140,38 @@ export default function TransparansiAPBDesPublik() {
             </div>
 
             {/* Pill Filters */}
-            <div className="flex items-center gap-2 overflow-x-auto w-full md:w-auto pb-1 md:pb-0">
-              {[
-                { id: 'all', label: 'Semua Jenis' },
-                { id: 'Pendapatan', label: 'Pendapatan' },
-                { id: 'Belanja', label: 'Belanja' },
-                { id: 'Pembiayaan', label: 'Pembiayaan' },
-              ].map((pill) => (
-                <button
-                  key={pill.id}
-                  onClick={() => setFilterJenis(pill.id)}
-                  className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all whitespace-nowrap ${
-                    filterJenis === pill.id
-                      ? 'bg-teal-600 text-white shadow-sm shadow-teal-600/30'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  {pill.label}
-                </button>
-              ))}
+            <div className="flex flex-col md:flex-row items-start md:items-center gap-4 w-full">
+              <div className="flex items-center gap-2 overflow-x-auto w-full md:w-auto pb-1 md:pb-0">
+                {[
+                  { id: 'all', label: 'Semua Jenis' },
+                  { id: 'Pendapatan', label: 'Pendapatan' },
+                  { id: 'Belanja', label: 'Belanja' },
+                  { id: 'Pembiayaan', label: 'Pembiayaan' },
+                ].map((pill) => (
+                  <button
+                    key={pill.id}
+                    onClick={() => setFilterJenis(pill.id)}
+                    className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all whitespace-nowrap ${
+                      filterJenis === pill.id
+                        ? 'bg-teal-600 text-white shadow-sm shadow-teal-600/30'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    {pill.label}
+                  </button>
+                ))}
+              </div>
+              <Select value={filterPembiayaan} onValueChange={setFilterPembiayaan} className="w-36">
+                <SelectTrigger className="border border-border rounded-lg px-3 py-1.5 text-sm bg-background">
+                  <Filter className="w-4 h-4 mr-1 text-muted-foreground" />
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Semua Pembiayaan</SelectItem>
+                  <SelectItem value="penerimaan">Penerimaan</SelectItem>
+                  <SelectItem value="pengeluaran">Pengeluaran</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
 
@@ -160,7 +188,7 @@ export default function TransparansiAPBDesPublik() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filtered.map((r) => (
+                {filteredByPembiayaan.map((r) => (
                   <tr key={r.id} className="hover:bg-slate-50/80 transition-colors">
                     <td className="px-5 py-3.5">
                       <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${

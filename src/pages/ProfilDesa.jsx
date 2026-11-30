@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { createSupabaseEntity } from '@/api/supabaseAdapter';
+import { base44 } from '@/api/base44Client';
 import {
-  Building2, MapPin, Users, Ruler, Home, Pencil, Plus, X,
+  Building2, MapPin, Users, Ruler, Home, Pencil, Plus,
   Briefcase, Camera, Eye, Target
 } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';

@@ -41,7 +41,7 @@ export default function FooterTab({ form, onChange }) {
             rows={2}
             value={form.footer_alamat || ''}
             onChange={(e) => onChange('footer_alamat', e.target.value)}
-            placeholder="Jl. Raya Tagog Apu No. 1, Padalarang, Bandung Barat"
+            placeholder="Jl. Raya Desa No. 1, Kecamatan, Kabupaten/Kota"
           />
         </div>
         <div className="grid sm:grid-cols-2 gap-4">
@@ -61,7 +61,7 @@ export default function FooterTab({ form, onChange }) {
               type="email"
               value={form.footer_email || ''}
               onChange={(e) => onChange('footer_email', e.target.value)}
-              placeholder="desa.tagogapu@bandungbarat.go.id"
+              placeholder="desa.namadesa@kabupatenkota.go.id"
             />
           </div>
         </div>
@@ -123,7 +123,7 @@ export default function FooterTab({ form, onChange }) {
         <Label htmlFor="footer-copyright">Teks Hak Cipta</Label>
         <Input
           id="footer-copyright"
-          placeholder="© 2026 Pemerintah Desa Tagog Apu. Dikelola oleh SIMDESTA."
+          placeholder={`© ${new Date().getFullYear()} SIMDESTA - PEMERINTAH DESA ${(form.nama_desa || 'DIGITAL').toUpperCase()}`}
           value={form.footer_copyright || ''}
           onChange={(e) => onChange('footer_copyright', e.target.value)}
         />

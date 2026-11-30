@@ -2,8 +2,10 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Store, CheckCircle2, ArrowRight, ShoppingBag } from 'lucide-react';
 import UmkmDaftarForm from '@/components/umkm/UmkmDaftarForm';
+import useWebsiteSettings from '@/hooks/useWebsiteSettings';
 
 export default function DaftarUMKM() {
+  const { settings } = useWebsiteSettings();
   const [submitted, setSubmitted] = useState(null);
 
   return (
@@ -15,7 +17,7 @@ export default function DaftarUMKM() {
           </div>
           <h1 className="text-3xl md:text-4xl font-extrabold mb-2">Daftarkan UMKM Anda</h1>
           <p className="text-primary-foreground/70 max-w-2xl">
-            Warga Desa Tagog Apu dapat mendaftarkan usaha secara mandiri. Data yang dikirim langsung
+            Warga {settings?.nama_desa || 'Desa'} dapat mendaftarkan usaha secara mandiri. Data yang dikirim langsung
             tampil di marketplace portal desa tanpa perlu menunggu persetujuan admin.
           </p>
         </div>

@@ -6,6 +6,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue
 } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
+import useWebsiteSettings from '@/hooks/useWebsiteSettings';
 
 function normalizePengumumanData(rawList) {
   return (rawList || []).filter(Boolean).map(item => ({ ...item, ...(item.data || {}) }));
@@ -14,6 +15,7 @@ function normalizePengumumanData(rawList) {
 const kategoriOpts = ['Semua', 'Pengumuman', 'Berita', 'Kegiatan', 'Undangan', 'Peringatan'];
 
 export default function PengumumanPublik() {
+  const { settings } = useWebsiteSettings();
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -70,7 +72,7 @@ export default function PengumumanPublik() {
             <Megaphone className="w-8 h-8" />
             <h1 className="text-3xl md:text-4xl font-extrabold">Pengumuman Desa</h1>
           </div>
-          <p className="text-primary-foreground/70">Informasi resmi, kegiatan, dan pengumuman terkini dari Pemerintah Desa Tagog Apu</p>
+          <p className="text-primary-foreground/70">Informasi resmi, kegiatan, dan pengumuman terkini dari Pemerintah {settings?.nama_desa || 'Desa'}</p>
         </div>
       </section>
 

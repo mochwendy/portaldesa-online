@@ -2,6 +2,7 @@ import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import { loadLocalData } from './localData';
 import { isSupabaseConfigured } from '@/lib/supabaseClient';
 import { getCurrentAppId } from './tenantConfig';
+import { supabase } from '@/lib/supabaseClient';
 
 export const FONT_OPTIONS = ['Plus Jakarta Sans', 'Inter', 'Poppins', 'Merriweather'];
 
@@ -19,13 +20,23 @@ export function getValidNamaDesa(settings) {
   return nama;
 }
 
+export function getValidImageUrl(url) {
+  if (!url || typeof url !== 'string') return null;
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+  // Only allow valid image URLs: http/https, absolute path starting with /, or data:image/
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('/') || trimmed.startsWith('data:image/')) {
+    return trimmed;
+  }
+  // Invalid URL (e.g., text content instead of URL)
+  return null;
+}
+
 export const DEFAULT_FOOTER_LINKS = [
-  { label: 'Profil Desa', url: '/profil-desa' },
-  { label: 'Perangkat Desa', url: '/perangkat-desa' },
-  { label: 'Berita Desa', url: '/berita' },
-  { label: 'Transparansi APBDes', url: '/transparansi-apbdes' },
-  { label: 'Layanan Surat', url: '/layanan-surat' },
-  { label: 'Marketplace UMKM', url: '/marketplace-umkm' },
+  { label: 'Cek Faskes BPJS', url: 'https://faskes.bpjs-kesehatan.go.id/' },
+  { label: 'Cek Bansos Kemensos', url: 'https://cekbansos.kemensos.go.id/' },
+  { label: 'Jaga Desa Kejaksaan', url: 'https://www.kejaksaan.go.id/jagadesa' },
+  { label: 'Perlinsos / Desil', url: 'https://perlinsos.kemensos.go.id/' },
 ];
 
 export const DEFAULT_SETTINGS = {
@@ -205,4 +216,168 @@ export function themeStyle(settings = {}) {
     style['--font-body'] = `'${settings.font_isi}', ui-sans-serif, system-ui, sans-serif`;
   }
   return style;
+}
+
+// Upload logo to Supabase Storage
+export async function uploadLogo(file) {
+  if (!isSupabaseConfigured()) {
+    throw new Error('Supabase not configured');
+  }
+
+  const targetAppId = getCurrentAppId();
+  const fileExt = file.name.split('.').pop();
+  const fileName = `logo/${targetAppId}/${Date.now()}-${file.name}`;
+
+  // Try to upload to a dedicated bucket (e.g., 'umkm' or 'website-assets'), fallback to 'berita'
+  const bucketCandidates = ['umkm', 'website-assets', 'berita'];
+  let lastError = null;
+
+  for (const bucket of bucketCandidates) {
+    try {
+      const { data, error } = await supabase.storage
+        .from(bucket)
+        .upload(fileName, file, { cacheControl: '3600', upsert: true });
+
+      if (error) {
+        lastError = error;
+        continue;
+      }
+
+      // Get permanent public URL (not signed URL which expires)
+      const { data: publicUrlData } = supabase.storage.from(bucket).getPublicUrl(data.path);
+      if (publicUrlData?.publicUrl) {
+        return publicUrlData.publicUrl;
+      }
+      // If getPublicUrl doesn't work, construct manually
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.replace(/\/rest\/v1\/?$/, '');
+      if (supabaseUrl) {
+        return `${supabaseUrl}/storage/v1/object/public/${bucket}/${data.path}`;
+      }
+      return `/storage/v1/object/public/${bucket}/${data.path}`;
+    } catch (e) {
+      lastError = e;
+      continue;
+    }
+  }
+
+  // All buckets failed - fallback to Data URI
+  console.warn('All Supabase storage buckets failed for logo upload, falling back to Data URI', lastError);
+  return await fileToDataUri(file);
+}
+
+// Convert file to Data URI with compression (max 300x300px)
+async function fileToDataUri(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const maxSize = 300;
+        let width = img.width;
+        let height = img.height;
+
+        if (width > maxSize || height > maxSize) {
+          if (width > height) {
+            height = Math.round((height * maxSize) / width);
+            width = maxSize;
+          } else {
+            width = Math.round((width * maxSize) / height);
+            height = maxSize;
+          }
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+
+        // Compress to WebP for smaller size, fallback to original format
+        const mimeType = file.type === 'image/png' ? 'image/png' : 'image/webp';
+        const quality = mimeType === 'image/webp' ? 0.8 : undefined;
+        const dataUri = canvas.toDataURL(mimeType, quality);
+        resolve(dataUri);
+      };
+      img.onerror = () => reject(new Error('Failed to load image for Data URI conversion'));
+      img.src = e.target.result;
+    };
+    reader.onerror = () => reject(new Error('Failed to read file'));
+    reader.readAsDataURL(file);
+  });
+}
+
+// Save settings to app_settings table with explicit SELECT then UPDATE/INSERT
+export async function saveAppSettings(newSettings) {
+  if (!isSupabaseConfigured()) {
+    throw new Error('Supabase not configured');
+  }
+
+  const targetAppId = getCurrentAppId();
+  
+  // First, try to get existing settings for this app_id
+  const { data: existingData, error: fetchError } = await supabase
+    .from('app_settings')
+    .select('id, value')
+    .eq('key', 'public')
+    .maybeSingle();
+
+  if (fetchError && fetchError.code !== 'PGRST116') {
+    throw fetchError;
+  }
+
+  // Merge existing value with new settings
+  const existingValue = existingData?.value || {};
+  const mergedValue = { ...existingValue, ...newSettings };
+
+  // Add app_id to merged value
+  mergedValue.app_id = targetAppId;
+
+  let result;
+  if (existingData) {
+    // Update existing row
+    result = await supabase
+      .from('app_settings')
+      .update({ 
+        value: mergedValue, 
+        updated_at: new Date().toISOString() 
+      })
+      .eq('key', 'public')
+      .select()
+      .single();
+  } else {
+    // Insert new row
+    result = await supabase
+      .from('app_settings')
+      .insert({ 
+        key: 'public', 
+        value: mergedValue, 
+        updated_at: new Date().toISOString() 
+      })
+      .select()
+      .single();
+  }
+
+  if (result.error) throw result.error;
+  return result.data;
+}
+
+// Function to sync with WebsiteSetting table (used by PengaturanWebsite)
+export async function syncWithWebsiteSetting(newSettings) {
+  if (!isSupabaseConfigured()) {
+    throw new Error('Supabase not configured');
+  }
+
+  const entity = createSupabaseEntity('WebsiteSetting');
+  const targetAppId = getCurrentAppId();
+  
+  // Find existing setting for this app_id
+  const list = await entity.filter({ app_id: targetAppId }, { limit: 1 });
+  
+  const payload = { ...newSettings, app_id: targetAppId };
+  
+  if (list.items.length > 0) {
+    return await entity.update(list.items[0].id, payload);
+  } else {
+    return await entity.create(payload);
+  }
 }

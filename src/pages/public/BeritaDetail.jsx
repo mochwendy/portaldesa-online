@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import { ArrowLeft, Calendar, User, Newspaper } from 'lucide-react';
+import { getValidImageUrl } from '@/lib/websiteSettings';
 
 function normalizeBeritaData(item) {
   return { ...item, ...(item.data || {}) };
@@ -46,9 +47,9 @@ export default function BeritaDetail() {
   return (
     <div>
       {/* Hero image */}
-      {berita.gambar_url && (
+      {getValidImageUrl(berita.gambar_url) && (
         <div className="relative h-72 md:h-96 overflow-hidden">
-          <img src={berita.gambar_url} alt={berita.judul} className="w-full h-full object-cover" />
+          <img src={getValidImageUrl(berita.gambar_url)} alt={berita.judul} className="w-full h-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
         </div>
       )}

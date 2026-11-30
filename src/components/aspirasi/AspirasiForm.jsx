@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { AlertCircle, CheckCircle2, Loader2, Send, Camera, ImagePlus, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Loader2, Send, X } from 'lucide-react';
 import { buildWhatsAppLink, buildAspirasiTanggapanMessage } from '@/lib/whatsapp';
 import { FileUpload } from '@/components/ui/file-upload';
 

@@ -4,7 +4,6 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Loader2, Download, Building2 } from 'lucide-react';
-import { supabase } from '@/lib/supabaseClient';
 import { resolveRealisasiPhotoUrl } from '@/lib/realisasiUtils';
 
 const formatRupiah = (n) => 'Rp ' + (n || 0).toLocaleString('id-ID');
@@ -69,8 +68,8 @@ export default function RealisasiBanner({ open, onOpenChange, kegiatan, profilDe
   if (!kegiatan) return null;
 
   const progress = kegiatan.persentase_progress || 0;
-  const namaDesa = profilDesa?.nama_desa || 'Desa Tagog Apu';
-  const kabupaten = profilDesa?.kabupaten || 'Kab. Bandung Barat';
+  const namaDesa = profilDesa?.nama_desa || 'Desa';
+  const kabupaten = profilDesa?.kabupaten || '';
   const kecamatan = profilDesa?.kecamatan ? `Kec. ${profilDesa.kecamatan}` : '';
   const kades = profilDesa?.kepala_desa || '_________________';
   const sekdes = profilDesa?.sekretaris_desa || '_________________';

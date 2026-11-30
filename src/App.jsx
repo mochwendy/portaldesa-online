@@ -25,6 +25,32 @@ const ToLogin = () => (
   />
 );
 
+// Subdomain detection for back office access
+const detectSubdomainAndRedirect = ({ isAuthenticated, user }) => {
+  if (typeof window === 'undefined') return null;
+  
+  const hostname = window.location.hostname.toLowerCase();
+  const isAdminSubdomain = hostname.startsWith('admin.') || hostname.startsWith('backoffice.');
+  
+  if (isAdminSubdomain) {
+    // If on admin subdomain, redirect to admin area
+    if (!isAuthenticated) {
+      return <Navigate to="/login?returnTo=/admin" replace />;
+    }
+    
+    // Check if user has admin permissions
+    const allowedRoles = ['SU', 'ADM', 'KADES', 'SEKDES', 'STAF'];
+    if (user && allowedRoles.includes(user.role)) {
+      return <Navigate to="/admin/dashboard" replace />;
+    } else {
+      // User doesn't have admin permissions, redirect to public site
+      return <Navigate to="/" replace />;
+    }
+  }
+  
+  return null;
+};
+
 // Public website pages
 import Beranda from '@/pages/public/Beranda';
 import BeritaPublik from '@/pages/public/BeritaPublik';
@@ -64,7 +90,7 @@ import KontakDaruratAdmin from '@/pages/admin/KontakDaruratAdmin';
 import ManajemenModulAdmin from '@/pages/admin/ManajemenModulAdmin';
 
 const AuthenticatedApp = () => {
-  const { isLoadingAuth, isLoadingPublicSettings, authError } = useAuth();
+  const { isLoadingAuth, isLoadingPublicSettings, authError, isAuthenticated, user } = useAuth();
 
   if (isLoadingPublicSettings || isLoadingAuth) {
     return (
@@ -87,13 +113,16 @@ const AuthenticatedApp = () => {
 
   return (
     <ErrorBoundary>
-    <Routes>
-      {/* Auth routes */}
-      <Route path="/login" element={<Login />} />
-      <Route path="/register" element={<Register />} />
-      <Route path="/forgot-password" element={<ForgotPassword />} />
-      <Route path="/reset-password" element={<ResetPassword />} />
-      <Route path="/mfa" element={<Mfa />} />
+      {/* Subdomain detection for back office access */}
+      {detectSubdomainAndRedirect({ isAuthenticated, user })}
+      
+      <Routes>
+        {/* Auth routes */}
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/mfa" element={<Mfa />} />
 
       {/* Public website routes */}
       <Route element={<PublicLayout />}>

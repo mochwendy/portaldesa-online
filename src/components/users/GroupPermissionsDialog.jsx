@@ -5,7 +5,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Loader2, Save, CheckCheck, Eraser, Info, AlertTriangle, Lock } from 'lucide-react';
+import { Loader2, Save, CheckCheck, Eraser, AlertTriangle, Lock } from 'lucide-react';
 import {
   ADMIN_MODULES, PERMISSION_ACTIONS, parsePermissions, serializePermissions,
   allPermissions,

@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { createSupabaseEntity } from '@/api/supabaseAdapter';
-import {
-  Share2, CheckCircle, AlertCircle, Clock, RefreshCw, Database,
+import { CheckCircle, AlertCircle, Clock, RefreshCw, Database,
   Building, Map, Globe, Server, Activity, Zap
 } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';

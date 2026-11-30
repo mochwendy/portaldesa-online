@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { createSupabaseEntity, toNumber } from '@/api/supabaseAdapter';
 import {
-  Wallet, TrendingUp, TrendingDown, Filter, Plus, X, Pencil, Trash2
+  Wallet, TrendingUp, TrendingDown, Filter, Plus, Pencil, Trash2, Printer, FileText
 } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
 import StatCard from '@/components/StatCard';
@@ -19,6 +19,8 @@ import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis,
   Tooltip, ResponsiveContainer, Legend, CartesianGrid
 } from 'recharts';
+import BalihoAPBDesDialog from '@/components/apbdes/BalihoAPBDesDialog';
+import ImportAPBDesDialog from '@/components/apbdes/ImportAPBDesDialog';
 
 const formatRupiah = (n) =>
   new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n);
@@ -36,28 +38,53 @@ export default function TransparansiAPBDes() {
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filterJenis, setFilterJenis] = useState('all');
+  const [filterPembiayaan, setFilterPembiayaan] = useState('all');
+  const [tahunAnggaran, setTahunAnggaran] = useState(2026);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [balihoDialogOpen, setBalihoDialogOpen] = useState(false);
+  const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
+  const [isCopying, setIsCopying] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
 
-  const load = async () => {
+  const load = async (tahun = tahunAnggaran) => {
     setLoading(true);
     try {
       const entity = createSupabaseEntity('APBDes');
-      const data = await entity.filter({ tahun_anggaran: 2026 });
+      const data = await entity.filter({ tahun_anggaran: tahun });
       setRecords(Array.isArray(data) ? data : data?.items || []);
-    } catch (e) { console.error(e); }
-    finally { setLoading(false); }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); }, [tahunAnggaran]);
 
   const filtered = filterJenis === 'all' ? records : records.filter((r) => r.jenis === filterJenis);
+  const filteredByPembiayaan = filterPembiayaan === 'all' ? filtered : filtered.filter(r => 
+    filterPembiayaan === 'penerimaan' ? (r.bidang || r.kategori || '').includes('Penerimaan') :
+    filterPembiayaan === 'pengeluaran' ? (r.bidang || r.kategori || '').includes('Pengeluaran') :
+    r.jenis === 'Pembiayaan'
+  );
 
   const totalPendapatan = records.filter((r) => r.jenis === 'Pendapatan').reduce((s, r) => s + toNumber(r.anggaran), 0);
   const totalBelanja = records.filter((r) => r.jenis === 'Belanja').reduce((s, r) => s + toNumber(r.anggaran), 0);
   const totalRealisasi = records.filter((r) => r.jenis === 'Belanja').reduce((s, r) => s + toNumber(r.realisasi), 0);
   const persentase = totalBelanja > 0 ? Math.round((totalRealisasi / totalBelanja) * 100) : 0;
+
+  // Calculate Pembiayaan totals
+  const pembiayaanRecords = records.filter((r) => r.jenis === 'Pembiayaan');
+  const totalPenerimaanPembiayaan = pembiayaanRecords
+    .filter(r => (r.bidang || r.kategori || '').includes('Penerimaan'))
+    .reduce((s, r) => s + toNumber(r.anggaran), 0);
+  const totalPengeluaranPembiayaan = pembiayaanRecords
+    .filter(r => (r.bidang || r.kategori || '').includes('Pengeluaran'))
+    .reduce((s, r) => s + toNumber(r.anggaran), 0);
+  const silpa = totalPenerimaanPembiayaan - totalPengeluaranPembiayaan;
+  const surplusDefisit = totalPendapatan + totalPenerimaanPembiayaan - totalBelanja - totalPengeluaranPembiayaan;
 
   const pendapatanByKategori = {};
   records.filter((r) => r.jenis === 'Pendapatan').forEach((r) => {
@@ -99,16 +126,47 @@ export default function TransparansiAPBDes() {
 
   return (
     <div>
-      <PageHeader title="Transparansi APBDes 2026" subtitle="Portal transparansi pengelolaan Anggaran Pendapatan dan Belanja Desa real-time">
-        <Button onClick={openAdd} className="bg-primary hover:bg-primary/90">
-          <Plus className="w-4 h-4 mr-1" /> Tambah Item
-        </Button>
+      <PageHeader title="Transparansi APBDes" subtitle="Portal transparansi pengelolaan Anggaran Pendapatan dan Belanja Desa real-time">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 md:gap-0 w-full">
+          <div className="flex items-center gap-3">
+            <Button onClick={openAdd} className="bg-primary hover:bg-primary/90">
+              <Plus className="w-4 h-4 mr-1" /> Tambah Item
+            </Button>
+            <Button onClick={() => setBalihoDialogOpen(true)} disabled={isExporting} className="bg-primary/10 text-primary hover:bg-primary/20">
+              <Printer className="w-4 h-4 mr-1" /> Cetak Baliho APBDes
+            </Button>
+            <Button onClick={() => setImportDialogOpen(true)} className="inline-flex items-center gap-2 border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 font-medium px-4 py-2 rounded-lg shadow-sm">
+              <FileText className="w-4 h-4" /> Import CSV
+            </Button>
+          </div>
+          <div className="flex items-center gap-2 md:ml-auto">
+            <select
+              value={tahunAnggaran}
+              onChange={(e) => setTahunAnggaran(Number(e.target.value))}
+              className="border border-border rounded-lg px-3 py-1.5 text-sm bg-background"
+            >
+              {[2024, 2025, 2026, 2027].map(y => <option key={y} value={y}>{y}</option>)}
+            </select>
+            <Select value={filterPembiayaan} onValueChange={setFilterPembiayaan} className="w-36">
+              <SelectTrigger className="border border-border rounded-lg px-3 py-1.5 text-sm bg-background">
+                <Filter className="w-4 h-4 mr-1 text-muted-foreground" />
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Semua Pembiayaan</SelectItem>
+                <SelectItem value="penerimaan">Penerimaan</SelectItem>
+                <SelectItem value="pengeluaran">Pengeluaran</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
       </PageHeader>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <StatCard icon={TrendingUp} label="Total Pendapatan" value={formatRupiah(totalPendapatan)} accent="bg-emerald-50 text-emerald-600" />
         <StatCard icon={TrendingDown} label="Total Belanja" value={formatRupiah(totalBelanja)} accent="bg-amber-50 text-amber-600" />
-        <StatCard icon={Wallet} label="Realisasi" value={`${persentase}%`} sublabel={formatRupiah(totalRealisasi)} accent="bg-primary/10 text-primary" />
+        <StatCard icon={Wallet} label="Surplus/Defisit" value={formatRupiah(surplusDefisit)} accent="bg-green-50 text-green-600" />
+        <StatCard icon={Wallet} label="SiLPA" value={formatRupiah(silpa)} accent="bg-purple-50 text-purple-600" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
@@ -146,18 +204,31 @@ export default function TransparansiAPBDes() {
       <div className="bg-card rounded-2xl border border-border overflow-hidden">
         <div className="p-4 flex items-center justify-between border-b border-border">
           <h3 className="font-bold">Rincian APBDes</h3>
-          <Select value={filterJenis} onValueChange={setFilterJenis}>
-            <SelectTrigger className="w-40">
-              <Filter className="w-4 h-4 mr-1 text-muted-foreground" />
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Semua Jenis</SelectItem>
-              <SelectItem value="Pendapatan">Pendapatan</SelectItem>
-              <SelectItem value="Belanja">Belanja</SelectItem>
-              <SelectItem value="Pembiayaan">Pembiayaan</SelectItem>
-            </SelectContent>
-          </Select>
+          <div className="flex items-center gap-2">
+            <Select value={filterJenis} onValueChange={setFilterJenis}>
+              <SelectTrigger className="w-40">
+                <Filter className="w-4 h-4 mr-1 text-muted-foreground" />
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Semua Jenis</SelectItem>
+                <SelectItem value="Pendapatan">Pendapatan</SelectItem>
+                <SelectItem value="Belanja">Belanja</SelectItem>
+                <SelectItem value="Pembiayaan">Pembiayaan</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={filterPembiayaan} onValueChange={setFilterPembiayaan} className="w-36">
+              <SelectTrigger className="border border-border rounded-lg px-3 py-1.5 text-sm bg-background">
+                <Filter className="w-4 h-4 mr-1 text-muted-foreground" />
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Semua Pembiayaan</SelectItem>
+                <SelectItem value="penerimaan">Penerimaan</SelectItem>
+                <SelectItem value="pengeluaran">Pengeluaran</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
 
         {loading ? (
@@ -176,7 +247,7 @@ export default function TransparansiAPBDes() {
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((r) => (
+                {filteredByPembiayaan.map((r) => (
                   <tr key={r.id} className="border-t border-border hover:bg-muted/30">
                     <td className="px-4 py-3">
                       <span className={`inline-block px-2 py-0.5 rounded text-xs font-medium ${
@@ -206,7 +277,7 @@ export default function TransparansiAPBDes() {
                 ))}
               </tbody>
             </table>
-            {filtered.length === 0 && (
+            {filteredByPembiayaan.length === 0 && (
               <p className="text-center text-muted-foreground py-12">Belum ada data anggaran</p>
             )}
           </div>
@@ -272,6 +343,19 @@ export default function TransparansiAPBDes() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <BalihoAPBDesDialog 
+        open={balihoDialogOpen} 
+        onOpenChange={setBalihoDialogOpen} 
+        defaultTahun={tahunAnggaran} 
+      />
+
+      <ImportAPBDesDialog 
+        open={importDialogOpen} 
+        onOpenChange={setImportDialogOpen} 
+        onSuccess={() => load(tahunAnggaran)}
+        defaultTahun={tahunAnggaran}
+      />
     </div>
   );
 }

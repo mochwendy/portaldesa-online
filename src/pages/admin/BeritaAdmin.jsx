@@ -14,6 +14,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue
 } from '@/components/ui/select';
 import { supabase } from '@/lib/supabaseClient';
+import { getValidImageUrl } from '@/lib/websiteSettings';
 import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
 
@@ -116,7 +117,7 @@ export default function BeritaAdmin() {
     setForm({ ...r });
     setEditId(r.id);
     setDialogOpen(true);
-    setImagePreview(r.gambar_url || r.data?.gambar_url || r.data?.image_url || null);
+    setImagePreview(getValidImageUrl(r.gambar_url || r.data?.gambar_url || r.data?.image_url));
     setSelectedFile(null);
     setError('');
     if (fileInputRef.current) fileInputRef.current.value = '';
@@ -215,8 +216,8 @@ export default function BeritaAdmin() {
                   <tr key={r.id} className="border-t border-border hover:bg-muted/30">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
-                        {r.gambar_url ? (
-                          <img src={r.gambar_url} alt="" className="w-10 h-10 rounded-lg object-cover flex-shrink-0" />
+                        {getValidImageUrl(r.gambar_url) ? (
+                          <img src={getValidImageUrl(r.gambar_url)} alt="" className="w-10 h-10 rounded-lg object-cover flex-shrink-0" />
                         ) : (
                           <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
                             <Newspaper className="w-4 h-4 text-primary" />
@@ -332,9 +333,9 @@ export default function BeritaAdmin() {
               <div className="space-y-2">
                 <Label>Gambar Sampul (opsional)</Label>
                 <div className="space-y-3">
-                  {imagePreview ? (
+                  {getValidImageUrl(imagePreview) ? (
                     <div className="relative w-full h-48 rounded-xl overflow-hidden border border-border">
-                      <img src={imagePreview} alt="Preview gambar sampul" className="w-full h-full object-cover" />
+                      <img src={getValidImageUrl(imagePreview)} alt="Preview gambar sampul" className="w-full h-full object-cover" />
                       <button
                         type="button"
                         onClick={handleRemoveImage}

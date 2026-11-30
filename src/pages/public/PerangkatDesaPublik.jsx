@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import { Building2, Phone, Mail, User } from 'lucide-react';
+import useWebsiteSettings from '@/hooks/useWebsiteSettings';
 
 export default function PerangkatDesaPublik() {
+  const { settings } = useWebsiteSettings();
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -22,7 +24,7 @@ export default function PerangkatDesaPublik() {
       <section className="bg-primary text-primary-foreground py-12">
         <div className="max-w-7xl mx-auto px-4">
           <h1 className="text-3xl md:text-4xl font-extrabold mb-2">Perangkat Desa</h1>
-          <p className="text-primary-foreground/70">Struktur organisasi dan perangkat pemerintahan Desa Tagog Apu</p>
+          <p className="text-primary-foreground/70">Struktur organisasi dan perangkat pemerintahan {settings?.nama_desa || 'Desa'}</p>
         </div>
       </section>
 

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createSupabaseEntity } from '@/api/supabaseAdapter';
-import { Search, Plus, Pencil, Trash2, Filter, Download, Upload, ChevronLeft, ChevronRight, Loader2, Eye } from 'lucide-react';
+import { Search, Plus, Pencil, Trash2, Filter, Download, Upload, ChevronLeft, ChevronRight, Loader2, Eye, Calendar } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
 import StatusBadge from '@/components/StatusBadge';
 import { Button } from '@/components/ui/button';
@@ -11,13 +11,16 @@ import PendudukFormDialog from '@/components/penduduk/PendudukFormDialog';
 import PendudukImportDialog from '@/components/penduduk/PendudukImportDialog';
 import PendudukDetailDialog from '@/components/penduduk/PendudukDetailDialog';
 import KkDetailDrawer from '@/components/penduduk/KkDetailDrawer';
-import { fetchPendudukStats, fetchAllPenduduk, fetchFilteredPenduduk, fetchRwOptions } from '@/lib/pendudukStats';
+import LaporanMutasiBulananDialog from '@/components/penduduk/LaporanMutasiBulananDialog';
+import { fetchPendudukStats, fetchFilteredPenduduk, fetchRwOptions } from '@/lib/pendudukStats';
 import { downloadPendudukExcel } from '@/lib/pendudukExcel';
 import { fetchPendudukAudit, countPendudukAudit } from '@/api/supabaseAdapter';
+import useWebsiteSettings from '@/hooks/useWebsiteSettings';
 
 const PAGE_SIZE = 25;
 
 export default function Penduduk() {
+  const { settings } = useWebsiteSettings();
   const [rows, setRows] = useState([]);
   const [stats, setStats] = useState(null);
   const [pageInfo, setPageInfo] = useState({ has_more: false, next_cursor: null });
@@ -38,6 +41,7 @@ export default function Penduduk() {
   const [importOpen, setImportOpen] = useState(false);
   const [kkDetailOpen, setKkDetailOpen] = useState(false);
   const [selectedKk, setSelectedKk] = useState(null);
+  const [laporanOpen, setLaporanOpen] = useState(false);
 
   const cursor = cursorStack[cursorStack.length - 1];
   // Penanda permintaan terakhir: hasil pencarian lama tidak boleh menimpa data terbaru.
@@ -181,13 +185,16 @@ export default function Penduduk() {
 
   return (
     <div>
-      <PageHeader title="Data Penduduk" subtitle="Data kependudukan berbasis Kartu Keluarga (KK) Desa Tagog Apu">
+      <PageHeader title="Data Penduduk" subtitle={`Data kependudukan berbasis Kartu Keluarga (KK) ${settings?.nama_desa || 'Desa'}`}>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => setImportOpen(true)}>
             <Upload className="w-4 h-4 mr-1" /> Impor Excel
           </Button>
           <Button variant="outline" onClick={exportAll} disabled={exporting}>
             {exporting ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <Download className="w-4 h-4 mr-1" />} Ekspor Excel
+          </Button>
+          <Button variant="outline" onClick={() => setLaporanOpen(true)}>
+            <Calendar className="w-4 h-4 mr-1" /> Laporan Bulanan
           </Button>
           <Button onClick={() => { setEditing(null); setFormOpen(true); }}>
             <Plus className="w-4 h-4 mr-1" /> Tambah Penduduk
@@ -346,6 +353,13 @@ export default function Penduduk() {
         noKk={selectedKk}
         onEdit={(p) => { closeKkDetail(); setEditing(p); setFormOpen(true); }}
         onView={(p) => { closeKkDetail(); setDetail(p); }}
+      />
+      <LaporanMutasiBulananDialog
+        open={laporanOpen}
+        onOpenChange={setLaporanOpen}
+        onSaved={refresh}
+        settings={settings}
+        rows={rows}
       />
     </div>
   );

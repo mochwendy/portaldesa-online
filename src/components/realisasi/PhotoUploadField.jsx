@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Loader2, X, ImageIcon } from 'lucide-react';
+import { X } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
 import { FileUpload } from '@/components/ui/file-upload';
 

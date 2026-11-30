@@ -1,18 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { NavLink, Link } from 'react-router-dom';
-import { Menu, X, Lock } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { createSupabaseEntity } from '@/api/supabaseAdapter.js';
 import { Image } from '@/components/ui/image';
 import useWebsiteSettings from '@/hooks/useWebsiteSettings';
-import { useAuth } from '@/lib/AuthContext';
 import { getValidNamaDesa } from '@/lib/websiteSettings';
+import { useAuth } from '@/lib/AuthContext';
 
 const FALLBACK_ITEMS = [
   { to: '/', label: 'Beranda', end: true },
   { to: '/profil-desa', label: 'Profil Desa' },
   { to: '/perangkat-desa', label: 'Perangkat Desa' },
   { to: '/berita', label: 'Berita' },
-  { to: '/pengumuman', label: 'Pengumuman' },
   { to: '/rencana-pembangunan', label: 'Rencana Pembangunan' },
   { to: '/transparansi-apbdes', label: 'Transparansi' },
   { to: '/layanan-surat', label: 'Layanan Surat' },
@@ -40,29 +39,11 @@ export default function PublicNavbar() {
             end: m.path === '/',
             is_external: !!m.is_external,
           }));
-          
-          // Ensure Pengumuman is always present (insert after Berita if exists)
-          const hasPengumuman = fetchedItems.some(item => item.to === '/pengumuman');
-          if (!hasPengumuman) {
-            const beritaIndex = fetchedItems.findIndex(item => item.to === '/berita');
-            const insertIndex = beritaIndex >= 0 ? beritaIndex + 1 : 4; // fallback position
-            const pengumumanItem = { to: '/pengumuman', label: 'Pengumuman', end: false, is_external: false };
-            const mergedItems = [
-              ...fetchedItems.slice(0, insertIndex),
-              pengumumanItem,
-              ...fetchedItems.slice(insertIndex)
-            ];
-            setNavItems(mergedItems);
-          } else {
-            setNavItems(fetchedItems);
-          }
+          setNavItems(fetchedItems);
         }
       })
       .catch(() => {});
   }, []);
-
-  const adminLink = isAuthenticated ? '/admin' : '/login?redirect=/admin';
-  const adminLabel = isAuthenticated ? 'Admin' : 'Admin / Masuk';
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 text-slate-800 shadow-sm">
@@ -114,12 +95,6 @@ export default function PublicNavbar() {
                 </NavLink>
               )
             )}
-            <Link
-              to={adminLink}
-              className="ml-2 flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm font-medium text-teal-700 border border-teal-300 bg-teal-50 hover:bg-teal-100 transition-colors"
-            >
-              <Lock className="w-3.5 h-3.5" /> {adminLabel}
-            </Link>
           </nav>
 
           <button
@@ -163,13 +138,6 @@ export default function PublicNavbar() {
               </NavLink>
             )
           )}
-          <Link
-            to={adminLink}
-            onClick={() => setMobileOpen(false)}
-            className="mt-2 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium text-teal-700 border border-teal-300 bg-teal-50 hover:bg-teal-100 transition-colors"
-          >
-            <Lock className="w-4 h-4" /> {adminLabel}
-          </Link>
         </div>
       )}
     </header>

@@ -6,7 +6,7 @@ import {
   Newspaper, UserCog, Globe, ClipboardList, Navigation, HardHat,
   ShieldAlert, Loader2, UserRound, MessagesSquare, LogOut, Phone, Sliders
 } from 'lucide-react';
-import { useAuth, SUPER_ADMIN_CREDENTIALS, ROLE_LEVELS, ROLE_LABELS } from '@/lib/AuthContext';
+import { useAuth, SUPER_ADMIN_CREDENTIALS, ROLE_LEVELS } from '@/lib/AuthContext';
 import useAccessPermissions from '@/hooks/useAccessPermissions';
 import AkunBelumTerdaftar from '@/components/admin/AkunBelumTerdaftar';
 import PortalNotifications from '@/components/admin/PortalNotifications';
@@ -74,24 +74,6 @@ const navItems = [
 
 export default function Layout() {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const location = useLocation();
-  const navigate = useNavigate();
-  const { isLoadingAuth } = useAuth();
-  const { canAccess, group, user, loading, terdaftar, alasan, logout } = useAccessPermissions();
-  const { settings } = useWebsiteSettings();
-
-  if (isLoadingAuth) {
-    return <LoadingScreen />;
-  }
-
-  // 4-tier role hierarchy: super_admin (3) > admin_desa (2) > operator (1) > warga (0)
-  // Super admin: full access without filter
-  // All other groups (ADM, KADES, SEKDES, STAF, WARGA): MUST follow group.permissions strictly
-  const isSuperAdmin = user?.role_level === ROLE_LEVELS.SUPER_ADMIN || user?.email === SUPER_ADMIN_CREDENTIALS.email;
-  const roleLabel = isSuperAdmin ? 'Super Admin' : user?.role_label || 'Pengguna';
-
-  // Get enabled modules from localStorage (set by Super Admin in Kontrol Modul Aplikasi)
-  // This is tenant-aware - loads based on current app_id
   const [enabledModules, setEnabledModules] = useState(() => {
     try {
       const stored = localStorage.getItem('simdesta_enabled_modules');
@@ -100,6 +82,18 @@ export default function Layout() {
       return Object.keys(ALL_MODULES);
     }
   });
+  
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { isLoadingAuth } = useAuth();
+  const { canAccess, group, user, loading, terdaftar, alasan, logout } = useAccessPermissions();
+  const { settings } = useWebsiteSettings();
+
+  // 4-tier role hierarchy: super_admin (3) > admin_desa (2) > operator (1) > warga (0)
+  // Super admin: full access without filter
+  // All other groups (ADM, KADES, SEKDES, STAF, WARGA): MUST follow group.permissions strictly
+  const isSuperAdmin = user?.role_level === ROLE_LEVELS.SUPER_ADMIN || user?.email === SUPER_ADMIN_CREDENTIALS.email;
+  const roleLabel = isSuperAdmin ? 'Super Admin' : user?.role_label || 'Pengguna';
 
   // Load enabled modules for current tenant on mount
   useEffect(() => {
@@ -108,7 +102,7 @@ export default function Layout() {
       try {
         if (typeof window !== 'undefined' && window.__SUPABASE_CONFIGURED__) {
           const entity = createSupabaseEntity('WebsiteSetting');
-          const list = await entity.filter({ 'data->>app_id': appId }, { limit: 1 });
+          const list = await entity.filter({ app_id: appId }, { limit: 1 });
           if (list.items.length > 0) {
             const setting = list.items[0];
             const modules = setting.data?.active_modules || setting.active_modules || Object.keys(ALL_MODULES);
@@ -122,6 +116,10 @@ export default function Layout() {
     };
     loadTenantModules();
   }, [user?.id]); // Reload when user changes
+
+  if (isLoadingAuth) {
+    return <LoadingScreen />;
+  }
 
   // For super-admin: show ALL items without any filtering
   // For ALL other groups (including Admin Desa): filter by enabled_modules AND group.permissions

@@ -1,12 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { fetchPendudukByNoKk } from '@/api/supabaseAdapter';
-import { Users, User, Phone, Calendar, MapPin, Loader2, Pencil, Eye, X } from 'lucide-react';
+import { Users, User, Phone, MapPin, Loader2, Pencil, Eye, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerFooter } from '@/components/ui/drawer';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import StatusBadge from '@/components/StatusBadge';
-import { format } from 'date-fns';
-import { id } from 'date-fns/locale';
 
 const KELUARGA_ORDER = [
   'Kepala Keluarga',

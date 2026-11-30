@@ -3,15 +3,16 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
-import { Button } from '@/components/ui/button';
 import { Image } from '@/components/ui/image';
 import { useToast } from '@/components/ui/use-toast';
-import { Upload, Trash2, ImageIcon, Loader2 } from 'lucide-react';
-import { supabase } from '@/lib/supabaseClient';
+import { Trash2, ImageIcon } from 'lucide-react';
 import { FileUpload } from '@/components/ui/file-upload';
 import { HERO_OPTIONS } from '@/lib/websiteSettings';
+import useWebsiteSettings from '@/hooks/useWebsiteSettings';
+import { uploadLogo } from '@/lib/websiteSettings';
 
 export default function HeaderTab({ form, onChange }) {
+  const { settings } = useWebsiteSettings();
   const inputRef = useRef(null);
   const [uploading, setUploading] = useState(false);
   const { toast } = useToast();
@@ -26,17 +27,8 @@ export default function HeaderTab({ form, onChange }) {
     }
     setUploading(true);
     try {
-      const filePath = `header/${Date.now()}-${file.name}`;
-      const { data, error } = await supabase.storage.from('berita').upload(filePath, file, { cacheControl: '3600' });
-      if (error) throw error;
-      
-      const { data: signedUrlData, error: urlError } = await supabase.storage
-        .from('berita')
-        .createSignedUrl(data.path, 31536000);
-      
-      if (urlError) throw urlError;
-      
-      onChange('header_image_url', signedUrlData?.signedUrl || `/data/files/${data.path}`);
+      const logoUrl = await uploadLogo(file);
+      onChange('header_image_url', logoUrl);
       toast({ title: 'Foto header berhasil diunggah' });
     } catch (err) {
       toast({ title: 'Gagal mengunggah foto', description: err.message, variant: 'destructive' });
@@ -63,7 +55,7 @@ export default function HeaderTab({ form, onChange }) {
         <Label htmlFor="hero-judul">Judul Header</Label>
         <Input
           id="hero-judul"
-          placeholder="Desa Tagog Apu"
+          placeholder={settings?.nama_desa || 'Nama Desa'}
           value={form.hero_judul || ''}
           onChange={(e) => onChange('hero_judul', e.target.value)}
         />

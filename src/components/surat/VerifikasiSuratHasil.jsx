@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShieldCheck, ShieldX, Building2 } from 'lucide-react';
+import { ShieldCheck, ShieldX } from 'lucide-react';
 import { formatTanggalPanjang } from '@/lib/suratTemplates';
 
 const Baris = ({ label, value }) => (

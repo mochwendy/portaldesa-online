@@ -18,7 +18,7 @@ export function normalizePhone(phone) {
   /**
    * Membangun pesan notifikasi untuk surat yang selesai diproses.
    */
-  export function buildSuratSelesaiMessage(surat, namaDesa = 'Tagog Apu', pdfUrl = '') {
+  export function buildSuratSelesaiMessage(surat, namaDesa = 'Desa', pdfUrl = '') {
     const pengambilan = pdfUrl
       ? `📎 Unduh surat (PDF): ${pdfUrl}
   
@@ -41,7 +41,7 @@ export function normalizePhone(phone) {
   /**
    * Membangun pesan jawaban resmi atas aspirasi warga (termasuk narasi tanggapan).
    */
-  export function buildAspirasiTanggapanMessage(aspirasi, tanggapan, status, namaDesa = 'Tagog Apu') {
+  export function buildAspirasiTanggapanMessage(aspirasi, tanggapan, status, namaDesa = 'Desa') {
     return `Yth. Bapak/Ibu ${aspirasi?.nama || 'Warga'},
   
   Terima kasih atas ${aspirasi?.kategori || 'laporan'} yang Anda sampaikan melalui Portal Desa ${namaDesa}.

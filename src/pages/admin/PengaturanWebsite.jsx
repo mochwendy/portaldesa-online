@@ -5,7 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { useToast } from '@/components/ui/use-toast';
 import { Loader2, Save } from 'lucide-react';
-import { DEFAULT_SETTINGS, setSettingsCache } from '@/lib/websiteSettings';
+import { DEFAULT_SETTINGS, setSettingsCache, syncWithWebsiteSetting, fetchSettings } from '@/lib/websiteSettings';
+import { getCurrentAppId } from '@/lib/tenantConfig';
 import IdentitasTab from '@/components/website/IdentitasTab';
 import TampilanTab from '@/components/website/TampilanTab';
 import HeaderTab from '@/components/website/HeaderTab';
@@ -21,18 +22,35 @@ export default function PengaturanWebsite() {
   useEffect(() => {
     (async () => {
       try {
+        const targetAppId = getCurrentAppId();
         const entity = createSupabaseEntity('WebsiteSetting');
-        const list = await entity.list('-updated_date', 1);
-        if (list[0]) {
-          setRecordId(list[0].id);
-          setForm({ ...DEFAULT_SETTINGS, ...list[0] });
+        // Filter by app_id to get the correct tenant settings
+        const list = await entity.filter({ app_id: targetAppId }, { limit: 1 });
+        if (list.items.length > 0) {
+          const setting = list.items[0];
+          const data = setting.data || setting;
+          setRecordId(setting.id);
+          setForm({ ...DEFAULT_SETTINGS, ...data, app_id: targetAppId });
+        } else {
+          // No settings found for this app_id, initialize with defaults
+          setForm({ ...DEFAULT_SETTINGS, app_id: targetAppId });
         }
       } catch (e) {
-        console.error(e);
+        console.error('Failed to load settings:', e);
       } finally {
         setLoading(false);
       }
     })();
+  }, []);
+
+  // Also sync form when settings are updated externally (e.g., from useWebsiteSettings)
+  useEffect(() => {
+    fetchSettings(true).then((settings) => {
+      if (settings) {
+        setForm((prev) => ({ ...prev, ...settings }));
+        setRecordId(settings.id || null);
+      }
+    });
   }, []);
 
   const onChange = (field, value) => setForm((prev) => ({ ...prev, [field]: value }));
@@ -44,10 +62,7 @@ export default function PengaturanWebsite() {
       Object.keys(DEFAULT_SETTINGS).forEach((key) => {
         payload[key] = form[key] ?? '';
       });
-      const entity = createSupabaseEntity('WebsiteSetting');
-      const saved = recordId
-        ? await entity.update(recordId, payload)
-        : await entity.create(payload);
+      const saved = await syncWithWebsiteSetting(payload);
       const next = { ...DEFAULT_SETTINGS, ...saved };
       setRecordId(saved.id);
       setForm(next);

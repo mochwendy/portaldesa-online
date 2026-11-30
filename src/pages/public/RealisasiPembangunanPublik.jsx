@@ -3,6 +3,7 @@ import { createSupabaseEntity, toNumber } from '@/api/supabaseAdapter';
 import { HardHat, Wallet, TrendingUp, CheckCircle2, MapPin, Calendar } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import RealisasiPhotoGallery from '@/components/realisasi/RealisasiPhotoGallery';
+import useWebsiteSettings from '@/hooks/useWebsiteSettings';
 
 const formatRupiah = (n) => 'Rp ' + new Intl.NumberFormat('id-ID').format(n || 0);
 
@@ -15,6 +16,7 @@ const STATUS_STYLES = {
 };
 
 export default function RealisasiPembangunanPublik() {
+  const { settings } = useWebsiteSettings();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -60,7 +62,7 @@ export default function RealisasiPembangunanPublik() {
       <section className="bg-primary text-primary-foreground py-12 px-4">
         <div className="max-w-7xl mx-auto">
           <p className="text-accent font-semibold text-sm uppercase tracking-wider mb-2">Transparansi Pelaksanaan Pembangunan</p>
-          <h1 className="text-3xl md:text-4xl font-extrabold mb-3">Realisasi Pembangunan Desa Tagog Apu</h1>
+          <h1 className="text-3xl md:text-4xl font-extrabold mb-3">Realisasi Pembangunan {settings?.nama_desa || 'Desa'}</h1>
           <p className="text-primary-foreground/80 max-w-2xl">
             Informasi perkembangan pelaksanaan kegiatan pembangunan yang bersumber dari APBDes — lengkap dengan progress, anggaran, dan dokumentasi foto.
           </p>

@@ -1,11 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import {
-  Megaphone, Plus, Search, Filter, X, Pencil, Trash2, Calendar, User
+  Megaphone, Plus, Search, Filter, Pencil, Trash2, Calendar, User
 } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
 import StatCard from '@/components/StatCard';
-import StatusBadge from '@/components/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';

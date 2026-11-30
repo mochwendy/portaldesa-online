@@ -5,17 +5,14 @@ import { Image } from '@/components/ui/image';
 import useWebsiteSettings from '@/hooks/useWebsiteSettings';
 import { DEFAULT_FOOTER_LINKS, parseFooterLinks, getValidNamaDesa } from '@/lib/websiteSettings';
 
-const DEFAULT_NARASI =
-  'Website resmi Pemerintah Desa.';
-
 export default function PublicFooter() {
   const { settings } = useWebsiteSettings();
   const savedLinks = parseFooterLinks(settings.footer_links);
   const links = savedLinks.length > 0 ? savedLinks : DEFAULT_FOOTER_LINKS;
-  const narasi = settings.footer_narasi || DEFAULT_NARASI;
+  const narasi = settings.footer_narasi || '';
   const copyright =
     settings.footer_copyright ||
-    `© ${new Date().getFullYear()} Pemerintah Desa ${getValidNamaDesa(settings)}. Dikelola oleh SIMDESTA (Sistem Informasi Manajemen Desa Terintegrasi).`;
+    `© ${new Date().getFullYear()} SIMDESTA - PEMERINTAH DESA ${getValidNamaDesa(settings).toUpperCase()}.`;
 
   return (
     <footer className="bg-primary text-primary-foreground mt-16">

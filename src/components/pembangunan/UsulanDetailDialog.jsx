@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Pencil, MapPin, Calendar, Wallet, User, FileText, Download, ExternalLink } from 'lucide-react';
-import { resolveMusdusDocumentUrl, openMusdusPreview, downloadMusdusDocument } from '@/lib/musdusUtils';
+import { openMusdusPreview, downloadMusdusDocument } from '@/lib/musdusUtils';
 
 const formatRupiah = (n) => 'Rp ' + new Intl.NumberFormat('id-ID').format(n || 0);
 const formatDate = (d) =>

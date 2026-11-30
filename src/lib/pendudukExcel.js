@@ -161,7 +161,7 @@ export function normalizePendudukRow(row, fallbackRw = '') {
     rw,
     no_wa: noWa,
     status_kependudukan: 'Aktif',
-    sumber_data: 'Data KK Desa Tagog Apu',
+    sumber_data: 'Data KK Desa',
   };
 }
 
@@ -346,5 +346,5 @@ export function buildPendudukWorkbook(records) {
 export function downloadPendudukExcel(records) {
   const wb = buildPendudukWorkbook(records);
   const stamp = new Date().toISOString().slice(0, 10);
-  XLSX.writeFile(wb, `DATA_PENDUDUK_DESA_TAGOGAPU_${stamp}.xlsx`);
+  XLSX.writeFile(wb, `DATA_PENDUDUK_DESA_${stamp}.xlsx`);
 }

@@ -2,10 +2,10 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth, ROLE_LEVELS, SUPER_ADMIN_CREDENTIALS } from '@/lib/AuthContext';
 import useAccessPermissions from '@/hooks/useAccessPermissions';
 import { Button } from '@/components/ui/button';
-import { Table, TableHeader, TableRow, TableCell, TableBody } from '@/components/ui/table';
+import { Table, TableHeader, TableRow, TableCell, TableBody, TableHead } from '@/components/ui/table';
 import { Switch } from '@/components/ui/switch';
 import { toast } from '@/components/ui/use-toast';
-import { ShieldCheck, Sliders, Loader2, Save, AlertCircle, CheckCircle2, Package, Plus, ArrowLeft, ArrowRight, Settings, Crown, Sparkles, Check } from 'lucide-react';
+import { Loader2, Save, AlertCircle, CheckCircle2, Package, Plus, Settings, Crown, Sparkles } from 'lucide-react';
 import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import { getCurrentAppId } from '@/lib/tenantConfig';
 import {
@@ -213,7 +213,7 @@ export default function ManajemenModulAdmin() {
     try {
       if (typeof window !== 'undefined' && window.__SUPABASE_CONFIGURED__) {
         const entity = createSupabaseEntity('WebsiteSetting');
-        const list = await entity.filter({ 'data->>app_id': appId }, { limit: 1 });
+        const list = await entity.filter({ app_id: appId }, { limit: 1 });
         if (list.items.length > 0) {
           const setting = list.items[0];
           const modules = setting.data?.active_modules || setting.active_modules || Object.keys(ALL_MODULES);
@@ -295,7 +295,7 @@ export default function ManajemenModulAdmin() {
       if (typeof window !== 'undefined' && window.__SUPABASE_CONFIGURED__) {
         const entity = createSupabaseEntity('WebsiteSetting');
         // Find existing setting for this app_id
-        const list = await entity.filter({ 'data->>app_id': selectedAppId }, { limit: 1 });
+        const list = await entity.filter({ app_id: selectedAppId }, { limit: 1 });
         
         const activePackage = getActivePackage(enabledModules);
         const client = clients.find(c => c.app_id === selectedAppId);
@@ -349,7 +349,7 @@ export default function ManajemenModulAdmin() {
     try {
       if (typeof window !== 'undefined' && window.__SUPABASE_CONFIGURED__) {
         const entity = createSupabaseEntity('WebsiteSetting');
-        const list = await entity.filter({ 'data->>app_id': selectedAppId }, { limit: 1 });
+        const list = await entity.filter({ app_id: selectedAppId }, { limit: 1 });
         
         const client = clients.find(c => c.app_id === selectedAppId);
         const namaDesa = client?.nama_desa || (selectedAppId === 'default' ? 'Default (Semua Klien)' : selectedAppId);
@@ -579,10 +579,12 @@ export default function ManajemenModulAdmin() {
 
       <Table>
         <TableHeader>
-          <TableCell className="w-48">Modul</TableCell>
-          <TableCell>Deskripsi</TableCell>
-          <TableCell className="w-32 text-center">Status</TableCell>
-          <TableCell className="w-24" />
+          <TableRow>
+            <TableHead className="w-48">Modul</TableHead>
+            <TableHead>Deskripsi</TableHead>
+            <TableHead className="w-32 text-center">Status</TableHead>
+            <TableHead className="w-24" />
+          </TableRow>
         </TableHeader>
         <TableBody>
           {Object.entries(ALL_MODULES).map(([key, name]) => {

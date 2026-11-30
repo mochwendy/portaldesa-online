@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { supabase, isSupabaseConfigured } from '@/lib/supabaseClient';
-import { FileDown, Loader2, ShieldAlert, FileText, CheckCircle } from 'lucide-react';
+import { FileDown, Loader2, ShieldAlert, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { transformRow } from '@/api/supabaseAdapter';
 

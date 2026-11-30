@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Loader2 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '@/lib/supabaseClient.js';
 import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import { FileUpload } from '@/components/ui/file-upload';

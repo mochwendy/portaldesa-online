@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Upload, FileSpreadsheet, Loader2, CheckCircle2, AlertTriangle, Eye } from 'lucide-react';
+import { Upload, Loader2, CheckCircle2, Eye } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { parsePendudukFile, upsertPendudukBatch } from '@/lib/pendudukExcel';

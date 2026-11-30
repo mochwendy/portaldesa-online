@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Image as ImageComponent } from '@/components/ui/image';
 import { Pencil, MapPin, Calendar, Wallet, User, FileText, Loader2 } from 'lucide-react';
-import { supabase } from '@/lib/supabaseClient';
 import { resolveRealisasiPhotoUrl } from '@/lib/realisasiUtils';
 
 const formatRupiah = (n) =>

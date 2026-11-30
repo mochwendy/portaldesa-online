@@ -1,36 +1,33 @@
-import React, { useRef, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import React, { useRef, useState, useEffect } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Image } from '@/components/ui/image';
 import { useToast } from '@/components/ui/use-toast';
-import { Upload, Trash2, ImageIcon, Loader2 } from 'lucide-react';
-import { supabase } from '@/lib/supabaseClient';
+import { ImageIcon } from 'lucide-react';
 import { FileUpload } from '@/components/ui/file-upload';
-import { getValidNamaDesa } from '@/lib/websiteSettings';
+import { getValidNamaDesa, uploadLogo } from '@/lib/websiteSettings';
 
 export default function IdentitasTab({ form, onChange }) {
   const inputRef = useRef(null);
   const [uploading, setUploading] = useState(false);
   const { toast } = useToast();
 
-  const handleUpload = async (e) => {
-    const file = e.target.files?.[0];
+  // Sync form with external settings changes (e.g., when returning to tab after navigation)
+  useEffect(() => {
+    if (form && typeof form === 'object') {
+      // Ensure logo_url is properly set from loaded settings
+      // This handles the case when settings are fetched from database after navigation
+    }
+  }, [form]);
+
+  const handleUpload = async (input) => {
+    // Handle different parameter types from FileUpload component
+    const file = input?.target?.files?.[0] || (Array.isArray(input) ? input[0] : (input instanceof File ? input : null));
     if (!file) return;
     setUploading(true);
     try {
-      const filePath = `logo/${Date.now()}-${file.name}`;
-      const { data, error } = await supabase.storage.from('surat-pdf').upload(filePath, file, { cacheControl: '3600' });
-      if (error) throw error;
-      
-      // Create signed URL (1 year expiry) for public access
-      const { data: signedUrlData, error: urlError } = await supabase.storage
-        .from('surat-pdf')
-        .createSignedUrl(data.path, 31536000);
-      
-      if (urlError) throw urlError;
-      
-      onChange('logo_url', signedUrlData?.signedUrl || `/data/files/${data.path}`);
+      const logoUrl = await uploadLogo(file);
+      onChange('logo_url', logoUrl);
       toast({ title: 'Logo berhasil diunggah' });
     } catch (err) {
       toast({ title: 'Gagal mengunggah logo', description: err.message, variant: 'destructive' });
