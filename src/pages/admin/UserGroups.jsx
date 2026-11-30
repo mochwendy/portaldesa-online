@@ -9,7 +9,7 @@ import {
   Loader2, Plus, Pencil, X, ShieldCheck, ShieldAlert, KeyRound, Info, Shield, Building2, Users, User, RotateCcw,
 } from 'lucide-react';
 import { ADMIN_MODULES, parsePermissions, countAllowedModules } from '@/lib/adminModules';
-import { ROLE_LEVELS } from '@/lib/AuthContext';
+import { ROLE_LEVELS, GROUP_CODES, GROUP_HIERARCHY } from '@/lib/AuthContext';
 
 export default function UserGroups() {
   const [groups, setGroups] = useState([]);
@@ -19,6 +19,7 @@ export default function UserGroups() {
   const [permissionGroup, setPermissionGroup] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
   const [recoveryMode, setRecoveryMode] = useState(false);
+  const [syncing, setSyncing] = useState(false);
 
   // Normalize group kode: ADMDES -> ADM (canonical Admin Desa kode)
   const normalizeGroupKode = (kode) => {
@@ -142,24 +143,78 @@ export default function UserGroups() {
     }
   };
 
+  const syncDefaultPermissions = async () => {
+    setSyncing(true);
+    try {
+      const admModule = ADMIN_MODULES.find(m => m.key === 'pengguna_akun') || ADMIN_MODULES.find(m => m.key === 'pengguna_grup');
+      if (!admModule) {
+        window.alert('Modul pengguna tidak ditemukan');
+        return;
+      }
+
+      // Get the ADM group from Supabase (using normalized kode)
+      const groupEntity = createSupabaseEntity('UserGroup');
+      const existingGroups = await groupEntity.filter({ kode: { $in: ['ADM', 'KADES'] } });
+      const admGroup = Array.isArray(existingGroups) ? existingGroups.find(g => normalizeGroupKode(g.kode) === 'ADM' || g.kode === 'KADES') 
+                          : (existingGroups.items?.find(g => normalizeGroupKode(g.kode) === 'ADM' || g.kode === 'KADES'));
+
+      if (!admGroup) {
+        window.alert('Grup Admin Desa tidak ditemukan di database');
+        return;
+      }
+
+      // Update with full permissions for ADM group (all modules from CSV)
+      const fullPermissions = {
+        "dashboard": { "view": true },
+        "penduduk": { "view": true, "create": true, "delete": true },
+        "surat": { "view": true, "create": true, "delete": true },
+        "pembangunan": { "view": true, "create": true, "delete": true },
+        "realisasi": { "view": true, "create": true, "delete": true },
+        "apbdes": { "view": true, "create": true, "delete": true },
+        "umkm": { "view": true, "create": true, "delete": true },
+        "berita": { "view": true, "create": true, "delete": true },
+        "perangkat": { "view": true, "create": true, "delete": true },
+        "pengumuman": { "view": true, "create": true, "delete": true },
+        "profil": { "view": true, "create": true, "delete": true },
+        "aspirasi": { "view": true, "create": true, "delete": true },
+        "integrasi": { "view": true },
+        "menu_portal": { "view": true },
+        "website": { "view": true, "create": true, "delete": true },
+        "pengguna_grup": { "view": true, "create": true, "delete": true },
+        "pengguna_akun": { "view": true, "create": true, "delete": true }
+      };
+
+      const payload = {
+        nama: admGroup.nama || 'Admin Desa',
+        kode: normalizeGroupKode(admGroup.kode) || 'ADM',
+        deskripsi: admGroup.deskripsi || 'User Group dengan hak akses sebagai ADMIN desa, pemegang kebijakan penuh atas operasional SIMDESTA di tingkat desa.',
+        is_admin: admGroup.is_admin === 'true' || Boolean(admGroup.is_admin),
+        required_app_id: admGroup.required_app_id === 'true' || Boolean(admGroup.required_app_id),
+        bawaan_sistem: admGroup.bawaan_sistem === 'true' || Boolean(admGroup.bawaan_sistem),
+        permissions: fullPermissions,
+        urutan: admGroup.urutan ? Number(admGroup.urutan) : 2,
+      };
+
+      await groupEntity.update(admGroup.id, payload);
+      window.alert('Izin default berhasil disinkronkan untuk grup Admin Desa');
+      await load();
+    } catch (e) {
+      console.error('Sync permissions error:', e);
+      window.alert('Gagal menyinkronkan izin default: ' + (e?.message || 'Kesalahan tidak diketahui'));
+    } finally {
+      setSyncing(false);
+    }
+  };
+
   // Derive role_level from group kode for CSV data that doesn't have role_level field
   const deriveRoleLevel = (group) => {
     // If role_level already exists, use it
     if (group.role_level !== undefined && group.role_level !== null) {
       return group.role_level;
     }
-    // Derive from kode
+    // Derive from kode using GROUP_HIERARCHY
     const kode = group.kode || '';
-    switch (kode) {
-      case 'SU': return ROLE_LEVELS.SUPER_ADMIN;
-      case 'ADM':
-      case 'KADES': return ROLE_LEVELS.ADMIN_DESA;
-      case 'SEKDES': return ROLE_LEVELS.OPERATOR; // Sekdes is operator level
-      case 'STAF': return ROLE_LEVELS.OPERATOR;
-      case 'WARGA':
-      case 'GUEST': return ROLE_LEVELS.WARGA;
-      default: return ROLE_LEVELS.OPERATOR; // Default to operator
-    }
+    return GROUP_HIERARCHY[kode] || ROLE_LEVELS.OPERATOR;
   };
 
   if (loading) {
@@ -181,6 +236,9 @@ export default function UserGroups() {
           <Button variant="outline" size="sm" onClick={recoverFromCSV} disabled={recoveryMode} title="Pulihkan data Admin Desa dari CSV">
             <RotateCcw className="w-4 h-4 mr-1" /> Pulihkan CSV
           </Button>
+          <Button variant="outline" size="sm" onClick={syncDefaultPermissions} disabled={syncing} title="Sinkronkan izin default untuk grup Admin Desa">
+            <ShieldCheck className="w-4 h-4 mr-1" /> Sinkronkan Izin
+          </Button>
           <Button onClick={openCreate}>
             <Plus className="w-4 h-4" /> Tambah Grup
           </Button>
@@ -199,26 +257,28 @@ export default function UserGroups() {
             </thead>
             <tbody>
               {groups.map((group) => {
-                const allowed = countAllowedModules(parsePermissions(group.permissions));
+                const isSuperAdminGroup = group.kode === GROUP_CODES.SU;
+                const allowed = isSuperAdminGroup ? ADMIN_MODULES.length : countAllowedModules(parsePermissions(group.permissions), group.kode);
                 // Derive role_level from kode if not set (for old CSV data)
                 const roleLevel = deriveRoleLevel(group);
                 // Fallback for missing nama/kode
                 const displayNama = group.nama || `(tanpa nama - ${group.id?.slice(0, 8)})`;
                 const displayKode = group.kode || `(tanpa kode)`;
-                // Determine role icon and badge based on role_level
-                const getRoleIcon = (level) => {
-                  if (level >= ROLE_LEVELS.SUPER_ADMIN) return <Shield className="w-3 h-3" />;
-                  if (level >= ROLE_LEVELS.ADMIN_DESA) return <Building2 className="w-3 h-3" />;
-                  if (level >= ROLE_LEVELS.OPERATOR) return <Users className="w-3 h-3" />;
+                // Determine role icon and badge based on group kode
+                const kode = group.kode || '';
+                const getRoleIcon = (kode) => {
+                  if (kode === GROUP_CODES.SU) return <Shield className="w-3 h-3" />;
+                  if (kode === GROUP_CODES.ADM || kode === GROUP_CODES.KADES) return <Building2 className="w-3 h-3" />;
+                  if (kode === GROUP_CODES.SEKDES || kode === GROUP_CODES.STAF) return <Users className="w-3 h-3" />;
                   return <User className="w-3 h-3" />;
                 };
-                const getRoleBadge = (level) => {
-                  if (level >= ROLE_LEVELS.SUPER_ADMIN) return <Badge variant="default" className="bg-primary text-primary-foreground"><Shield className="w-3 h-3 mr-1" />Super Admin</Badge>;
-                  if (level >= ROLE_LEVELS.ADMIN_DESA) return <Badge variant="secondary"><Building2 className="w-3 h-3 mr-1" />Admin Desa</Badge>;
-                  if (level >= ROLE_LEVELS.OPERATOR) return <Badge variant="outline"><Users className="w-3 h-3 mr-1" />Operator</Badge>;
+                const getRoleBadge = (kode) => {
+                  if (kode === GROUP_CODES.SU) return <Badge variant="default" className="bg-primary text-primary-foreground"><Shield className="w-3 h-3 mr-1" />Super Admin</Badge>;
+                  if (kode === GROUP_CODES.ADM || kode === GROUP_CODES.KADES) return <Badge variant="secondary"><Building2 className="w-3 h-3 mr-1" />Admin Desa</Badge>;
+                  if (kode === GROUP_CODES.SEKDES || kode === GROUP_CODES.STAF) return <Badge variant="outline"><Users className="w-3 h-3 mr-1" />Operator</Badge>;
                   return <Badge variant="outline"><User className="w-3 h-3 mr-1" />Warga</Badge>;
                 };
-                const isAdminGroup = roleLevel >= ROLE_LEVELS.ADMIN_DESA;
+                const isAdminGroup = kode === GROUP_CODES.SU || kode === GROUP_CODES.ADM || kode === GROUP_CODES.KADES;
                 return (
                   <tr key={group.id} className="border-t border-border hover:bg-muted/20 align-top">
                     <td className="px-4 py-4">
@@ -230,10 +290,15 @@ export default function UserGroups() {
                           <p className="font-bold text-foreground">{displayNama}</p>
                           <p className="text-xs text-muted-foreground">ID#: {displayKode}</p>
                           <div className="flex flex-wrap items-center gap-1 mt-1.5">
-                            {getRoleBadge(roleLevel)}
+                            {getRoleBadge(kode)}
                             {isAdminGroup && (
                               <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
                                 Admin
+                              </span>
+                            )}
+                            {isSuperAdminGroup && (
+                              <span className="text-[11px] px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200">
+                                Full Access (Otomatis)
                               </span>
                             )}
                             {group.required_app_id && (
@@ -292,7 +357,8 @@ export default function UserGroups() {
           <Info className="w-4 h-4 text-primary" /> Catatan Hak Akses
         </h3>
         <p className="text-sm text-muted-foreground">
-          Grup bertanda <span className="font-semibold text-foreground">Admin</span> (level ≥ Admin Desa) memiliki hak akses penuh.
+          Grup <span className="font-semibold text-foreground">Super Admin (SU)</span> otomatis memiliki akses penuh ke semua 18 modul tanpa perlu centang.
+          Grup bertanda <span className="font-semibold text-foreground">Admin</span> (level ≥ Admin Desa) memiliki hak akses penuh sesuai centang modul.
           Untuk grup lain, menu pada sidebar admin hanya muncul sesuai centang modul yang diberikan, dan kode grup dipasang
           pada akun pengguna di halaman Pengaturan Akun Pengguna.
         </p>

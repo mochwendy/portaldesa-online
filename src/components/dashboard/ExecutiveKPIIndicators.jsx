@@ -6,16 +6,21 @@ import useWebsiteSettings from '@/hooks/useWebsiteSettings';
 import { Progress } from '@/components/ui/progress';
 import { useAuth } from '@/lib/AuthContext';
 import { useRoleAccess } from '@/lib/AuthContext';
+import { GROUP_CODES } from '@/lib/AuthContext';
 
 export default function ExecutiveKPIIndicators({ data }) {
   const { settings } = useWebsiteSettings();
   const { pendudukStats, surat, apbdes, realisasi } = data;
   const { user } = useAuth();
   
-  // Role-based access control: SU, ADM, KADES, SEKDES, STAF can see dashboard
-  // WARGA (warga) cannot see executive dashboard
-  // ROLE_LEVELS: SUPER_ADMIN(3), ADMIN_DESA(2), OPERATOR(1), WARGA(0)
-  const hasAccess = useRoleAccess('ADMIN_DESA') || user?.role_level >= 1; // SUPER_ADMIN, ADMIN_DESA, OPERATOR
+  // Always call hooks at top level (React hooks rules)
+  const roleAccess = useRoleAccess('ADMIN_DESA');
+  
+  // Role-based access control: SU (Super Admin), ADM, KADES, SEKDES, STAF can see dashboard
+  // WARGA (warga) and GUEST cannot see executive dashboard
+  // Check for Super Admin (SU) first - full access
+  const isSuperAdmin = user?.grup_kode === GROUP_CODES.SU;
+  const hasAccess = isSuperAdmin || roleAccess || user?.role_level >= 1; // SUPER_ADMIN, ADMIN_DESA, OPERATOR
 
   if (!hasAccess) {
     return null; // Don't render for non-authorized roles
@@ -35,7 +40,7 @@ export default function ExecutiveKPIIndicators({ data }) {
   const persentaseRealisasi = totalBelanja > 0 ? Math.round((totalRealisasi / totalBelanja) * 100) : 0;
 
   const realisasiItems = Array.isArray(data.realisasi) ? data.realisasi : [];
-  const totalProgres = realisasiItems.reduce((sum, r) => sum + toNumber(r.progres_fisik), 0);
+  const totalProgres = realisasiItems.reduce((sum, r) => sum + toNumber(r.persentase_progress), 0);
   const rataRataProgres = realisasiItems.length > 0 ? Math.round(totalProgres / realisasiItems.length) : 0;
 
   return (

@@ -119,6 +119,8 @@ const AuthenticatedApp = () => {
       <Routes>
         {/* Auth routes */}
         <Route path="/login" element={<Login />} />
+        <Route path="/admin/login" element={<Navigate to="/login" replace />} />
+        <Route path="/auth/callback" element={<Navigate to="/login" replace />} />
         <Route path="/register" element={<Register />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
@@ -148,6 +150,7 @@ const AuthenticatedApp = () => {
       <Route element={<ProtectedRoute unauthenticatedElement={<ToLogin />} />}>
         <Route element={<Layout />}>
           <Route path="/admin" element={<Dashboard />} />
+          <Route path="/admin/dashboard" element={<Dashboard />} />
           <Route path="/admin/penduduk" element={<Penduduk />} />
           <Route path="/admin/surat" element={<LayananSurat />} />
           <Route path="/admin/apbdes" element={<TransparansiAPBDes />} />

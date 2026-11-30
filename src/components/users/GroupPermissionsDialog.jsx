@@ -11,27 +11,67 @@ import {
   allPermissions,
 } from '@/lib/adminModules';
 import { useAuth } from '@/lib/AuthContext';
-import { ROLES, SUPER_ADMIN_CREDENTIALS } from '@/lib/AuthContext';
+import { SUPER_ADMIN_CREDENTIALS, GROUP_CODES, ROLE_LEVELS } from '@/lib/AuthContext';
+import { getCurrentAppId } from '@/lib/tenantConfig';
 
 export default function GroupPermissionsDialog({ open, onOpenChange, group, onSaved }) {
-  const { user } = useAuth();
+  const { user, refreshUserPermissions } = useAuth();
   const [perms, setPerms] = useState({});
   const [saving, setSaving] = useState(false);
+  const [enabledModules, setEnabledModules] = useState([]);
 
-  // Check if current user is super_admin
-  const isSuperAdmin = user?.role === ROLES.SUPER_ADMIN || user?.email === SUPER_ADMIN_CREDENTIALS.email;
+  // Check if current user is Super Admin using canonical group code SU
+  const isSuperAdmin = user?.grup_kode === GROUP_CODES.SU || user?.role_level === ROLE_LEVELS.SUPER_ADMIN || user?.email === SUPER_ADMIN_CREDENTIALS.email;
+  
+  // Check if the group being edited is Super Admin (SU) - check multiple identifiers
+  const isEditingSuperAdmin = group?.kode === GROUP_CODES.SU 
+    || group?.code === GROUP_CODES.SU 
+    || group?.grup_kode === GROUP_CODES.SU
+    || group?.role === 'super_admin'
+    || (group?.nama && /super\s*admin/i.test(group.nama));
 
-  // Get enabled modules from localStorage (set by Super Admin in Kontrol Modul Aplikasi)
-  const [enabledModules, setEnabledModules] = useState(() => {
-    try {
-      const stored = localStorage.getItem('simdesta_enabled_modules');
-      return stored ? JSON.parse(stored) : Object.keys(ADMIN_MODULES.reduce((acc, m) => ({ ...acc, [m.key]: true }), {}));
-    } catch {
-      return ADMIN_MODULES.map(m => m.key);
-    }
-  });
+  // Load enabled modules from WebsiteSetting per app_id (same as ManajemenModulAdmin)
+  useEffect(() => {
+    if (!open) return;
+    
+    const loadEnabledModules = async () => {
+      try {
+        if (typeof window !== 'undefined' && window.__SUPABASE_CONFIGURED__) {
+          const entity = createSupabaseEntity('WebsiteSetting');
+          const currentAppId = getCurrentAppId();
+          const list = await entity.filter({ app_id: currentAppId }, { limit: 1 });
+          if (list.items.length > 0) {
+            const setting = list.items[0];
+            const modules = setting.data?.active_modules || setting.active_modules || [];
+            setEnabledModules(modules);
+          } else {
+            // Default to all ADMIN_MODULES keys for premium
+            const allKeys = ADMIN_MODULES.map(m => m.key);
+            setEnabledModules(allKeys);
+          }
+        } else {
+          // Fallback to localStorage
+          const stored = localStorage.getItem('simdesta_enabled_modules');
+          if (stored) {
+            try {
+              setEnabledModules(JSON.parse(stored));
+            } catch {
+              setEnabledModules(ADMIN_MODULES.map(m => m.key));
+            }
+          } else {
+            setEnabledModules(ADMIN_MODULES.map(m => m.key));
+          }
+        }
+      } catch (e) {
+        console.error('Failed to load enabled modules:', e);
+        setEnabledModules(ADMIN_MODULES.map(m => m.key));
+      }
+    };
 
-  // Show ALL 18 modules (excluding superAdminOnly "manajemen_modul") in the dialog
+    loadEnabledModules();
+  }, [open]);
+
+  // Show ALL modules (excluding superAdminOnly "manajemen_modul") in the dialog
   // For non-super-admin, modules not in enabledModules are shown but disabled (read-only)
   const allModules = useMemo(() => {
     return ADMIN_MODULES.filter(m => m.key !== 'manajemen_modul');
@@ -39,8 +79,10 @@ export default function GroupPermissionsDialog({ open, onOpenChange, group, onSa
 
   // Check which modules are disabled by Super Admin
   const disabledModules = useMemo(() => {
+    // If editing Super Admin group, show all modules as enabled (not disabled)
+    if (isEditingSuperAdmin) return [];
     return allModules.filter(m => !enabledModules.includes(m.key));
-  }, [enabledModules]);
+  }, [enabledModules, isEditingSuperAdmin]);
 
   useEffect(() => {
     if (open) setPerms(parsePermissions(group?.permissions));
@@ -51,7 +93,11 @@ export default function GroupPermissionsDialog({ open, onOpenChange, group, onSa
     [perms],
   );
 
-  const isModuleDisabled = (moduleKey) => !enabledModules.includes(moduleKey);
+  const isModuleDisabled = (moduleKey) => {
+    // Super Admin group editing: no modules disabled
+    if (isEditingSuperAdmin) return false;
+    return !enabledModules.includes(moduleKey);
+  };
 
   const toggleCell = (moduleKey, action) => {
     // Don't allow toggling if module is disabled by Super Admin
@@ -85,6 +131,8 @@ export default function GroupPermissionsDialog({ open, onOpenChange, group, onSa
       });
       onOpenChange(false);
       onSaved?.();
+      // Refresh user permissions to update localStorage and context
+      await refreshUserPermissions();
     } finally {
       setSaving(false);
     }

@@ -47,13 +47,20 @@ export const PERMISSION_ACTIONS = [
   
   export const serializePermissions = (map) => JSON.stringify(map || {});
   
-  export function hasPermission(map, moduleKey, action = 'view') {
+  /**
+   * Check if user has permission for a module/action.
+   * If groupCode is 'SU' (Super Admin), returns true for all modules and actions automatically.
+   */
+  export function hasPermission(map, moduleKey, action = 'view', groupCode = null) {
+    // Super Admin (SU) group bypasses all permission checks
+    if (groupCode === 'SU') return true;
     const row = (map || {})[moduleKey];
     return Boolean(row && row[action]);
   }
   
-  export function countAllowedModules(map) {
-    return ADMIN_MODULES.filter((m) => hasPermission(map, m.key, 'view')).length;
+  export function countAllowedModules(map, groupCode = null) {
+    if (groupCode === 'SU') return ADMIN_MODULES.length;
+    return ADMIN_MODULES.filter((m) => hasPermission(map, m.key, 'view', groupCode)).length;
   }
   
   export function allPermissions() {

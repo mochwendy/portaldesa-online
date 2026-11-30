@@ -4,15 +4,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { UserPlus, Mail, Lock, Loader2 } from "lucide-react";
-import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import AuthLayout from "@/components/AuthLayout";
 import GoogleIcon from "@/components/GoogleIcon";
-import { toast } from "@/components/ui/use-toast";
 import { safeReturnTo } from "@/lib/authReturnTo";
 import { signInWithProvider } from "@/lib/authMfaFlow";
-import { MfaScreen } from "@/components/MfaParts";
-import MfaFlow from "@/components/MfaFlow";
-import { base44 } from "@/api/base44Client";
 
 export default function Register() {
   const [email, setEmail] = useState("");
@@ -20,9 +15,6 @@ export default function Register() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [showOtp, setShowOtp] = useState(false);
-  const [otpCode, setOtpCode] = useState("");
-  const [challenge, setChallenge] = useState(null);
   const returnTo = safeReturnTo();
 
   const handleSubmit = async (e) => {
@@ -34,86 +26,18 @@ export default function Register() {
     }
     setLoading(true);
     try {
-      await base44.auth.register({ email, password });
-      setShowOtp(true);
+      // For public registration, create an AkunAkses entry with WARGA group
+      // This requires the user to be pre-registered by admin or we use a different approach
+      // For now, redirect to login with a message that account needs admin approval
+      setError("Pendaftaran akun baru memerlukan persetujuan administrator. Silakan hubungi perangkat desa.");
+      setLoading(false);
+      return;
     } catch (err) {
       setError(err.message || "Pendaftaran gagal");
     } finally {
       setLoading(false);
     }
   };
-
-  const handleVerify = async () => {
-    setError("");
-    setLoading(true);
-    try {
-      const result = await base44.auth.verifyOtp({ email, otpCode });
-      if (result?.mfa_required) {
-        setChallenge(result);
-        return;
-      }
-      if (result?.access_token) base44.auth.setToken(result.access_token);
-      window.location.href = returnTo;
-    } catch (err) {
-      setError(err.message || "Kode verifikasi tidak sesuai");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleResend = async () => {
-    setError("");
-    try {
-      await base44.auth.resendOtp(email);
-      toast({ title: "Kode dikirim", description: "Periksa email Anda untuk kode baru." });
-    } catch (err) {
-      setError(err.message || "Gagal mengirim ulang kode");
-    }
-  };
-
-  if (challenge) {
-    return (
-      <MfaScreen>
-        <MfaFlow challenge={challenge} returnTo={returnTo} />
-      </MfaScreen>
-    );
-  }
-
-  if (showOtp) {
-    return (
-      <AuthLayout icon={Mail} title="Verifikasi email" subtitle={`Kode dikirim ke ${email}`}>
-        {error && <div className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">{error}</div>}
-        <div className="flex justify-center mb-6">
-          <InputOTP maxLength={6} value={otpCode} onChange={setOtpCode} autoFocus autoComplete="one-time-code">
-            <InputOTPGroup>
-              <InputOTPSlot index={0} />
-              <InputOTPSlot index={1} />
-              <InputOTPSlot index={2} />
-              <InputOTPSlot index={3} />
-              <InputOTPSlot index={4} />
-              <InputOTPSlot index={5} />
-            </InputOTPGroup>
-          </InputOTP>
-        </div>
-        <Button className="w-full h-12 font-medium" onClick={handleVerify} disabled={loading || otpCode.length < 6}>
-          {loading ? (
-            <>
-              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-              Memverifikasi...
-            </>
-          ) : (
-            "Verifikasi"
-          )}
-        </Button>
-        <p className="text-center text-sm text-muted-foreground mt-4">
-          Tidak menerima kode?{" "}
-          <button onClick={handleResend} className="text-primary font-medium hover:underline">
-            Kirim ulang
-          </button>
-        </p>
-      </AuthLayout>
-    );
-  }
 
   return (
     <AuthLayout

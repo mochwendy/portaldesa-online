@@ -4,14 +4,19 @@ import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/AuthContext';
 import { useRoleAccess } from '@/lib/AuthContext';
+import { GROUP_CODES } from '@/lib/AuthContext';
 
 export default function ActionCenter({ data }) {
   const { surat, usulan, realisasi } = data;
   const { user } = useAuth();
   
-  // Role-based access control: SU, ADM, KADES, SEKDES, STAF can see action center
-  // ROLE_LEVELS: SUPER_ADMIN(3), ADMIN_DESA(2), OPERATOR(1), WARGA(0)
-  const hasAccess = useRoleAccess('ADMIN_DESA') || user?.role_level >= 1; // SUPER_ADMIN, ADMIN_DESA, OPERATOR
+  // Always call hooks at top level (React hooks rules)
+  const roleAccess = useRoleAccess('ADMIN_DESA');
+  
+  // Role-based access control: SU (Super Admin), ADM, KADES, SEKDES, STAF can see action center
+  // Check for Super Admin (SU) first - full access
+  const isSuperAdmin = user?.grup_kode === GROUP_CODES.SU;
+  const hasAccess = isSuperAdmin || roleAccess || user?.role_level >= 1; // SUPER_ADMIN, ADMIN_DESA, OPERATOR
 
   if (!hasAccess) {
     return null; // Don't render for non-authorized roles

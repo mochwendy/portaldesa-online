@@ -2,11 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { Outlet, NavLink, useLocation, Link, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Users, FileText, Wallet, Store,
-  Megaphone, Building2, Share2, Menu, ShieldCheck,
-  Newspaper, UserCog, Globe, ClipboardList, Navigation, HardHat,
+  Building2, Menu, ShieldCheck,
+  Newspaper, UserCog, Globe, ClipboardList, HardHat,
   ShieldAlert, Loader2, UserRound, MessagesSquare, LogOut, Phone, Sliders
 } from 'lucide-react';
-import { useAuth, SUPER_ADMIN_CREDENTIALS, ROLE_LEVELS } from '@/lib/AuthContext';
+import { useAuth, SUPER_ADMIN_CREDENTIALS, ROLE_LEVELS, GROUP_CODES, GROUP_LABELS } from '@/lib/AuthContext';
 import useAccessPermissions from '@/hooks/useAccessPermissions';
 import AkunBelumTerdaftar from '@/components/admin/AkunBelumTerdaftar';
 import PortalNotifications from '@/components/admin/PortalNotifications';
@@ -25,14 +25,18 @@ const LoadingScreen = () => (
   </div>
 );
 
+// Module keys must match adminModules.js (source of truth for permissions)
 const ALL_MODULES = {
   dashboard: 'Dashboard',
   penduduk: 'Data Penduduk',
   surat: 'Layanan Surat',
-  apbdes: 'Transparansi APBDes',
   pembangunan: 'Usulan Pembangunan',
+  realisasi: 'Realisasi Pembangunan',
+  apbdes: 'Transparansi APBDes',
   umkm: 'UMKM & BUMDes',
   berita: 'Berita Desa',
+  perangkat: 'Perangkat Desa',
+  pengumuman: 'Pengumuman',
   aspirasi: 'Aspirasi Warga',
   kontak_darurat: 'Nomor Darurat',
   profil: 'Profil Desa',
@@ -41,7 +45,6 @@ const ALL_MODULES = {
   website: 'Pengaturan Aplikasi',
   pengguna_grup: 'Grup Pengguna',
   pengguna_akun: 'Akun Pengguna',
-  manajemen_modul: 'Manajemen Klien',
 };
 
 const navItems = [
@@ -53,13 +56,13 @@ const navItems = [
   { to: '/admin/apbdes', label: 'Transparansi APBDes', icon: Wallet, module: 'apbdes' },
   { to: '/admin/umkm', label: 'UMKM & BUMDes', icon: Store, module: 'umkm' },
   { to: '/admin/berita', label: 'Berita Desa', icon: Newspaper, module: 'berita' },
-  { to: '/admin/perangkat-desa', label: 'Perangkat Desa', icon: UserCog, module: 'perangkat' },
-  { to: '/admin/pengumuman', label: 'Pengumuman', icon: Megaphone, module: 'pengumuman' },
+  { to: '/admin/perangkat', label: 'Perangkat Desa', icon: Building2, module: 'perangkat' },
+  { to: '/admin/pengumuman', label: 'Pengumuman', icon: Newspaper, module: 'pengumuman' },
   { to: '/admin/aspirasi', label: 'Aspirasi Warga', icon: MessagesSquare, module: 'aspirasi' },
   { to: '/admin/kontak-darurat', label: 'Nomor Darurat', icon: Phone, module: 'kontak_darurat' },
   { to: '/admin/profil-desa', label: 'Profil Desa', icon: Building2, module: 'profil' },
-  { to: '/admin/integrasi', label: 'Integrasi Sistem', icon: Share2, module: 'integrasi' },
-  { to: '/admin/menu-portal', label: 'Pengaturan Menu Portal', icon: Navigation, module: 'menu_portal' },
+  { to: '/admin/integrasi', label: 'Integrasi Sistem', icon: Globe, module: 'integrasi' },
+  { to: '/admin/menu-portal', label: 'Pengaturan Menu Portal', icon: Menu, module: 'menu_portal' },
   { to: '/admin/pengaturan-website', label: 'Pengaturan Aplikasi', icon: Globe, module: 'website' },
   {
     label: 'Pengaturan Pengguna',
@@ -69,7 +72,7 @@ const navItems = [
       { to: '/admin/pengguna/akun', label: 'Akun Pengguna', icon: UserCog, module: 'pengguna_akun' },
     ],
   },
-  { to: '/admin/manajemen-modul', label: 'Manajemen Klien', icon: Sliders, module: 'manajemen_modul', superAdminOnly: true },
+  { to: '/admin/manajemen-modul', label: 'Manajemen Klien', icon: Sliders, module: 'website', superAdminOnly: true },
 ];
 
 export default function Layout() {
@@ -89,10 +92,9 @@ export default function Layout() {
   const { canAccess, group, user, loading, terdaftar, alasan, logout } = useAccessPermissions();
   const { settings } = useWebsiteSettings();
 
-  // 4-tier role hierarchy: super_admin (3) > admin_desa (2) > operator (1) > warga (0)
-  // Super admin: full access without filter
-  // All other groups (ADM, KADES, SEKDES, STAF, WARGA): MUST follow group.permissions strictly
-  const isSuperAdmin = user?.role_level === ROLE_LEVELS.SUPER_ADMIN || user?.email === SUPER_ADMIN_CREDENTIALS.email;
+  // Canonical group codes: SU (Super Admin) has full access without filter
+  // All other groups (ADM, KADES, SEKDES, STAF, WARGA, GUEST): MUST follow group.permissions strictly
+  const isSuperAdmin = user?.grup_kode === GROUP_CODES.SU || user?.role_level === ROLE_LEVELS.SUPER_ADMIN || user?.email === SUPER_ADMIN_CREDENTIALS.email;
   const roleLabel = isSuperAdmin ? 'Super Admin' : user?.role_label || 'Pengguna';
 
   // Load enabled modules for current tenant on mount
@@ -122,19 +124,19 @@ export default function Layout() {
   }
 
   // For super-admin: show ALL items without any filtering
-  // For ALL other groups (including Admin Desa): filter by enabled_modules AND group.permissions
+  // For ALL other groups (including Admin Desa): filter by group.permissions only (UserGroup.permissions is the source of truth)
+  // WebsiteSetting.active_modules (enabledModules) is only for UI display in GroupPermissionsDialog
   const filteredNavItems = isSuperAdmin
     ? navItems
     : navItems.filter((item) => {
         // Super admin only items (Kontrol Modul Aplikasi)
         if (item.superAdminOnly) return false;
 
-        // Check if module is enabled
+        // Check module permission via group.permissions
         if (item.module) {
           // Always allow dashboard
           if (item.module === 'dashboard') return true;
-          // Check if module is in enabled list (simdesta_enabled_modules)
-          if (!enabledModules.includes(item.module)) return false;
+          return canAccess(item.module, 'view');
         }
 
         // For children groups
@@ -143,33 +145,32 @@ export default function Layout() {
             if (child.superAdminOnly) return false;
             if (child.module) {
               if (child.module === 'dashboard') return true;
-              if (!enabledModules.includes(child.module)) return false;
             }
             // All non-super-admin groups must follow permissions
-            return canAccess(child.module);
+            return canAccess(child.module, 'view');
           });
           return hasAccessibleChildren;
         }
 
         // All non-super-admin groups must follow permissions
-        return canAccess(item.module);
+        return canAccess(item.module, 'view');
       });
 
   const allItems = filteredNavItems.flatMap((item) => (item.children ? item.children : [item]));
   const currentModule = allItems.find((item) => item.to === location.pathname)?.module;
   // Block access if not super-admin and no permission
-  const blocked = !loading && currentModule && !canAccess(currentModule) && !isSuperAdmin;
+  const blocked = !loading && currentModule && !canAccess(currentModule, 'view') && !isSuperAdmin;
   
-  const pageLabel = allItems.find((item) => item.to === location.pathname)?.label || 'SIMDESTA';
-  const accountLabel = isSuperAdmin ? 'Super Admin' : (group?.nama || 'Tanpa Grup');
+const pageLabel = allItems.find((item) => item.to === location.pathname)?.label || 'SIMDESTA';
+  const accountLabel = isSuperAdmin ? GROUP_LABELS.SU : (group?.nama || 'Tanpa Grup');
 
   // Area admin hanya untuk akun yang didaftarkan admin desa dan berstatus aktif.
   if (!loading && terdaftar === false) {
     return <AkunBelumTerdaftar alasan={alasan} email={user?.email} />;
   }
 
-  // Check if current route is a disabled module (for non-super-admin)
-  const isDisabledModule = !isSuperAdmin && currentModule && currentModule !== 'dashboard' && !enabledModules.includes(currentModule);
+  // Check if current route has no permission (for non-super-admin)
+  const isDisabledModule = !isSuperAdmin && currentModule && currentModule !== 'dashboard' && !canAccess(currentModule, 'view');
 
   return (
     <div className="min-h-screen bg-slate-50 flex">
@@ -210,9 +211,8 @@ export default function Layout() {
                     if (child.superAdminOnly) return false;
                     if (child.module) {
                       if (child.module === 'dashboard') return true;
-                      if (!enabledModules.includes(child.module)) return false;
                     }
-                    return canAccess(child.module);
+                    return canAccess(child.module, 'view');
                   });
               if (children.length === 0) return null;
               return (

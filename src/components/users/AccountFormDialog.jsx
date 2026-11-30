@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { createSupabaseEntity, supabaseKelolaAkunAkses } from '@/api/supabaseAdapter.js';
+import { createSupabaseEntity, supabaseKelolaAkunAkses, normalizeGroupKode, getGroupNamaFromKode } from '@/api/supabaseAdapter.js';
 import {
   Dialog, DialogContent, DialogTitle, DialogDescription,
 } from '@/components/ui/dialog';
@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { AlertCircle, Loader2, Save, UserPlus, Key, Eye, EyeOff } from 'lucide-react';
+import { getCurrentAppId } from '@/lib/tenantConfig';
 const EMPTY = {
   nama: '', email: '', username: '', password: '', passwordConfirm: '', showPassword: false, grup_kode: '', jabatan: '', status: 'Aktif',
 };
@@ -24,9 +25,6 @@ const ROLE_LABELS_BY_LEVEL = {
 };
 
 const USERNAME_PATTERN = /^[a-z0-9._-]{3,}$/;
-
-import { normalizeGroupKode } from '@/api/supabaseAdapter';
-import { getGroupNamaFromKode } from '@/api/supabaseAdapter';
 
 export default function AccountFormDialog({ open, onOpenChange, account, onSaved }) {
   const [form, setForm] = useState(EMPTY);
@@ -93,17 +91,46 @@ export default function AccountFormDialog({ open, onOpenChange, account, onSaved
     if (form.grup_kode && groups.length > 0) {
       const selectedGroup = groups.find(g => g.kode === form.grup_kode);
       if (selectedGroup) {
-        // Get enabled modules from localStorage
-        let enabledModules = [];
-        try {
-          const stored = localStorage.getItem('simdesta_enabled_modules');
-          enabledModules = stored ? JSON.parse(stored) : [];
-        } catch {
-          enabledModules = [];
-        }
-
-        // Import ADMIN_MODULES and parsePermissions
-        import('@/lib/adminModules').then(({ ADMIN_MODULES, parsePermissions }) => {
+        // Load enabled modules from WebsiteSetting per app_id (same as ManajemenModulAdmin)
+        const loadEnabledModules = async () => {
+          let enabledModules = [];
+          try {
+            if (typeof window !== 'undefined' && window.__SUPABASE_CONFIGURED__) {
+              const entity = createSupabaseEntity('WebsiteSetting');
+              const currentAppId = getCurrentAppId();
+              const list = await entity.filter({ app_id: currentAppId }, { limit: 1 });
+              if (list.items.length > 0) {
+                const setting = list.items[0];
+                enabledModules = setting.data?.active_modules || setting.active_modules || [];
+              } else {
+                // Default to all ADMIN_MODULES keys for premium
+                const { ADMIN_MODULES } = await import('@/lib/adminModules');
+                enabledModules = ADMIN_MODULES.map(m => m.key);
+              }
+            } else {
+              // Fallback to localStorage
+              const stored = localStorage.getItem('simdesta_enabled_modules');
+              if (stored) {
+                try {
+                  enabledModules = JSON.parse(stored);
+                } catch {
+                  const { ADMIN_MODULES } = await import('@/lib/adminModules');
+                  enabledModules = ADMIN_MODULES.map(m => m.key);
+                }
+              } else {
+                const { ADMIN_MODULES } = await import('@/lib/adminModules');
+                enabledModules = ADMIN_MODULES.map(m => m.key);
+              }
+            }
+          } catch (e) {
+            console.error('Failed to load enabled modules:', e);
+            const { ADMIN_MODULES } = await import('@/lib/adminModules');
+            enabledModules = ADMIN_MODULES.map(m => m.key);
+          }
+          
+          // Now import ADMIN_MODULES and parsePermissions
+          const { ADMIN_MODULES, parsePermissions } = await import('@/lib/adminModules');
+          
           // Filter modules for non-super-admin
           const filteredModules = ADMIN_MODULES.filter(m => enabledModules.length === 0 || enabledModules.includes(m.key));
           
@@ -126,9 +153,9 @@ export default function AccountFormDialog({ open, onOpenChange, account, onSaved
             disabledModules: ADMIN_MODULES.length - filteredModules.length,
             allowedModules,
           });
-        }).catch(() => {
-          setPermissionPreview({ group: selectedGroup, loading: false });
-        });
+        };
+        
+        loadEnabledModules();
       }
     } else {
       setPermissionPreview(null);
@@ -169,6 +196,10 @@ export default function AccountFormDialog({ open, onOpenChange, account, onSaved
       return setError('Konfirmasi kata sandi tidak sama.');
     }
 
+    // Find the selected group to get its ID
+    const selectedGroup = groups.find((g) => normalizeGroupKode(g.kode) === normalizeGroupKode(form.grup_kode));
+    const groupId = selectedGroup?.id || null;
+
     setSaving(true);
     try {
       const payload = {
@@ -176,7 +207,8 @@ export default function AccountFormDialog({ open, onOpenChange, account, onSaved
         email,
         username,
         role,
-        grup_kode: form.grup_kode,
+        grup_kode: normalizeGroupKode(form.grup_kode),
+        group_id: groupId,
         jabatan: form.jabatan.trim(),
         status: form.status,
         password: form.password || undefined,

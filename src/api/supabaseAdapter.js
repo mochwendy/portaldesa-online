@@ -1054,7 +1054,9 @@ export const parseCSV = (csvText) => {
 
 export const fetchCSV = async (url) => {
   try {
-    const res = await fetch(url);
+    // Normalize path to always use /data/ prefix
+    const normalizedUrl = url.startsWith('/') ? url : `/data/${url}`;
+    const res = await fetch(normalizedUrl);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const text = await res.text();
     return parseCSV(text);

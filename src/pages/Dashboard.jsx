@@ -40,14 +40,18 @@ const safeObject = (val) => (val && typeof val === 'object' ? val : {});
 
 import { useAuth } from '@/lib/AuthContext';
 import { useRoleAccess } from '@/lib/AuthContext';
+import { GROUP_CODES } from '@/lib/AuthContext';
 
 export default function Dashboard() {
   const { user } = useAuth();
   
-  // Role-based access control: SU, ADM, KADES, SEKDES, STAF can see dashboard
-  // WARGA (warga) cannot see executive dashboard
-  // ROLE_LEVELS: SUPER_ADMIN(3), ADMIN_DESA(2), OPERATOR(1), WARGA(0)
-  const hasAccess = useRoleAccess('ADMIN_DESA') || user?.role_level >= 1; // SUPER_ADMIN, ADMIN_DESA, OPERATOR
+  // Role-based access control: SU (Super Admin), ADM, KADES, SEKDES, STAF can see dashboard
+  // WARGA (warga) and GUEST cannot see executive dashboard
+  // Check for Super Admin (SU) first - full access
+  const isSuperAdmin = user?.grup_kode === GROUP_CODES.SU;
+  // Always call hooks at top level (React hooks rules)
+  const roleAccess = useRoleAccess('ADMIN_DESA');
+  const hasAccess = isSuperAdmin || roleAccess || user?.role_level >= 1; // SUPER_ADMIN, ADMIN_DESA, OPERATOR
   
   const [data, setData] = useState(EMPTY_DATA);
   const [loading, setLoading] = useState(true);
@@ -68,15 +72,15 @@ export default function Dashboard() {
 
         const results = await Promise.allSettled([
           fetchPendudukStats(),
-          suratEntity.list('-created_date', 10),
+          suratEntity.list('-created_date', 200), // Match LayananSurat.jsx limit
           apbdesEntity.filter({ tahun_anggaran: 2026 }),
           umkmEntity.filter({ status: 'Aktif' }),
           aspirasiEntity.list('-created_date', 6),
           aspirasiEntity.count({ status: 'Baru' }),
           aspirasiEntity.count({ status: { $in: ['Diproses', 'Dijawab'] } }),
           aspirasiEntity.count({ status: 'Selesai' }),
-          usulanEntity.list('-created_date', 100),
-          realisasiEntity.list('-created_date', 100),
+          usulanEntity.filter({}, { sort: '-created_date', limit: 500 }), // Match UsulanPembangunanAdmin.jsx
+          realisasiEntity.filter({}, { sort: '-created_date', limit: 100 }), // Match RealisasiPembangunanAdmin.jsx
           userGroupEntity.list({ limit: 500 }),
           akunAksesEntity.list({ limit: 500 }),
           websiteSettingEntity.list('-created_date', 1),
@@ -90,7 +94,7 @@ export default function Dashboard() {
         
         setData({
           pendudukStats: pendudukStats || null,
-          surat: safeArray(surat),
+          surat: safeArray(surat?.items || surat),
           apbdes: safeArray(Array.isArray(apbdes) ? apbdes : apbdes?.items),
           umkm: safeArray(umkm?.items || umkm),
           aspirasi: safeArray(aspirasi?.items || aspirasi),

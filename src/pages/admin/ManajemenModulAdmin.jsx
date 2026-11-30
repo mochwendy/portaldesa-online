@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useAuth, ROLE_LEVELS, SUPER_ADMIN_CREDENTIALS } from '@/lib/AuthContext';
+import { useAuth, ROLE_LEVELS, SUPER_ADMIN_CREDENTIALS, GROUP_CODES } from '@/lib/AuthContext';
 import useAccessPermissions from '@/hooks/useAccessPermissions';
 import { Button } from '@/components/ui/button';
 import { Table, TableHeader, TableRow, TableCell, TableBody, TableHead } from '@/components/ui/table';
@@ -29,38 +29,50 @@ import { Input } from '@/components/ui/input';
 const ALL_MODULES = {
   dashboard: 'Dashboard',
   penduduk: 'Data Penduduk',
-  layanan_surat: 'Layanan Surat',
-  apbdes: 'Transparansi APBDes',
+  surat: 'Layanan Surat',
   pembangunan: 'Usulan Pembangunan',
+  realisasi: 'Realisasi Pembangunan',
+  apbdes: 'Transparansi APBDes',
   umkm: 'UMKM & BUMDes',
   berita: 'Berita Desa',
+  perangkat: 'Perangkat Desa',
+  pengumuman: 'Pengumuman',
   aspirasi: 'Aspirasi Warga',
+  integrasi: 'Integrasi Sistem',
+  menu_portal: 'Pengaturan Menu Portal',
+  profil: 'Profil Desa',
+  website: 'Pengaturan Aplikasi',
+  pengguna_grup: 'Pengaturan Grup Pengguna',
+  pengguna_akun: 'Pengaturan Akun Pengguna',
   kontak_darurat: 'Nomor Darurat',
-  profil_desa: 'Profil Desa',
-  pengguna: 'Pengelolaan Pengguna',
-  pengaturan_web: 'Pengaturan Aplikasi',
 };
 
 const moduleDescriptions = {
   dashboard: 'Halaman utama dengan ringkasan aktivitas desa',
   penduduk: 'Data dan informasi penduduk desa',
-  layanan_surat: 'Proses pengelolaan surat desa',
-  apbdes: 'Anggaran Pendapatan dan Belanja Desa',
+  surat: 'Proses pengelolaan surat desa',
   pembangunan: 'Usulan dan proyek pembangunan desa',
+  realisasi: 'Realisasi dan monitoring pembangunan desa',
+  apbdes: 'Anggaran Pendapatan dan Belanja Desa',
   umkm: 'Usaha Kecil Menengah Desa',
   berita: 'Berita dan info terkini desa',
+  perangkat: 'Data perangkat dan staf desa',
+  pengumuman: 'Pengumuman dan informasi resmi desa',
   aspirasi: 'Aspirasi dan masukan warga',
+  integrasi: 'Integrasi dengan sistem eksternal',
+  menu_portal: 'Pengaturan menu navigasi portal',
+  profil: 'Profil dan identitas desa',
+  website: 'Konfigurasi tampilan aplikasi',
+  pengguna_grup: 'Pengelolaan grup dan hak akses pengguna',
+  pengguna_akun: 'Pengelolaan akun pengguna',
   kontak_darurat: 'Nomor darurat desa (Ambulans, Bhabinkamtibmas, ds.)',
-  profil_desa: 'Profil dan identitas desa',
-  pengguna: 'Pengelolaan akun dan grup pengguna',
-  pengaturan_web: 'Konfigurasi tampilan aplikasi',
 };
 
 const PACKAGE_PRESETS = {
   basic: {
     name: 'Paket Basic',
     description: 'Modul dasar untuk kelolaan desa',
-    modules: ['dashboard', 'penduduk', 'layanan_surat', 'berita', 'profil_desa', 'pengguna', 'pengaturan_web'],
+    modules: ['dashboard', 'penduduk', 'surat', 'berita', 'profil', 'pengguna_akun', 'website'],
     icon: Package,
     badge: 'Basic',
     badgeColor: 'bg-blue-100 text-blue-800',
@@ -68,14 +80,14 @@ const PACKAGE_PRESETS = {
   medium: {
     name: 'Paket Medium',
     description: 'Modul dasar + pembangunan & ekonomi',
-    modules: ['dashboard', 'penduduk', 'layanan_surat', 'apbdes', 'pembangunan', 'umkm', 'berita', 'aspirasi', 'kontak_darurat', 'profil_desa', 'pengguna', 'pengaturan_web'],
+    modules: ['dashboard', 'penduduk', 'surat', 'apbdes', 'pembangunan', 'umkm', 'berita', 'aspirasi', 'kontak_darurat', 'profil', 'pengguna_akun', 'website'],
     icon: Crown,
     badge: 'Medium',
     badgeColor: 'bg-purple-100 text-purple-800',
   },
   premium: {
     name: 'Paket Premium',
-    description: 'Semua modul (100% aktif)',
+    description: 'Semua 18 modul (100% aktif)',
     modules: Object.keys(ALL_MODULES),
     icon: Sparkles,
     badge: 'Premium',
@@ -134,8 +146,8 @@ export default function ManajemenModulAdmin() {
   const [newClientNamaDesa, setNewClientNamaDesa] = useState('');
   const [isCreatingClient, setIsCreatingClient] = useState(false);
 
-  // Check if current user is super admin - match Layout.jsx logic
-  const isSuperAdmin = user?.role_level === ROLE_LEVELS.SUPER_ADMIN || user?.email === SUPER_ADMIN_CREDENTIALS.email;
+  // Check if current user is super admin using canonical group code SU - match Layout.jsx logic
+  const isSuperAdmin = user?.grup_kode === GROUP_CODES.SU || user?.role_level === ROLE_LEVELS.SUPER_ADMIN || user?.email === SUPER_ADMIN_CREDENTIALS.email;
 
   // Initialize current app_id on mount
   useEffect(() => {
@@ -535,6 +547,14 @@ export default function ManajemenModulAdmin() {
         
         {/* Package Preset Buttons */}
         <div className="flex flex-wrap gap-3">
+          <Button
+            variant="outline"
+            onClick={() => applyPreset('premium')}
+            className="flex items-center gap-2"
+          >
+            <Sparkles className="w-4 h-4" />
+            Aktifkan Semua Modul (Paket Premium)
+          </Button>
           {Object.entries(PACKAGE_PRESETS).map(([key, preset]) => {
             const Icon = preset.icon;
             const isActive = currentPackage === key;

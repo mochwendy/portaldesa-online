@@ -4,6 +4,7 @@ import { toNumber } from '@/lib/supabaseClient.js';
 import useWebsiteSettings from '@/hooks/useWebsiteSettings';
 import { useAuth } from '@/lib/AuthContext';
 import { useRoleAccess } from '@/lib/AuthContext';
+import { GROUP_CODES } from '@/lib/AuthContext';
 
 const STATUS_COLORS = {
   'Diajukan': 'hsl(200 55% 45%)',
@@ -20,9 +21,13 @@ export default function CrossSectorAnalytics({ data }) {
   const { apbdes, surat, realisasi } = data;
   const { user } = useAuth();
   
-  // Role-based access control: SU, ADM, KADES, SEKDES, STAF can see analytics
-  // ROLE_LEVELS: SUPER_ADMIN(3), ADMIN_DESA(2), OPERATOR(1), WARGA(0)
-  const hasAccess = useRoleAccess('ADMIN_DESA') || user?.role_level >= 1; // SUPER_ADMIN, ADMIN_DESA, OPERATOR
+  // Always call hooks at top level (React hooks rules)
+  const roleAccess = useRoleAccess('ADMIN_DESA');
+  
+  // Role-based access control: SU (Super Admin), ADM, KADES, SEKDES, STAF can see analytics
+  // Check for Super Admin (SU) first - full access
+  const isSuperAdmin = user?.grup_kode === GROUP_CODES.SU;
+  const hasAccess = isSuperAdmin || roleAccess || user?.role_level >= 1; // SUPER_ADMIN, ADMIN_DESA, OPERATOR
 
   if (!hasAccess) {
     return null; // Don't render for non-authorized roles

@@ -3,24 +3,20 @@ import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { AlertCircle, Loader2, Eye, EyeOff, Mail, Lock, Key } from 'lucide-react';
+import { AlertCircle, Loader2, Eye, EyeOff, Mail, Lock } from 'lucide-react';
 import AuthLayout from '@/components/AuthLayout';
 import GoogleIcon from '@/components/GoogleIcon';
 import { safeReturnTo } from '@/lib/authReturnTo';
 import { signInWithProvider } from '@/lib/authMfaFlow';
 import { useAuth } from '@/lib/AuthContext';
-import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
-import { base44 } from '@/api/base44Client';
 
 export default function Login() {
-  const { login, isAuthenticated, user, isLoadingAuth, logout } = useAuth();
+  const { login, isAuthenticated, user, isLoadingAuth } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [challenge, setChallenge] = useState(null);
-  const [otpCode, setOtpCode] = useState('');
 
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -31,10 +27,15 @@ export default function Login() {
     sessionStorage.clear();
   }, []);
 
-  // Redirect already authenticated users to /admin
+  // Redirect already authenticated users based on their group
   useEffect(() => {
     if (!isLoadingAuth && isAuthenticated && user) {
-      navigate('/admin', { replace: true });
+      const adminGroups = ['SU', 'ADM', 'KADES', 'SEKDES', 'STAF'];
+      if (user.grup_kode && adminGroups.includes(user.grup_kode)) {
+        navigate('/admin/dashboard', { replace: true });
+      } else {
+        navigate('/', { replace: true });
+      }
     }
   }, [isAuthenticated, user, isLoadingAuth, navigate]);
 
@@ -45,63 +46,23 @@ export default function Login() {
 
     try {
       const result = await login(email, password);
-      // Always redirect to /admin after successful login
-      navigate('/admin', { replace: true });
+      // Redirect based on user group
+      if (result?.user?.grup_kode) {
+        const adminGroups = ['SU', 'ADM', 'KADES', 'SEKDES', 'STAF'];
+        if (adminGroups.includes(result.user.grup_kode)) {
+          navigate('/admin/dashboard', { replace: true });
+        } else {
+          navigate('/', { replace: true });
+        }
+      } else {
+        navigate('/admin', { replace: true });
+      }
     } catch (err) {
       setError(err.message || 'Gagal masuk. Periksa koneksi jaringan.');
     } finally {
       setLoading(false);
     }
   };
-
-  const handleVerify = async () => {
-    setError('');
-    setLoading(true);
-    try {
-      const result = await base44.auth.verifyOtp({ email, otpCode });
-      if (result?.mfa_required) {
-        setChallenge(result);
-        return;
-      }
-      if (result?.access_token) base44.auth.setToken(result.access_token);
-      navigate('/admin', { replace: true });
-    } catch (err) {
-      setError(err.message || 'Kode verifikasi tidak sesuai');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  if (challenge) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background px-4">
-        <div className="w-full max-w-md">
-          <div className="text-center mb-10">
-            <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-primary mb-4">
-              <Key className="w-7 h-7 text-primary-foreground" aria-hidden="true" />
-            </div>
-            <h1 className="text-3xl font-bold tracking-tight text-foreground">Verifikasi MFA</h1>
-          </div>
-          <div className="bg-card rounded-2xl shadow-sm border border-border p-8">
-            <p className="text-center text-sm text-muted-foreground mb-6">Masukkan kode dari aplikasi authenticator</p>
-            <InputOTP maxLength={6} value={otpCode} onChange={setOtpCode} autoFocus autoComplete="one-time-code">
-              <InputOTPGroup>
-                <InputOTPSlot index={0} />
-                <InputOTPSlot index={1} />
-                <InputOTPSlot index={2} />
-                <InputOTPSlot index={3} />
-                <InputOTPSlot index={4} />
-                <InputOTPSlot index={5} />
-              </InputOTPGroup>
-            </InputOTP>
-            <Button className="w-full h-12 font-medium mt-6" onClick={handleVerify} disabled={loading || otpCode.length < 6}>
-              {loading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : 'Verifikasi'}
-            </Button>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <AuthLayout

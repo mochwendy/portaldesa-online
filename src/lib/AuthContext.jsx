@@ -1,13 +1,28 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
 import { createSupabaseEntity, getAppSetting } from '@/api/supabaseAdapter';
 import { appParams } from '@/lib/app-params';
+import { supabase } from '@/lib/supabaseClient';
+import { getCurrentAppId } from '@/lib/tenantConfig';
 
-// 4-Tier Role Hierarchy constants (kept for backward compatibility with other components)
-export const ROLES = {
-  SUPER_ADMIN: 'super_admin',
-  ADMIN_DESA: 'admin_desa',
-  OPERATOR: 'operator',
-  WARGA: 'warga',
+// Canonical group codes (single source of truth for all permission checks)
+export const GROUP_CODES = {
+  SU: 'SU',
+  ADM: 'ADM',
+  KADES: 'KADES',
+  SEKDES: 'SEKDES',
+  STAF: 'STAF',
+  WARGA: 'WARGA',
+  GUEST: 'GUEST',
+};
+
+export const GROUP_LABELS = {
+  SU: 'Super Admin (Pemilik Aplikasi)',
+  ADM: 'Admin Desa (Administrator Tingkat Desa)',
+  KADES: 'Kepala Desa',
+  SEKDES: 'Sekretaris Desa',
+  STAF: 'Staf / Perangkat Desa',
+  WARGA: 'Pengguna Umum / Warga',
+  GUEST: 'Tamu / Akses Terbatas',
 };
 
 export const ROLE_LEVELS = {
@@ -18,10 +33,20 @@ export const ROLE_LEVELS = {
 };
 
 export const ROLE_LABELS = {
-  SUPER_ADMIN: 'Super Admin (Pemilik Aplikasi)',
-  ADMIN_DESA: 'Admin Desa (Administrator Tingkat Desa)',
-  OPERATOR: 'Operator / Perangkat Desa (Kasi, Kaur, Staff)',
-  WARGA: 'Pengguna Umum / Warga',
+  SUPER_ADMIN: 'Super Admin',
+  ADMIN_DESA: 'Admin Desa',
+  OPERATOR: 'Operator',
+  WARGA: 'Warga',
+};
+
+export const GROUP_HIERARCHY = {
+  SU: 6,
+  ADM: 5,
+  KADES: 4,
+  SEKDES: 3,
+  STAF: 2,
+  WARGA: 1,
+  GUEST: 0,
 };
 
 export const SUPER_ADMIN_CREDENTIALS = {
@@ -35,7 +60,7 @@ const MOCK_USER = {
   id: 'mock-admin-local',
   email: 'admin@localhost',
   full_name: 'Admin Lokal (Mock)',
-  role_level: ROLE_LEVELS.ADMIN_DESA,
+  role_level: 2,
   is_mock: true,
 };
 
@@ -70,8 +95,15 @@ export const AuthContext = createContext();
 export const useRoleAccess = (requiredRole) => {
   const { user } = useAuth();
   if (!user) return false;
+  
+  // Check for SU (Super Admin) first - full access
+  if (user.grup_kode === GROUP_CODES.SU || user.email === SUPER_ADMIN_CREDENTIALS.email) {
+    return true;
+  }
+  
+  // For other roles, use legacy role levels for backward compatibility
   const userLevel = user.role_level || 0;
-  const requiredLevel = ROLE_LEVELS[requiredRole] || 0;
+  const requiredLevel = requiredRole === 'SUPER_ADMIN' ? 3 : requiredRole === 'ADMIN_DESA' ? 2 : requiredRole === 'OPERATOR' ? 1 : 0;
   return userLevel >= requiredLevel;
 };
 
@@ -108,9 +140,9 @@ export const AuthProvider = ({ children }) => {
         try {
           const parsedUser = JSON.parse(customUser);
           // Ensure super_admin role is preserved on refresh
-          if (parsedUser.role_level === ROLE_LEVELS.SUPER_ADMIN || parsedUser.email === SUPER_ADMIN_CREDENTIALS.email) {
-            parsedUser.role_level = ROLE_LEVELS.SUPER_ADMIN;
-            parsedUser.role_label = ROLE_LABELS.SUPER_ADMIN;
+          if (parsedUser.grup_kode === 'SU' || parsedUser.email === SUPER_ADMIN_CREDENTIALS.email) {
+            parsedUser.role_level = 3;
+            parsedUser.role_label = 'Super Admin';
             parsedUser.full_name = 'Pemilik Aplikasi';
             parsedUser.grup_nama = 'Super Admin';
             parsedUser.grup_kode = 'SU';
@@ -120,23 +152,15 @@ export const AuthProvider = ({ children }) => {
             parsedUser.permissions = {};
             parsedUser.all_permissions = {};
           } else {
-            // For non-super-admin users, re-apply module filtering on refresh
-            // to ensure they always see the latest enabled_modules
-            let enabledModules = [];
-            try {
-              const stored = localStorage.getItem('simdesta_enabled_modules');
-              enabledModules = stored ? JSON.parse(stored) : [];
-            } catch {
-              enabledModules = [];
+            // For non-super-admin users, use UserGroup.permissions directly without filtering by WebsiteSetting.active_modules
+            // WebsiteSetting.active_modules is used for UI display only (GroupPermissionsDialog.jsx handles disabled modules)
+            // The source of truth is UserGroup.permissions saved in GroupPermissionsDialog.jsx
+            if (parsedUser.all_permissions) {
+              parsedUser.permissions = parsedUser.all_permissions;
+            } else if (parsedUser.permissions) {
+              // Keep existing permissions if all_permissions not available
+              parsedUser.permissions = parsedUser.permissions;
             }
-            const allPerms = parsedUser.all_permissions || parsedUser.permissions || {};
-            const filtered = {};
-            for (const [modKey, perms] of Object.entries(allPerms)) {
-              if (enabledModules.length === 0 || enabledModules.includes(modKey)) {
-                filtered[modKey] = perms;
-              }
-            }
-            parsedUser.permissions = filtered;
             
             // Also ensure grup_nama is populated from UserGroup if missing
             if (!parsedUser.grup_nama && parsedUser.grup_kode) {
@@ -234,16 +258,7 @@ export const AuthProvider = ({ children }) => {
 
   // Helper: derive role_level from group kode since CSV doesn't have role_level column
   const getRoleLevel = (kode) => {
-    switch (kode) {
-      case 'SU': return ROLE_LEVELS.SUPER_ADMIN;
-      case 'ADM': return ROLE_LEVELS.ADMIN_DESA;
-      case 'SEKDES':
-      case 'KADES': return ROLE_LEVELS.ADMIN_DESA;
-      case 'STAF': return ROLE_LEVELS.OPERATOR;
-      case 'WARGA':
-      case 'GUEST':
-      default: return ROLE_LEVELS.WARGA;
-    }
+    return GROUP_ROLE_MAP[kode] || ROLE_LEVELS.WARGA;
   };
 
   // Helper: check if group is admin (Super Admin) - handle string "true"/"false" from CSV
@@ -314,9 +329,9 @@ export const AuthProvider = ({ children }) => {
         throw new Error(hasPassword ? 'Kata sandi salah.' : `Kata sandi salah. Default: ${DEFAULT_PASSWORD}`);
       }
 
-      // Map akun to role based on grup_kode -> UserGroup.role_level
-      let role_level = ROLE_LEVELS.OPERATOR;
-      let role_label = ROLE_LABELS.OPERATOR;
+      // Map akun to role based on grup_kode -> UserGroup
+      let role_level = 1; // Default OPERATOR level
+      let role_label = 'Operator';
       let isSuper = false;
       let grup_nama = matched.grup_kode || 'Tanpa Grup';
       let permissions = {};
@@ -331,22 +346,31 @@ export const AuthProvider = ({ children }) => {
           const groups = Array.isArray(groupList) ? groupList : (groupList?.items || []);
           const userGroup = (Array.isArray(groups) ? groups : []).find(g => g.kode === matched.grup_kode);
           if (userGroup) {
-            // Derive role_level from group kode since CSV lacks role_level column
-            role_level = getRoleLevel(userGroup.kode);
-            role_label = ROLE_LABELS[Object.keys(ROLE_LEVELS).find(k => ROLE_LEVELS[k] === role_level) || 'OPERATOR'];
+            // Derive role_level from group kode
+            const kode = userGroup.kode;
+            if (kode === 'SU') {
+              role_level = 3; // SUPER_ADMIN
+              role_label = 'Super Admin';
+              isSuper = true;
+              is_admin = true;
+            } else if (kode === 'ADM' || kode === 'KADES') {
+              role_level = 2; // ADMIN_DESA
+              role_label = 'Admin Desa';
+              is_admin = true;
+            } else if (kode === 'SEKDES' || kode === 'STAF') {
+              role_level = 1; // OPERATOR
+              role_label = 'Operator';
+            } else {
+              role_level = 0; // WARGA
+              role_label = 'Warga';
+            }
             grup_nama = userGroup.nama || matched.grup_kode;
-            is_admin = role_level >= ROLE_LEVELS.ADMIN_DESA;
             
             // Parse permissions from group
             try {
               permissions = JSON.parse(userGroup.permissions || '{}');
             } catch {
               permissions = {};
-            }
-
-            // Check if super admin
-            if (role_level === ROLE_LEVELS.SUPER_ADMIN) {
-              isSuper = true;
             }
           }
         } catch (e) {
@@ -355,26 +379,15 @@ export const AuthProvider = ({ children }) => {
       } else {
         // Fallback: If grup_kode indicates admin privileges
         if (matched.grup_kode && matched.grup_kode.includes('admin')) {
-          role_level = ROLE_LEVELS.ADMIN_DESA;
-          role_label = ROLE_LABELS.ADMIN_DESA;
+          role_level = 2; // ADMIN_DESA
+          role_label = 'Admin Desa';
           is_admin = true;
         }
       }
 
-      // Apply Super Admin module filtering
-      let enabledModules = [];
-      try {
-        const stored = localStorage.getItem('simdesta_enabled_modules');
-        enabledModules = stored ? JSON.parse(stored) : [];
-      } catch {
-        enabledModules = [];
-      }
-      const filteredPermissions = {};
-      for (const [modKey, perms] of Object.entries(permissions)) {
-        if (enabledModules.length === 0 || enabledModules.includes(modKey)) {
-          filteredPermissions[modKey] = perms;
-        }
-      }
+      // Use UserGroup.permissions directly without filtering by WebsiteSetting.active_modules
+      // WebsiteSetting.active_modules is used for UI display only (GroupPermissionsDialog.jsx handles disabled modules)
+      // The source of truth is UserGroup.permissions saved in GroupPermissionsDialog.jsx
 
       const userObj = {
         id: matched.id,
@@ -387,14 +400,20 @@ export const AuthProvider = ({ children }) => {
         jabatan: matched.jabatan,
         isSuperAdmin: isSuper,
         is_admin: is_admin,
-        permissions: filteredPermissions,
+        permissions: permissions,
         all_permissions: permissions,
       };
 
       const token = 'simdesta-token-' + matched.id + '-' + Date.now();
       localStorage.setItem('simdesta_auth_token', token);
       localStorage.setItem('simdesta_auth_user', JSON.stringify(userObj));
-      supabaseClient.auth.setAccessToken(token);
+      // Set Supabase session for RLS policies
+      if (supabase) {
+        await supabase.auth.setSession({
+          access_token: token,
+          refresh_token: ''
+        });
+      }
 
       setUser(userObj);
       setIsAuthenticated(true);
@@ -421,6 +440,54 @@ export const AuthProvider = ({ children }) => {
     window.location.href = '/login';
   };
 
+  // Refresh user permissions from database (called after permissions are updated)
+  const refreshUserPermissions = async () => {
+    const customToken = localStorage.getItem('simdesta_auth_token');
+    const customUser = localStorage.getItem('simdesta_auth_user');
+    if (!customToken || !customUser) return;
+
+    try {
+      const parsedUser = JSON.parse(customUser);
+      
+      // Skip refresh for super admin
+      if (parsedUser.grup_kode === 'SU' || parsedUser.email === SUPER_ADMIN_CREDENTIALS.email) {
+        return;
+      }
+
+      // Fetch latest group permissions from UserGroup table
+      if (parsedUser.grup_kode) {
+        const groupEntity = createSupabaseEntity('UserGroup');
+        const groupList = await groupEntity.list({ limit: 500 });
+        const groups = Array.isArray(groupList) ? groupList : (groupList?.items || []);
+        const userGroup = (Array.isArray(groups) ? groups : []).find(g => g.kode === parsedUser.grup_kode);
+        
+        if (userGroup && userGroup.permissions) {
+          let permissions = {};
+          try {
+            permissions = JSON.parse(userGroup.permissions);
+          } catch {
+            permissions = {};
+          }
+
+          // Use UserGroup.permissions directly without filtering by WebsiteSetting.active_modules
+          // WebsiteSetting.active_modules is used for UI display only (GroupPermissionsDialog.jsx handles disabled modules)
+          // The source of truth is UserGroup.permissions saved in GroupPermissionsDialog.jsx
+          const updatedUser = {
+            ...parsedUser,
+            permissions: permissions,
+            all_permissions: permissions,
+            grup_nama: userGroup.nama || parsedUser.grup_nama,
+          };
+
+          localStorage.setItem('simdesta_auth_user', JSON.stringify(updatedUser));
+          setUser(updatedUser);
+        }
+      }
+    } catch (e) {
+      console.warn('Failed to refresh user permissions:', e);
+    }
+  };
+
   return (
     <AuthContext.Provider value={{
       user,
@@ -435,6 +502,7 @@ export const AuthProvider = ({ children }) => {
       navigateToLogin,
       checkUserAuth,
       checkAppState,
+      refreshUserPermissions,
       login
     }}>
       {children}

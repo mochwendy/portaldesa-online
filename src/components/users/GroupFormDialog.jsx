@@ -11,7 +11,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AlertCircle, Loader2, Save, Shield, User, Users, Building2 } from 'lucide-react';
 import { serializePermissions } from '@/lib/adminModules';
-import { ROLES, ROLE_LABELS, ROLE_LEVELS, SUPER_ADMIN_CREDENTIALS } from '@/lib/AuthContext';
+import { ROLE_LEVELS, SUPER_ADMIN_CREDENTIALS, GROUP_CODES, GROUP_LABELS } from '@/lib/AuthContext';
 import { useAuth } from '@/lib/AuthContext';
 
 const EMPTY = {
@@ -20,17 +20,17 @@ const EMPTY = {
 
 export default function GroupFormDialog({ open, onOpenChange, group, onSaved }) {
   const { user } = useAuth();
-  const isSuperAdmin = user?.role === ROLES.SUPER_ADMIN || user?.email === SUPER_ADMIN_CREDENTIALS.email;
+  const isSuperAdmin = user?.grup_kode === GROUP_CODES.SU || user?.role_level === ROLE_LEVELS.SUPER_ADMIN || user?.email === SUPER_ADMIN_CREDENTIALS.email;
   const [form, setForm] = useState(EMPTY);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  // Role options for dropdown
+  // Role options for dropdown using canonical group codes
   const roleOptions = [
-    { value: ROLE_LEVELS[ROLES.SUPER_ADMIN], label: ROLE_LABELS[ROLES.SUPER_ADMIN], icon: Shield, restricted: true },
-    { value: ROLE_LEVELS[ROLES.ADMIN_DESA], label: ROLE_LABELS[ROLES.ADMIN_DESA], icon: Building2 },
-    { value: ROLE_LEVELS[ROLES.OPERATOR], label: ROLE_LABELS[ROLES.OPERATOR], icon: Users },
-    { value: ROLE_LEVELS[ROLES.WARGA], label: ROLE_LABELS[ROLES.WARGA], icon: User },
+    { value: ROLE_LEVELS.SUPER_ADMIN, label: GROUP_LABELS.SU, icon: Shield, restricted: true },
+    { value: ROLE_LEVELS.ADMIN_DESA, label: GROUP_LABELS.ADM, icon: Building2 },
+    { value: ROLE_LEVELS.OPERATOR, label: GROUP_LABELS.SEKDES, icon: Users },
+    { value: ROLE_LEVELS.WARGA, label: GROUP_LABELS.WARGA, icon: User },
   ];
 
   useEffect(() => {
@@ -52,7 +52,7 @@ export default function GroupFormDialog({ open, onOpenChange, group, onSaved }) 
     setForm(prev => ({
       ...prev,
       role_level: level,
-      is_admin: level >= ROLE_LEVELS[ROLES.ADMIN_DESA],
+      is_admin: level >= ROLE_LEVELS.ADMIN_DESA,
     }));
   };
 
@@ -65,7 +65,7 @@ export default function GroupFormDialog({ open, onOpenChange, group, onSaved }) 
       return;
     }
     // Prevent non-super-admin from creating super_admin groups
-    if (!isSuperAdmin && form.role_level === ROLE_LEVELS[ROLES.SUPER_ADMIN]) {
+    if (!isSuperAdmin && form.role_level === ROLE_LEVELS.SUPER_ADMIN) {
       setError('Hanya Super Admin yang dapat membuat grup dengan tingkat Super Admin.');
       return;
     }
@@ -176,7 +176,7 @@ export default function GroupFormDialog({ open, onOpenChange, group, onSaved }) 
               </p>
             )}
             <p className="text-xs text-muted-foreground">
-              Otomatis menentukan flag Is Admin: Level ≥ {ROLE_LEVELS[ROLES.ADMIN_DESA]} (Admin Desa) = Is Admin true.
+              Otomatis menentukan flag Is Admin: Level ≥ {ROLE_LEVELS.ADMIN_DESA} (Admin Desa) = Is Admin true.
             </p>
           </div>
 
