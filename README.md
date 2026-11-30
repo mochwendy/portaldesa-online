@@ -1,62 +1,94 @@
-# Base44 Project
+# SIMDESTA — Sistem Informasi & Layanan Digital Desa Mandiri
 
-Use this repository to run and edit the app locally, then publish changes back through Base44.
+**SIMDESTA (Desa Digital Mandiri)** adalah platform layanan administrasi dan portal informasi desa terpadu yang dirancang sebagai jembatan komunikasi dua arah antara Pemerintah Desa dan warga. Platform ini terdiri dari **Portal Publik (Front Office)** yang responsif (mendukung PWA / *Add to Home Screen*) serta **Panel Administrasi (Back Office)** dengan pengaturan paket modul fleksibel untuk skema *SaaS Multi-Tenant* maupun *On-Premise*.
 
-Any change pushed to the repo will also be reflected in the Base44 Builder.
+---
 
-## Prerequisites
+## Fitur Utama
 
-1. Clone the repository using the project's Git URL.
-2. Navigate to the project directory.
-3. Install dependencies: `npm install`.
-4. Install the Base44 CLI: `npm install -g base44@latest`.
-5. Install [Deno](https://docs.deno.com/runtime/getting_started/installation/) — the local Base44 backend runs on it.
+### 1. Portal Publik Warga (Front Office)
+* **Identitas Instansi Dinamis:** Nama desa, kabupaten/kota, logo instansi, *favicon*, dan latar *hero section* beranda terhubung langsung dengan pengaturan aplikasi tanpa *hardcode*.
+* **Layanan Surat Mandiri Online:** Pengajuan surat warga berbasis validasi NIK, formulir dinamis per jenis surat, pelacakan status pengajuan, serta unduhan dokumen PDF otomatis untuk surat bertanda tangan digital / QR SIMDESTA.
+* **Kanal Aspirasi & Pengaduan Dua Arah:** Warga dapat mengirimkan laporan atau aspirasi beserta lampiran foto dan memantau tindak lanjut dari perangkat desa.
+* **Transparansi APBDes & Pembangunan:** Infografis Pendapatan, Belanja, Pembiayaan (SiLPA) multi-tahun, serta dokumentasi progres realisasi fisik desa (`0%` – `50%` – `100%`).
+* **Perencanaan Pembangunan (RKP Desa):** Publikasi daftar usulan masyarakat, rancangan RKP Desa, dan Daftar Usulan RKP (DU-RKP) sesuai alur musyawarah desa.
+* **Informasi & Ekonomi Desa:** Profil desa, struktur perangkat desa, berita warga, pengumuman resmi, direktori UMKM & BUMDes, serta widget panggilan cepat **Nomor Darurat Desa**.
 
-Run `base44 --help` (or see the [CLI reference](https://docs.base44.com/developers/references/cli/commands/introduction)) for the full command surface.
+### 2. Panel Administrasi Perangkat Desa (Back Office)
+* **Manajemen Klien & Paket Layanan (`SU`):** Aktivasi fitur per instansi desa (`App ID`) dengan preset paket **Basic**, **Medium**, **Premium**, maupun konfigurasi **Custom** dari satu basis kode (*single codebase*).
+* **Manajemen Kependudukan:** Pengelolaan basis data penduduk dan Kartu Keluarga (KK) lengkap dengan statistik demografi otomatis dan import massal CSV.
+* **Pemrosesan Surat & WhatsApp Gateway Otomatis:** Verifikasi permohonan warga, penomoran surat otomatis, penerbitan dokumen PDF, dan pengiriman notifikasi status via WhatsApp Gateway *self-hosted*.
+* **Pengelolaan APBDes & Baliho Infografis:** Import massal data anggaran format CSV / Siskeudes, penyalinan akun lintas tahun, serta generator cetak poster/baliho APBDes resolusi tinggi (PNG & PDF).
+* **Manajemen Konten (CMS):** Pengelolaan berita, pengumuman, menu navigasi portal, kontak darurat, serta identitas visual instansi.
 
-## Run Locally
+---
 
-Three commands, from the project root:
+## Paket Layanan & Struktur Hak Akses
+
+### Paket Layanan (*Multi-Tenant Configuration*)
+* **Paket Basic:** Dashboard, Data Penduduk, Layanan Surat, Berita & Pengumuman, Profil & Perangkat Desa, Manajemen Pengguna, dan Pengaturan Aplikasi.
+* **Paket Medium:** Seluruh fitur Basic ditambah Transparansi APBDes, Usulan & Realisasi Pembangunan, Direktori UMKM & BUMDes, Aspirasi Warga, dan Nomor Darurat.
+* **Paket Premium:** Seluruh fitur Medium ditambah Import Massal CSV / Siskeudes, Generator Cetak Baliho APBDes, Alur SOP RKP Desa (Permendagri 114/2014), serta Integrasi Sistem Lanjutan.
+
+### Kode Grup Pengguna (*Role-Based Access Control*)
+* `SU` — Super Admin (Pemilik Aplikasi / Manajemen Klien)
+* `ADM` — Admin Desa (Operator Utama Pemerintah Desa)
+* `KADES` — Kepala Desa
+* `SEKDES` — Sekretaris Desa
+* `STAF` — Staf / Perangkat Pelayanan Desa
+* `WARGA` — Akun Warga Terdaftar
+* `GUEST` — Pengunjung Portal Publik
+
+---
+
+## Arsitektur & Teknologi (*Tech Stack*)
+
+* **Frontend:** React 18, Vite, Tailwind CSS, Shadcn/UI, Lucide Icons, Recharts
+* **Ekspor Dokumen & Grafis:** `jsPDF`, `html2canvas`
+* **Backend & Database:** Supabase (PostgreSQL & Row Level Security)
+* **Penyimpanan Media:** Supabase Storage (*Public Buckets* terpisah untuk dokumen surat PDF, berita, realisasi pembangunan, UMKM, dan aset instansi)
+* **Hosting & Edge Deployment:** Cloudflare Workers / Pages (terintegrasi GitHub CI/CD)
+* **Notifikasi Otomatis:** WhatsApp Gateway API (*Self-Hosted* / Fonnte fallback)
+
+---
+
+## Panduan Instalasi & Pengembangan Lokal
+
+### 1. Prasyarat
+* Node.js versi 18 atau lebih baru
+* Akun dan proyek **Supabase** aktif
+
+### 2. Instalasi Dependensi
+Masuk ke direktori kode sumber aplikasi dan pasang seluruh paket yang dibutuhkan:
 
 ```bash
-base44 login   # one-time per machine
-base44 link    # one-time per clone
-base44 dev     # local backend + frontend together
+cd Code
+npm install
 ```
 
-Open the frontend URL that `base44 dev` prints (typically `http://localhost:5173`).
+### 3. Konfigurasi Variabel Lingkungan (`.env`)
+Buat file `.env` di dalam direktori `Code/` dan sesuaikan dengan kredensial proyek Anda:
 
-Notes:
+```env
+VITE_SUPABASE_URL=https://supabase.co
+VITE_SUPABASE_ANON_KEY=your-supabase-anon-key
+VITE_APP_ID=default
+VITE_DEFAULT_PACKAGE=medium
+```
 
-- **Every fresh clone needs `base44 link`.** It writes `base44/.app.jsonc` (the app-id pointer), which is deliberately gitignored. Your app id is in the Builder URL (`app.base44.com/apps/<id>/...`); `base44 link --help` shows the non-interactive flags.
-- **`base44 dev` runs the frontend for you** (via `site.serveCommand` in this repo's `base44/config.jsonc`) — never run `npm run dev` yourself: alone it serves a UI with no backend behind it (`[base44] Proxy not enabled`, every `/api` call fails), and alongside `base44 dev` the second Vite silently takes the next port and you end up looking at the wrong one.
-- **The app must be published at least once for the UI to load under `base44 dev`.** The frontend boots by fetching app settings from the hosted app; before the first publish that fails and every page redirects to login. The local API works regardless.
-- Entities, functions, and auth run locally — entity data is **in-memory only**, wiped when `base44 dev` restarts. Everything else (Core integrations, OAuth login) is forwarded to your deployed app. Full breakdown: [Local development overview](https://docs.base44.com/developers/backend/overview/local-dev/local-development-overview).
-
-## Frontend Only, Hosted Backend
-
-To work on just the frontend against your app's live hosted backend:
-
+### 4. Menjalankan Server Pengembangan
 ```bash
-base44 dev --remote
+npm run dev
 ```
+Aplikasi dapat diakses secara lokal melalui `http://localhost:5173`.
 
-⚠️ In this mode writes go to your app's **production data** — plain `base44 dev` keeps everything local.
-
-## Publish Your Changes
-
-After pushing your changes to git, open the Base44 dashboard and publish the app:
-
+### 5. Build Produksi
 ```bash
-base44 dashboard open
+npm run build
 ```
+Hasil kompilasi siap tayang akan tersimpan di direktori `Code/dist/`.
 
-This repo syncs to Base44 through git, so publish from the dashboard rather than `base44 deploy` — a CLI deploy ships your local tree directly, bypassing the sync, and the deployed state silently diverges from the repo.
+---
 
-## Docs & Support
-
-GitHub integration: [https://docs.base44.com/developers/app-code/local-development/github](https://docs.base44.com/developers/app-code/local-development/github)
-
-Local development: [https://docs.base44.com/developers/backend/overview/local-dev/local-development-overview](https://docs.base44.com/developers/backend/overview/local-dev/local-development-overview)
-
-Support: [https://app.base44.com/support](https://app.base44.com/support)
+## Lisensi & Hak Cipta
+Hak Cipta © 2026 **SIMDESTA — Portal Desa Digital Mandiri**. Dikembangkan untuk mendukung transformasi digital dan keterbukaan informasi pemerintahan desa di Indonesia.
