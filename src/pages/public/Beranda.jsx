@@ -168,10 +168,10 @@ export default function Beranda() {
               )}
               <div className={`flex flex-wrap gap-3 ${settings.gaya_hero === 'kiri' ? 'justify-start' : 'justify-center'}`}>
                 <Link to="/layanan-surat" className="inline-flex items-center gap-2 bg-teal-600 text-white px-4 py-2 text-xs sm:text-sm font-semibold shadow-md shadow-teal-600/30 hover:bg-teal-700 transition-all">
-                  <FileText className="w-4 h-4" /> Ajukan Surat Online
+                  <FileText className="w-4 h-4" /> Ajukan SUKET Online
                 </Link>
                 <Link to="/marketplace-umkm" className="inline-flex items-center gap-2 bg-white text-slate-700 border border-slate-200 px-4 py-2 text-xs sm:text-sm font-semibold shadow-sm hover:bg-slate-50 transition-all">
-                  <Store className="w-4 h-4 text-teal-600" /> Jelajahi UMKM
+                  <Store className="w-4 h-4 text-teal-600" /> Daftar UMKM
                 </Link>
                 <Link to="/aspirasi" className="inline-flex items-center gap-2 bg-white text-slate-700 border border-slate-200 px-4 py-2 text-xs sm:text-sm font-semibold shadow-sm hover:bg-slate-50 transition-all">
                   <MessagesSquare className="w-4 h-4 text-teal-600" /> Aspirasi Warga

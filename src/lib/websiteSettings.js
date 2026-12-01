@@ -56,6 +56,7 @@ export const DEFAULT_SETTINGS = {
   footer_email: '',
   footer_links: '',
   footer_copyright: '',
+  footer_copyright_url: '',
   app_id: 'default',
   nama_desa: 'SIMDESTA',
   active_modules: [],

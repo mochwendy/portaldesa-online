@@ -85,7 +85,18 @@ export default function PublicFooter() {
         </div>
 
         <div className="border-t border-white/10 mt-8 pt-6 text-center text-xs text-primary-foreground/50">
-          <p>{copyright}</p>
+          {settings.footer_copyright_url ? (
+            <a
+              href={settings.footer_copyright_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-sky-400 hover:text-sky-300 underline decoration-sky-400/70 underline-offset-4 transition-colors"
+            >
+              {copyright}
+            </a>
+          ) : (
+            <p>{copyright}</p>
+          )}
         </div>
       </div>
     </footer>

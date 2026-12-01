@@ -128,6 +128,16 @@ export default function FooterTab({ form, onChange }) {
           onChange={(e) => onChange('footer_copyright', e.target.value)}
         />
       </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="footer-copyright-url">URL Tautan Teks Copyright (mis. Link PDF SK Tim Pengelola)</Label>
+        <Input
+          id="footer-copyright-url"
+          placeholder="https://..."
+          value={form.footer_copyright_url || ''}
+          onChange={(e) => onChange('footer_copyright_url', e.target.value)}
+        />
+      </div>
     </div>
   );
 }
