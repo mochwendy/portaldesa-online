@@ -1,10 +1,10 @@
-import React, { useState, useRef } from 'react';
-import { supabaseSubmitAspirasi } from '@/api/supabaseAdapter';
+import React, { useState, useRef, useEffect } from 'react';
+import { supabaseSubmitAspirasi, supabaseCekNikPenduduk } from '@/api/supabaseAdapter';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { AlertCircle, CheckCircle2, Loader2, Send, X } from 'lucide-react';
+import { AlertCircle, CheckCircle, CheckCircle2, Loader2, Send, X } from 'lucide-react';
 import { buildWhatsAppLink, buildAspirasiTanggapanMessage } from '@/lib/whatsapp';
 import { FileUpload } from '@/components/ui/file-upload';
 
@@ -25,8 +25,30 @@ export default function AspirasiForm() {
   const [ticket, setTicket] = useState(null);
   const [photoFile, setPhotoFile] = useState(null);
   const [photoPreview, setPhotoPreview] = useState('');
+  const [nikStatus, setNikStatus] = useState('idle'); // idle | checking | valid | invalid
   const fileInputRef = useRef(null);
   const cameraInputRef = useRef(null);
+
+  useEffect(() => {
+    const nik = form.nik.trim();
+    if (nik.length !== 16) { setNikStatus('idle'); return undefined; }
+    let batal = false;
+    setNikStatus('checking');
+    const timer = setTimeout(async () => {
+      try {
+        const data = await supabaseCekNikPenduduk({ nik });
+        if (batal) return;
+        if (data?.terdaftar) {
+          setNikStatus('valid');
+          if (!form.nama) onChange('nama', data.nama_lengkap || data.nama || '');
+          if (!form.no_telepon) onChange('no_telepon', data.no_wa || '');
+        } else {
+          setNikStatus('invalid');
+        }
+      } catch { if (!batal) setNikStatus('idle'); }
+    }, 500);
+    return () => { batal = true; clearTimeout(timer); };
+  }, [form.nik]);
 
   const onChange = (field, value) => setForm((prev) => ({ ...prev, [field]: value }));
 
@@ -75,6 +97,11 @@ export default function AspirasiForm() {
     }
 
     setSubmitting(true);
+    if (nikStatus !== 'valid') {
+      setError('NIK harus terdaftar dalam data penduduk desa.');
+      setSubmitting(false);
+      return;
+    }
     try {
       const payload = { ...form };
       if (photoFile) {
@@ -190,6 +217,22 @@ export default function AspirasiForm() {
             placeholder="32xxxxxxxxxxxxxx"
             className="mt-1.5 font-mono"
           />
+          {nikStatus === 'checking' && (
+            <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+              <Loader2 className="w-3 h-3 animate-spin" /> Memeriksa NIK...
+            </p>
+          )}
+          {nikStatus === 'valid' && (
+            <p className="text-xs text-emerald-600 mt-1 flex items-center gap-1">
+              <CheckCircle className="w-3 h-3" /> NIK terdaftar
+            </p>
+          )}
+          {nikStatus === 'invalid' && (
+            <p className="text-xs text-destructive mt-1 flex items-start gap-1">
+              <AlertCircle className="w-3 h-3 mt-0.5 shrink-0" />
+              NIK tidak ditemukan.
+            </p>
+          )}
         </div>
       </div>
 
@@ -299,11 +342,30 @@ export default function AspirasiForm() {
           </div>
         )}
       </div>
-
       <div className="flex flex-col sm:flex-row sm:items-center gap-3 justify-between pt-1">
         <p className="text-xs text-muted-foreground">
           Data Anda hanya digunakan untuk verifikasi kependudukan dan tindak lanjut aspirasi.
         </p>
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50/80 p-3 text-xs text-emerald-900 flex items-start gap-2.5">
+  <svg
+    className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"
+    fill="none"
+    viewBox="0 0 24 24"
+    stroke="currentColor"
+    strokeWidth={2}
+  >
+    <path
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
+    />
+  </svg>
+  <p className="leading-relaxed">
+    <strong>Pelindungan Data Pribadi:</strong> Portal ini mematuhi{' '}
+    <strong>UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP)</strong> — dokumen &amp; statistik publik tidak menampilkan NIK atau data sensitif warga secara terbuka.
+  </p>
+</div>
+
         <Button type="submit" disabled={submitting}>
           {submitting ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <Send className="w-4 h-4 mr-1" />}
           Kirim Aspirasi

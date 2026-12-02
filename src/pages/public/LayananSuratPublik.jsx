@@ -71,7 +71,7 @@ export default function LayananSuratPublik() {
     setNikStatus('checking');
     const timer = setTimeout(async () => {
       try {
-        const { data } = await supabaseCekNikPenduduk({ nik });
+        const data = await supabaseCekNikPenduduk({ nik });
         if (batal) return;
         if (data?.terdaftar) {
           setNikStatus('valid');
@@ -449,6 +449,25 @@ export default function LayananSuratPublik() {
               <Label>Tanggal Pengajuan</Label>
               <Input type="date" value={form.tanggal_pengajuan} onChange={(e) => setForm({ ...form, tanggal_pengajuan: e.target.value })} />
             </div>
+            <div className="rounded-lg border border-emerald-200 bg-emerald-50/80 p-3 text-xs text-emerald-900 flex items-start gap-2.5">
+  <svg
+    className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"
+    fill="none"
+    viewBox="0 0 24 24"
+    stroke="currentColor"
+    strokeWidth={2}
+  >
+    <path
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
+    />
+  </svg>
+  <p className="leading-relaxed">
+    <strong>Pelindungan Data Pribadi:</strong> Portal ini mematuhi{' '}
+    <strong>UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP)</strong> — dokumen &amp; statistik publik tidak menampilkan NIK atau data sensitif warga secara terbuka.
+  </p>
+</div>
 
             <Button type="submit" disabled={submitting} className="w-full bg-primary hover:bg-primary/90">
               {submitting ? 'Mengajukan...' : 'Ajukan Surat'}

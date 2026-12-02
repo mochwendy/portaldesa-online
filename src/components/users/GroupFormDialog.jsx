@@ -150,7 +150,7 @@ export default function GroupFormDialog({ open, onOpenChange, group, onSaved }) 
             <Select
               value={String(form.role_level)}
               onValueChange={setRoleLevel}
-              disabled={!isSuperAdmin && form.role_level === ROLE_LEVELS[ROLES.SUPER_ADMIN]}
+              disabled={!isSuperAdmin && form.role_level === ROLE_LEVELS.SUPER_ADMIN}
             >
               <SelectTrigger id="role-level" className="w-full" disabled={!isSuperAdmin}>
                 <SelectValue placeholder="Pilih tingkat hierarki" />

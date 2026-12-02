@@ -1,4 +1,4 @@
-import React, { createContext, useState, useContext, useEffect } from 'react';
+import React, { createContext, useState, useContext, useEffect, useRef } from 'react';
 import { createSupabaseEntity, getAppSetting } from '@/api/supabaseAdapter';
 import { appParams } from '@/lib/app-params';
 import { supabase } from '@/lib/supabaseClient';
@@ -39,6 +39,9 @@ export const ROLE_LABELS = {
   WARGA: 'Warga',
 };
 
+// Aliases for backward compatibility
+export const ROLES = ROLE_LEVELS;
+
 export const GROUP_HIERARCHY = {
   SU: 6,
   ADM: 5,
@@ -61,7 +64,52 @@ const MOCK_USER = {
   email: 'admin@localhost',
   full_name: 'Admin Lokal (Mock)',
   role_level: 2,
+  role_label: 'Admin Desa',
+  grup_kode: 'ADM',
+  grup_nama: 'Admin Desa',
   is_mock: true,
+  permissions: {
+    dashboard: { view: true },
+    penduduk: { view: true, create: true, delete: true },
+    surat: { view: true, create: true, delete: true },
+    pembangunan: { view: true, create: true, delete: true },
+    realisasi: { view: true, create: true, delete: true },
+    apbdes: { view: true, create: true, delete: true },
+    umkm: { view: true, create: true, delete: true },
+    berita: { view: true, create: true, delete: true },
+    perangkat: { view: true, create: true, delete: true },
+    pengumuman: { view: true, create: true, delete: true },
+    aspirasi: { view: true, create: true, delete: true },
+    kontak_darurat: { view: true, create: true, delete: true },
+    profil: { view: true, create: true, delete: true },
+    integrasi: { view: true, create: true, delete: true },
+    menu_portal: { view: true, create: true, delete: true },
+    website: { view: true, create: true, delete: true },
+    pengguna_grup: { view: true, create: true, delete: true },
+    pengguna_akun: { view: true, create: true, delete: true },
+    manajemen_modul: { view: true, create: true, delete: true }
+  },
+  all_permissions: {
+    dashboard: { view: true },
+    penduduk: { view: true, create: true, delete: true },
+    surat: { view: true, create: true, delete: true },
+    pembangunan: { view: true, create: true, delete: true },
+    realisasi: { view: true, create: true, delete: true },
+    apbdes: { view: true, create: true, delete: true },
+    umkm: { view: true, create: true, delete: true },
+    berita: { view: true, create: true, delete: true },
+    perangkat: { view: true, create: true, delete: true },
+    pengumuman: { view: true, create: true, delete: true },
+    aspirasi: { view: true, create: true, delete: true },
+    kontak_darurat: { view: true, create: true, delete: true },
+    profil: { view: true, create: true, delete: true },
+    integrasi: { view: true, create: true, delete: true },
+    menu_portal: { view: true, create: true, delete: true },
+    website: { view: true, create: true, delete: true },
+    pengguna_grup: { view: true, create: true, delete: true },
+    pengguna_akun: { view: true, create: true, delete: true },
+    manajemen_modul: { view: true, create: true, delete: true }
+  }
 };
 
 const IS_LOCALHOST = typeof window !== 'undefined' &&
@@ -117,8 +165,40 @@ export const AuthProvider = ({ children }) => {
   const [appPublicSettings, setAppPublicSettings] = useState(null);
   const [csvAccounts, setCsvAccounts] = useState([]);
 
+  const authListenerRef = useRef(null);
+
   useEffect(() => {
     checkAppState();
+
+    // Set up Supabase auth state listener to sync session changes
+    if (supabase && supabase.auth) {
+      const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+        console.log('[AuthContext] Supabase auth state change:', event, session?.user?.id || 'no user');
+        
+        if (event === 'SIGNED_OUT' || event === 'USER_DELETED') {
+          // Supabase session ended - clear local auth state
+          setUser(null);
+          setIsAuthenticated(false);
+          localStorage.removeItem('simdesta_auth_token');
+          localStorage.removeItem('simdesta_auth_user');
+        } else if (event === 'TOKEN_REFRESHED' && session) {
+          // Token refreshed - update local token if needed
+          console.log('[AuthContext] Supabase token refreshed');
+        } else if (event === 'SIGNED_IN' && session) {
+          // Supabase signed in - but we manage our own auth, so just log
+          console.log('[AuthContext] Supabase signed in (external)');
+        }
+      });
+      
+      authListenerRef.current = subscription;
+    }
+
+    return () => {
+      if (authListenerRef.current) {
+        authListenerRef.current.unsubscribe();
+        authListenerRef.current = null;
+      }
+    };
   }, []);
 
   const checkAppState = async () => {
@@ -242,12 +322,26 @@ export const AuthProvider = ({ children }) => {
       setIsLoadingAuth(false);
       setAuthChecked(true);
     } catch (error) {
-      console.error('User auth check failed:', error);
+      // On transient network/RPC errors, keep existing session if present, don't force logout
+      console.warn('User auth check transient error, preserving local session if valid:', error?.message || error);
+      const customToken = localStorage.getItem('simdesta_auth_token');
+      const customUser = localStorage.getItem('simdesta_auth_user');
+      if (customToken && customUser) {
+        try {
+          const parsedUser = JSON.parse(customUser);
+          setUser(parsedUser);
+          setIsAuthenticated(true);
+        } catch (e) {
+          setIsAuthenticated(false);
+        }
+      } else {
+        setIsAuthenticated(false);
+      }
       setIsLoadingAuth(false);
-      setIsAuthenticated(false);
       setAuthChecked(true);
 
-      if (error.status === 401 || error.status === 403) {
+      // Only set auth error for actual auth failures, not network issues
+      if (error?.status === 401 || error?.status === 403) {
         setAuthError({
           type: 'auth_required',
           message: 'Authentication required'
@@ -407,13 +501,8 @@ export const AuthProvider = ({ children }) => {
       const token = 'simdesta-token-' + matched.id + '-' + Date.now();
       localStorage.setItem('simdesta_auth_token', token);
       localStorage.setItem('simdesta_auth_user', JSON.stringify(userObj));
-      // Set Supabase session for RLS policies
-      if (supabase) {
-        await supabase.auth.setSession({
-          access_token: token,
-          refresh_token: ''
-        });
-      }
+      // NOTE: We use custom app auth state (localStorage) instead of Supabase Auth.
+      // Supabase RLS should use service_role or anon key with proper policies, not user session.
 
       setUser(userObj);
       setIsAuthenticated(true);

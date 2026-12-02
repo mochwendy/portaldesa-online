@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import useAccessPermissions from '@/hooks/useAccessPermissions';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
@@ -15,12 +15,35 @@ export default function ProtectedRoute({ fallback = <DefaultFallback />, unauthe
   const { isAuthenticated, isLoadingAuth, authChecked, authError, checkUserAuth, user: authUser } = useAuth();
   const { canAccess, isSuperAdmin, user, loading: permLoading } = useAccessPermissions();
   const location = useLocation();
+  const navigate = useNavigate();
+  
+  const checkAuthRef = useRef(false);
+  const redirectRef = useRef(false);
 
+  // Only trigger checkUserAuth once when needed, prevent race conditions
   useEffect(() => {
-    if (!authChecked && !isLoadingAuth) {
+    if (!authChecked && !isLoadingAuth && !checkAuthRef.current) {
+      checkAuthRef.current = true;
       checkUserAuth();
     }
+    // Reset checkAuthRef when authChecked becomes true
+    if (authChecked) {
+      checkAuthRef.current = false;
+    }
   }, [authChecked, isLoadingAuth, checkUserAuth]);
+
+  // Handle redirect only once to prevent loops
+  useEffect(() => {
+    if (!isLoadingAuth && authChecked && !isAuthenticated && !redirectRef.current) {
+      redirectRef.current = true;
+      // Small delay to allow state to settle
+      setTimeout(() => {
+        navigate('/login', { replace: true, state: { from: location.pathname } });
+      }, 0);
+    } else if (isAuthenticated) {
+      redirectRef.current = false;
+    }
+  }, [isAuthenticated, isLoadingAuth, authChecked, navigate, location.pathname]);
 
   if (isLoadingAuth || !authChecked) {
     return fallback;
@@ -34,6 +57,8 @@ export default function ProtectedRoute({ fallback = <DefaultFallback />, unauthe
   }
 
   if (!isAuthenticated) {
+    // Don't render unauthenticatedElement immediately if redirect is pending
+    // The redirect effect above will handle navigation
     return unauthenticatedElement;
   }
 

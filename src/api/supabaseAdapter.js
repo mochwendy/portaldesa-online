@@ -842,18 +842,29 @@ export async function supabaseSubmitAspirasi(params) {
         return { error: 'Uraian aspirasi minimal 20 karakter.' };
     }
     
-    // Cek data penduduk
-    const { data: pendudukRows, error: pendudukError } = await supabase
-        .from('Penduduk')
-        .select('*')
-        .eq('data->>nik', nikTrim)
-        .single();
-    
-    if (pendudukError || !pendudukRows) {
-        return { error: 'NIK tidak terdaftar dalam data penduduk desa.' };
+    // Cek data penduduk menggunakan RPC verify_nik_penduduk atau .maybeSingle() agar aman dari PGRST116 (.single() throws error bila 0 atau >1 rows)
+    let warga = null;
+    try {
+        const { data: rpcData, error: rpcError } = await supabase.rpc('verify_nik_penduduk', { input_nik: nikTrim });
+        if (!rpcError && rpcData && rpcData.valid) {
+            warga = rpcData;
+        }
+    } catch (e) {
+        console.warn('[supabaseSubmitAspirasi] RPC verify_nik_penduduk failed, fallback to query:', e);
     }
-    
-    const warga = transformRow(pendudukRows);
+
+    if (!warga) {
+        const { data: pendudukRows, error: pendudukError } = await supabase
+            .from('Penduduk')
+            .select('*')
+            .eq('data->>nik', nikTrim)
+            .maybeSingle();
+        
+        if (pendudukError || !pendudukRows) {
+            return { error: 'NIK tidak terdaftar dalam data penduduk desa.' };
+        }
+        warga = transformRow(pendudukRows);
+    }
     
     // Cek status kependudukan
     if (warga.status_kependudukan && !['Aktif', 'Perantau'].includes(warga.status_kependudukan)) {
@@ -948,7 +959,7 @@ export async function supabaseSubmitAspirasi(params) {
     return { success: true, data: record };
 }
 
-// Lookup NIK in Penduduk table - returns full biodata for auto-fill
+// Lookup NIK in Penduduk table using secure RPC verify_nik_penduduk - returns biodata for auto-fill
 export async function supabaseCekNikPenduduk(params) {
     assertSupabase();
     
@@ -960,24 +971,66 @@ export async function supabaseCekNikPenduduk(params) {
     const nikTrim = String(nik).trim();
     
     try {
+        const { data, error } = await supabase.rpc('verify_nik_penduduk', { input_nik: nikTrim });
+        
+        if (error) {
+            console.error('[supabaseCekNikPenduduk] RPC error:', error);
+            // Fallback to direct query if RPC fails
+            return await supabaseCekNikPendudukDirect(nikTrim);
+        }
+        
+        if (!data || !data.valid) {
+            return { terdaftar: false };
+        }
+        
+        return {
+            terdaftar: true,
+            nik: data.nik || nikTrim,
+            nama_lengkap: data.nama_lengkap || '',
+            nama: data.nama || data.nama_lengkap || '',
+            tempat_lahir: data.tempat_lahir || '',
+            tanggal_lahir: data.tanggal_lahir || '',
+            jenis_kelamin: data.jenis_kelamin || '',
+            alamat: data.alamat || '',
+            rt: data.rt || '',
+            rw: data.rw || '',
+            kelurahan: data.kelurahan || '',
+            kecamatan: data.kecamatan || '',
+            kabupaten: data.kabupaten || '',
+            provinsi: data.provinsi || '',
+            kode_pos: data.kode_pos || '',
+            pekerjaan: data.pekerjaan || '',
+            status_perkawinan: data.status_perkawinan || '',
+            status_kependudukan: data.status_kependudukan || '',
+            no_kk: data.no_kk || '',
+            agama: data.agama || '',
+            pendidikan: data.pendidikan || '',
+            gol_darah: data.gol_darah || '',
+            no_wa: data.no_wa || '',
+            email: data.email || '',
+            status_keluarga: data.status_keluarga || ''
+        };
+    } catch (e) {
+        console.error('[supabaseCekNikPenduduk] Error:', e);
+        return { terdaftar: false, error: 'Gagal mencari data NIK' };
+    }
+}
+
+// Fallback direct query helper
+async function supabaseCekNikPendudukDirect(nikTrim) {
+    try {
         const { data, error } = await supabase
             .from('Penduduk')
             .select('*')
             .eq('data->>nik', nikTrim)
-            .single();
+            .maybeSingle();
         
         if (error || !data) {
             return { terdaftar: false };
         }
         
         const warga = transformRow(data);
-        
-        // Normalize and extract all biodata fields from both row.data and root row
-        const normalizeField = (value) => {
-            if (value === null || value === undefined) return '';
-            const str = String(value).trim();
-            return str;
-        };
+        const normalizeField = (value) => (value === null || value === undefined) ? '' : String(value).trim();
         
         return {
             terdaftar: true,
@@ -1002,17 +1055,12 @@ export async function supabaseCekNikPenduduk(params) {
             agama: normalizeField(warga.agama),
             pendidikan: normalizeField(warga.pendidikan),
             gol_darah: normalizeField(warga.gol_darah),
-            no_wa: normalizeField(warga.no_wa),
+            no_wa: normalizeField(warga.no_wa || warga.no_hp || warga.telepon),
             email: normalizeField(warga.email),
-            keamanan_sosial: normalizeField(warga.keamanan_sosial),
-            status_keluarga: normalizeField(warga.status_keluarga),
-            kewarganegaraan: normalizeField(warga.kewarganegaraan),
-            nama_ayah: normalizeField(warga.nama_ayah),
-            nama_ibu: normalizeField(warga.nama_ibu)
+            status_keluarga: normalizeField(warga.status_keluarga)
         };
-    } catch (e) {
-        console.error('[supabaseCekNikPenduduk] Error:', e);
-        return { terdaftar: false, error: 'Gagal mencari data NIK' };
+    } catch (err) {
+        return { terdaftar: false, error: err.message };
     }
 }
 
