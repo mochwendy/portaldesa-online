@@ -29,7 +29,10 @@ export default function LayananSurat() {
     try {
       const entity = createSupabaseEntity('SuratKeterangan');
       const data = await entity.list('-created_date', 200);
-      setRecords(data?.items || data);
+      const items = data?.items || data || [];
+      // Saring baris kosong/anomali (terutama dari portal yang gagal simpan field utama)
+      const filteredItems = items.filter(r => r && (r.nama_pemohon || r.nik_pemohon || r.nomor_surat));
+      setRecords(filteredItems);
     } catch (e) { console.error(e); }
     finally { setLoading(false); }
   };

@@ -1,5 +1,6 @@
 import { createSupabaseEntity } from '@/api/supabaseAdapter.js';
 import { loadLocalData } from './localData';
+import { isSupabaseConfigured } from '@/lib/supabaseClient.js';
 
 // Indikator kependudukan dihitung di server lewat fungsi publik, sehingga portal tetap tampil
 // untuk pengunjung yang belum login tanpa membuka data pribadi penduduk.
@@ -33,7 +34,7 @@ export async function fetchPendudukStats({ force = false } = {}) {
 
   // Fast path: load pre-computed summary JSON (<5KB, instant on Cloudflare Workers)
   const summary = await loadDemografiSummary();
-  if (summary && !IS_LOCALHOST) {
+  if (summary) {
     // Check if localStorage has newer Penduduk data
     let useSummary = true;
     try {
@@ -117,49 +118,52 @@ export async function fetchPendudukStats({ force = false } = {}) {
     return stats;
   }
 
-  // Try Supabase first (produksi)
-  try {
-    const pendudukEntity = createSupabaseEntity('Penduduk');
-    const { items: rows, total: rowCount } = await pendudukEntity.list('-created_date', 10000);
-    
-    const total = rows.length;
-    const lakiLaki = rows.filter((r) => (r.jenis_kelamin || '').toLowerCase() === 'laki-laki').length;
-    const perempuan = rows.filter((r) => (r.jenis_kelamin || '').toLowerCase() === 'perempuan').length;
-    const mkRows = new Set(rows.map((r) => r.no_kk).filter((k) => k));
-    const totalKK = mkRows.size;
-    
-    // Usia produktif (15-64) dari kolom kelompok_usia
-    let usiaProduktif = 0;
-    rows.forEach((r) => {
-      const k = (r.kelompok_usia || '');
-      const m = k.match(/(\d+)/);
-      if (m && Number(m[1]) >= 15 && Number(m[1]) <= 64) usiaProduktif++;
-    });
-    
-    const disabilitas = rows.filter((r) => (r.disabilitas || '') !== '').length;
+  // Prefer Supabase if configured (produksi)
+  if (isSupabaseConfigured()) {
+    try {
+      const pendudukEntity = createSupabaseEntity('Penduduk');
+      const result = await pendudukEntity.list('-created_date', 10000);
+      const rows = result?.items || result || [];
+      
+      const total = rows.length;
+      const lakiLaki = rows.filter((r) => (r.jenis_kelamin || '').toLowerCase() === 'laki-laki').length;
+      const perempuan = rows.filter((r) => (r.jenis_kelamin || '').toLowerCase() === 'perempuan').length;
+      const mkRows = new Set(rows.map((r) => r.no_kk).filter((k) => k));
+      const totalKK = mkRows.size;
+      
+      // Usia produktif (15-64) dari kolom kelompok_usia
+      let usiaProduktif = 0;
+      rows.forEach((r) => {
+        const k = (r.kelompok_usia || '');
+        const m = k.match(/(\d+)/);
+        if (m && Number(m[1]) >= 15 && Number(m[1]) <= 64) usiaProduktif++;
+      });
+      
+      const disabilitas = rows.filter((r) => (r.disabilitas || '') !== '').length;
 
-    const stats = {
-      total,
-      totalKK: totalKK || 0,
-      disabilitas,
-      lakiLaki,
-      perempuan,
-      usiaProduktif,
-      gender: countToPairs(rows, 'jenis_kelamin'),
-      usia: countToPairs(rows, 'kelompok_usia'),
-      pendidikan: countToPairs(rows, 'pendidikan'),
-      pekerjaan: countToPairs(rows, 'pekerjaan').slice(0, 10),
-      perkawinan: countToPairs(rows, 'status_perkawinan'),
-      keluarga: countToPairs(rows, 'status_keluarga'),
-      agama: countToPairs(rows, 'agama'),
-      wilayah: normalizeWilayah(rows),
-    };
-    
-    statsCache = stats;
-    statsCacheAt = Date.now();
-    return stats;
-  } catch (e) {
-    console.warn('Supabase fetchPendudukStats failed, falling back to summary JSON', e);
+      const stats = {
+        total,
+        totalKK: totalKK || 0,
+        disabilitas,
+        lakiLaki,
+        perempuan,
+        usiaProduktif,
+        gender: countToPairs(rows, 'jenis_kelamin'),
+        usia: countToPairs(rows, 'kelompok_usia'),
+        pendidikan: countToPairs(rows, 'pendidikan'),
+        pekerjaan: countToPairs(rows, 'pekerjaan').slice(0, 10),
+        perkawinan: countToPairs(rows, 'status_perkawinan'),
+        keluarga: countToPairs(rows, 'status_keluarga'),
+        agama: countToPairs(rows, 'agama'),
+        wilayah: normalizeWilayah(rows),
+      };
+      
+      statsCache = stats;
+      statsCacheAt = Date.now();
+      return stats;
+    } catch (e) {
+      console.warn('Supabase fetchPendudukStats failed, falling back to summary/local', e);
+    }
   }
 
   // Fallback to summary JSON if available

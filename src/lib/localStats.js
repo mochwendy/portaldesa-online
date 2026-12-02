@@ -1,11 +1,32 @@
 import { loadLocalData } from './localData';
+import { isSupabaseConfigured } from '@/lib/supabaseClient.js';
+import { createSupabaseEntity } from '@/api/supabaseAdapter.js';
 
 export async function fetchLocalAspirasiStats() {
-  const rows = await loadLocalData('Aspirasi');
+  let rows = [];
+  if (isSupabaseConfigured()) {
+    try {
+      const entity = createSupabaseEntity('Aspirasi');
+      const result = await entity.list('-created_date', 10000);
+      rows = result?.items || result || [];
+    } catch (e) {
+      console.warn('fetchLocalAspirasiStats Supabase failed, falling back to local', e);
+      rows = await loadLocalData('Aspirasi');
+    }
+  } else {
+    rows = await loadLocalData('Aspirasi');
+  }
+
+  // Saring baris kosong
+  rows = rows.filter(r => r && (r.nama_lengkap || r.nama || r.nomor_tiket || r.judul));
+
   const countByStatus = {};
+  const countByKategori = {};
   rows.forEach((r) => {
     const s = r.status || 'Tidak Diketahui';
     countByStatus[s] = (countByStatus[s] || 0) + 1;
+    const k = r.kategori || 'Tidak Diketahui';
+    countByKategori[k] = (countByKategori[k] || 0) + 1;
   });
   const total = rows.length;
   const baru = countByStatus['Baru'] || 0;
@@ -20,12 +41,30 @@ export async function fetchLocalAspirasiStats() {
     diproses,
     selesai,
     ditolak,
-    kategori: {},
+    kategori: countByKategori,
+    // For consistency with admin portal notifications
+    portalBaru: rows.filter(r => r.status === 'Baru').length,
   };
 }
 
 export async function fetchLocalSuratStats() {
-  const rows = await loadLocalData('SuratKeterangan');
+  let rows = [];
+  if (isSupabaseConfigured()) {
+    try {
+      const entity = createSupabaseEntity('SuratKeterangan');
+      const result = await entity.list('-created_date', 10000);
+      rows = result?.items || result || [];
+    } catch (e) {
+      console.warn('fetchLocalSuratStats Supabase failed, falling back to local', e);
+      rows = await loadLocalData('SuratKeterangan');
+    }
+  } else {
+    rows = await loadLocalData('SuratKeterangan');
+  }
+
+  // Saring baris kosong
+  rows = rows.filter(r => r && (r.nama_pemohon || r.nik_pemohon || r.nomor_surat));
+
   const countByStatus = {};
   rows.forEach((r) => {
     const s = r.status || 'Tidak Diketahui';
@@ -44,12 +83,35 @@ export async function fetchLocalSuratStats() {
     diproses,
     selesai,
     ditolak,
+    // Channel-specific counts for consistency with admin
+    portalDiajukan: rows.filter(r => (r.channel === 'Portal Warga' || r.channel === 'Portal') && r.status === 'Diajukan').length,
+    portalTotal: rows.filter(r => r.channel === 'Portal Warga' || r.channel === 'Portal').length,
+    loketTotal: rows.filter(r => r.channel === 'Loket Desa').length,
   };
 }
 
 export async function fetchLocalUMKM() {
   const rows = await loadLocalData('UMKM');
   return rows.filter((r) => (r.status || '').toLowerCase() === 'aktif');
+}
+
+export async function fetchLocalUMKMStats() {
+  const rows = await loadLocalData('UMKM');
+  const aktifRows = rows.filter((r) => (r.status || '').toLowerCase() === 'aktif');
+  const total = rows.length;
+  const aktif = aktifRows.length;
+  const kategori = {};
+  aktifRows.forEach((r) => {
+    const k = r.kategori || 'Tidak Diketahui';
+    kategori[k] = (kategori[k] || 0) + 1;
+  });
+  
+  return {
+    total,
+    aktif,
+    kategori,
+    items: aktifRows,
+  };
 }
 
 export async function fetchLocalAPBDes(tahun = 2026) {

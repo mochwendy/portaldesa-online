@@ -44,7 +44,7 @@ export default function PortalNotifications() {
     load();
   }, []);
 
-  const pending = data?.pending || 0;
+  const pending = (data?.surat?.count || 0) + (data?.aspirasi?.count || 0) + (data?.umkm?.count || 0);
 
   return (
     <div className="relative">

@@ -295,7 +295,7 @@ export function createSupabaseEntity(tableName) {
     const isPenduduk = tableName === 'Penduduk';
     const numericFields = NUMERIC_FIELDS[tableName] || [];
 
-    async function list(sort = '-created_at', limit = isPenduduk ? 500 : undefined) {
+    async function list(sort = '-created_at', limit = undefined) {
         try {
             let query = supabase.from(tableName).select('*');
             query = applySortAndLimit(query, sort, limit);
@@ -666,59 +666,85 @@ export async function setAppSetting(key, value) {
 export async function getPortalNotifications() {
     assertSupabase();
     try {
-        // Get SuratKeterangan with status 'Baru' or 'Menunggu'
+        // Get SuratKeterangan with status 'Diajukan' (portal submissions) and 'Baru' (manual entries pending review)
         const { data: suratRows, error: suratError } = await supabase
             .from('SuratKeterangan')
             .select('*')
-            .in('data->>status', ['Baru', 'Menunggu'])
+            .in('data->>status', ['Baru', 'Diajukan'])
             .order('created_at', { ascending: false })
             .limit(50);
         
         if (suratError) throw suratError;
         
-        const suratNotifications = (suratRows || []).map(r => {
-            const row = transformRow(r);
-            return {
+        const suratItems = (suratRows || [])
+            .map(r => transformRow(r))
+            // Filter out rows with missing required fields (empty/anomalous rows)
+            .filter(row => row && (row.nama_pemohon || row.nama_lengkap || row.nama || row.nik_pemohon || row.nomor_surat))
+            .map(row => ({
                 id: row.id,
-                type: 'surat',
-                title: `Surat ${row.jenis_surat || 'Keterangan'} - ${row.nama_lengkap || row.nama || 'Warga'}`,
-                message: `Status: ${row.status}`,
-                created_at: row.created_at,
-                reference_id: row.id,
-            };
-        });
+                nama_pemohon: row.nama_lengkap || row.nama_pemohon || row.nama || 'Warga',
+                jenis_surat: row.jenis_surat || '-',
+                nomor_surat: row.nomor_surat || '-',
+                status: row.status,
+                created_date: row.created_at,
+            }));
 
-        // Get Aspirasi with status 'Baru' or 'Menunggu'
+        // Get Aspirasi with status 'Baru' (new submissions from portal)
         const { data: aspirasiRows, error: aspirasiError } = await supabase
             .from('Aspirasi')
             .select('*')
-            .in('data->>status', ['Baru', 'Menunggu'])
+            .in('data->>status', ['Baru'])
             .order('created_at', { ascending: false })
             .limit(50);
         
         if (aspirasiError) throw aspirasiError;
         
-        const aspirasiNotifications = (aspirasiRows || []).map(r => {
-            const row = transformRow(r);
-            return {
+        const aspirasiItems = (aspirasiRows || [])
+            .map(r => transformRow(r))
+            // Filter out rows with missing required fields
+            .filter(row => row && (row.nama_lengkap || row.nama || row.nomor_tiket || row.judul))
+            .map(row => ({
                 id: row.id,
-                type: 'aspirasi',
-                title: `Aspirasi: ${row.judul || row.kategori || 'Tanpa Judul'}`,
-                message: `Dari: ${row.nama_lengkap || row.nama || 'Anonim'} (${row.status})`,
-                created_at: row.created_at,
-                reference_id: row.id,
-            };
-        });
+                nama: row.nama_lengkap || row.nama || 'Anonim',
+                judul: row.judul || '-',
+                nomor_tiket: row.nomor_tiket || '-',
+                kategori: row.kategori || '-',
+                status: row.status,
+                created_date: row.created_at,
+            }));
 
-        // Combine and sort by created_at descending
-        const allNotifications = [...suratNotifications, ...aspirasiNotifications]
-            .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
-            .slice(0, 50);
+        // Get UMKM with status 'Aktif' (active UMKM registrations from portal - created with status 'Aktif')
+        const { data: umkmRows, error: umkmError } = await supabase
+            .from('UMKM')
+            .select('*')
+            .in('data->>status', ['Aktif'])
+            .order('created_at', { ascending: false })
+            .limit(50);
+        
+        if (umkmError) throw umkmError;
+        
+        const umkmItems = (umkmRows || [])
+            .map(r => transformRow(r))
+            // Filter out rows with missing required fields
+            .filter(row => row && (row.nama_usaha || row.nama_pemilik))
+            .map(row => ({
+                id: row.id,
+                nama_usaha: row.nama_usaha || '-',
+                nama_pemilik: row.nama_pemilik || '-',
+                kategori: row.kategori || '-',
+                status: row.status,
+                created_date: row.created_at,
+            }));
 
-        return allNotifications;
+        // Return grouped format expected by PortalNotifications
+        return {
+            surat: { items: suratItems, count: suratItems.length },
+            aspirasi: { items: aspirasiItems, count: aspirasiItems.length },
+            umkm: { items: umkmItems, count: umkmItems.length },
+        };
     } catch (e) {
         console.error('getPortalNotifications error:', e);
-        return [];
+        return { surat: { items: [], count: 0 }, aspirasi: { items: [], count: 0 }, umkm: { items: [], count: 0 } };
     }
 }
 

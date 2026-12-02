@@ -5,6 +5,8 @@ import { supabase } from '@/lib/supabaseClient';
 import { getCurrentAppId } from '@/lib/tenantConfig';
 
 // Canonical group codes (single source of truth for all permission checks)
+// SIMDESTA standard: SU, ADM, KADES, SEKDES, STAF, WARGA, GUEST
+// Note: ADMDES is an alias that gets normalized to ADM via normalizeGroupKode()
 export const GROUP_CODES = {
   SU: 'SU',
   ADM: 'ADM',
@@ -440,22 +442,20 @@ export const AuthProvider = ({ children }) => {
           const groups = Array.isArray(groupList) ? groupList : (groupList?.items || []);
           const userGroup = (Array.isArray(groups) ? groups : []).find(g => g.kode === matched.grup_kode);
           if (userGroup) {
-            // Derive role_level from group kode
+            // Derive role_level from group kode (SIMDESTA standard: SU, ADM, KADES, SEKDES, STAF, WARGA, GUEST)
+            // Note: ADMDES normalized to ADM via normalizeGroupKode()
             const kode = userGroup.kode;
             if (kode === 'SU') {
               role_level = 3; // SUPER_ADMIN
               role_label = 'Super Admin';
               isSuper = true;
               is_admin = true;
-            } else if (kode === 'ADM' || kode === 'KADES') {
+            } else if (kode === 'ADM' || kode === 'KADES' || kode === 'SEKDES' || kode === 'STAF') {
               role_level = 2; // ADMIN_DESA
               role_label = 'Admin Desa';
               is_admin = true;
-            } else if (kode === 'SEKDES' || kode === 'STAF') {
-              role_level = 1; // OPERATOR
-              role_label = 'Operator';
             } else {
-              role_level = 0; // WARGA
+              role_level = 0; // WARGA, GUEST
               role_label = 'Warga';
             }
             grup_nama = userGroup.nama || matched.grup_kode;

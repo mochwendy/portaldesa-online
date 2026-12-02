@@ -198,7 +198,7 @@ export default function UMKM() {
       </PageHeader>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <StatCard icon={Store} label="Total UMKM" value={records.length} accent="bg-primary/10 text-primary" />
+        <StatCard icon={Store} label="Total UMKM" value={records.filter((r) => r.status === 'Aktif').length} accent="bg-primary/10 text-primary" />
         {kategoriList.slice(0, 3).map((k) => (
           <StatCard
             key={k}
