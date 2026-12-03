@@ -46,3 +46,15 @@
 - **Database Master Kemendagri Aktif:** Tabel `public.master_desa_kemendagri` beserta RLS SIMDESTA dan fitur Export/Import CSV telah dieksekusi dan terverifikasi di Supabase.
 
 - **Live Deployment Verified (03 Des 2026):** Production `portal-tagogapu` dan Staging `simdesta-premium` (via `wrangler.staging.jsonc`) aktif dan terverifikasi penuh untuk isolasi multi-tenant Desa Kertamulya (`3217082001`) vs Desa Tagog Apu.
+
+---
+
+## 6. ROADMAP V1.6 — LANDING PAGE PEMASARAN SAAS SIMDESTA (REFERENSI: KOLABO.ID)
+- **Konsep Utama:** Posisikan SIMDESTA sebagai **"Sistem Operasi Desa Digital Mandiri — Satu Platform untuk Administrasi, Pelayanan Warga, Transparansi Anggaran, & Portal Publik Desa"**.
+- **Struktur Halaman Marketing (`/` pada domain utama tanpa `app_id` klien):**
+  1. **Hero Section & CTA Instan:** Judul proposisi nilai, pratinjau antarmuka Admin + Portal Publik, tombol **Coba Demo Gratis**, dan tombol **Konsultasi WhatsApp**.
+  2. **Perbandingan Masalah vs Solusi Desa:** Perbandingan pengelolaan manual/aplikasi terpisah versus ekosistem terpadu SIMDESTA berbasis **Kode Wilayah Kemendagri 10 Digit** yang siap *go-live* dalam hitungan menit.
+  3. **Katalog 18 Modul Terintegrasi:** Daftar interaktif seluruh modul (Kependudukan & LAMPID, Layanan Surat + QR Verifikasi, Transparansi APBDes & Baliho Digital, Musdus & Realisasi Pembangunan, UMKM Desa, Aspirasi Warga, dan WhatsApp Gateway).
+  4. **Tabel Paket Layanan SaaS (Basic, Medium, Premium, Custom):** Transparansi fitur tiap paket beserta matriks perbandingan terhadap sistem konvensional.
+  5. **Alur Registrasi / Permintaan Demo Mandiri:** Integrasi *autocomplete* Kode Desa Kemendagri 10 digit dari tabel `master_desa_kemendagri` untuk pengajuan aktivasi demo desa baru.
+  6. **Riwayat Update (Patch Notes) & Kontak Onboarding:** Catatan rilis versi sistem dan widget kontak langsung tim pendamping desa.

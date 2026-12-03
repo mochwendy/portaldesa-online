@@ -26,3 +26,7 @@
 
 ## 5. PROTOKOL HEMAT TOKEN & ANTI-TIMEOUT
 - Jangan mencetak ulang isi file kode yang panjang di dalam respons teks chat; tulis perubahan langsung ke file target dan laporkan ringkasan singkat beserta hasil verifikasi `npm run build`.
+
+## 6. ROADMAP V1.6 — LANDING PAGE PEMASARAN SAAS SIMDESTA
+- Target berikutnya: Membangun *Landing Page* pemasaran resmi SIMDESTA (terinspirasi struktur `kolabo.id`: Hero CTA Demo & WA, Katalog 18 Modul, Tabel Perbandingan Paket Basic/Medium/Premium/Custom, Patch Notes, dan Registrasi Demo berbasis Kode Desa Kemendagri 10 digit dari tabel `master_desa_kemendagri`).
+- Routing domain utama (`portaldesa.online` tanpa `app_id` klien spesifik) akan diarahkan ke Landing Page Marketing SIMDESTA, sedangkan subdomain desa atau parameter `?app_id=` merender Portal Publik Desa terkait.
