@@ -41,9 +41,11 @@ const safeObject = (val) => (val && typeof val === 'object' ? val : {});
 import { useAuth } from '@/lib/AuthContext';
 import { useRoleAccess } from '@/lib/AuthContext';
 import { GROUP_CODES } from '@/lib/AuthContext';
+import useActiveModules from '@/hooks/useActiveModules';
 
 export default function Dashboard() {
   const { user } = useAuth();
+  const { isModuleActive, loading: modulesLoading } = useActiveModules();
   
   // Role-based access control: SU (Super Admin), ADM, KADES, SEKDES, STAF can see dashboard
   // WARGA (warga) and GUEST cannot see executive dashboard
@@ -171,18 +173,22 @@ export default function Dashboard() {
             Tata Kelola Layanan Dan Inovasi Digital Pemerintah Desa
           </p>
           <div className="flex flex-wrap gap-3 mt-5">
-            <Link
-              to="/admin/surat"
-              className="inline-flex items-center gap-2 bg-accent text-accent-foreground px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-accent/90 transition-colors"
-            >
-              <FileText className="w-4 h-4" /> Layanan Suket
-            </Link>
-            <Link
-              to="/admin/apbdes"
-              className="inline-flex items-center gap-2 bg-white/10 text-primary-foreground px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-white/20 transition-colors"
-            >
-              <Wallet className="w-4 h-4" /> Lihat APBDes
-            </Link>
+            {isModuleActive('surat') && (
+              <Link
+                to="/admin/surat"
+                className="inline-flex items-center gap-2 bg-accent text-accent-foreground px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-accent/90 transition-colors"
+              >
+                <FileText className="w-4 h-4" /> Layanan Suket
+              </Link>
+            )}
+            {isModuleActive('apbdes') && (
+              <Link
+                to="/admin/apbdes"
+                className="inline-flex items-center gap-2 bg-white/10 text-primary-foreground px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-white/20 transition-colors"
+              >
+                <Wallet className="w-4 h-4" /> Lihat APBDes
+              </Link>
+            )}
           </div>
         </div>
       </div>
@@ -197,74 +203,83 @@ export default function Dashboard() {
       <CrossSectorAnalytics data={data} />
 
       {/* Data Kependudukan */}
-      <div className="space-y-4" style={{ width: '100%', maxWidth: '100%', display: 'block' }}>
-        <div className="flex items-center justify-between" style={{ width: '100%', maxWidth: '100%', display: 'block' }}>
-          <div>
-            <h2 className="text-xl font-extrabold">Data Kependudukan</h2>
-            <p className="text-sm text-muted-foreground">Indikator demografi berbasis Data Kartu Keluarga desa</p>
+      {isModuleActive('penduduk') && (
+        <div className="space-y-4" style={{ width: '100%', maxWidth: '100%', display: 'block' }}>
+          <div className="flex items-center justify-between" style={{ width: '100%', maxWidth: '100%', display: 'block' }}>
+            <div>
+              <h2 className="text-xl font-extrabold">Data Kependudukan</h2>
+              <p className="text-sm text-muted-foreground">Indikator demografi berbasis Data Kartu Keluarga desa</p>
+            </div>
+            <Link to="/admin/penduduk" className="text-sm text-primary font-medium flex items-center gap-1 hover:underline">
+              Kelola <ArrowRight className="w-4 h-4" />
+            </Link>
           </div>
-          <Link to="/admin/penduduk" className="text-sm text-primary font-medium flex items-center gap-1 hover:underline">
-            Kelola <ArrowRight className="w-4 h-4" />
-          </Link>
+          <div style={{ width: '100%', maxWidth: '100%', display: 'block' }}>
+            <PendudukStatsGrid stats={data.pendudukStats} />
+          </div>
+          <div style={{ width: '100%', maxWidth: '100%', display: 'block' }}>
+            <PendudukCharts stats={data.pendudukStats} />
+          </div>
         </div>
-        <div style={{ width: '100%', maxWidth: '100%', display: 'block' }}>
-          <PendudukStatsGrid stats={data.pendudukStats} />
-        </div>
-        <div style={{ width: '100%', maxWidth: '100%', display: 'block' }}>
-          <PendudukCharts stats={data.pendudukStats} />
-        </div>
-      </div>
+      )}
 
-      {/* Charts */}
-      <div className="bg-card rounded-2xl border border-border p-6">
-        <h3 className="font-bold text-lg mb-1">Belanja APBDes 2026</h3>
-        <p className="text-sm text-muted-foreground mb-4">Distribusi per kategori (Rp)</p>
-        <ResponsiveContainer width="100%" height={240}>
-          <BarChart data={belanjaChart} layout="vertical" margin={{ left: 20 }}>
-            <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-            <XAxis type="number" tickFormatter={(v) => `${(v / 1000000).toFixed(0)}jt`} fontSize={12} />
-            <YAxis type="category" dataKey="name" fontSize={12} width={90} />
-            <Tooltip formatter={(v) => formatRupiah(v)} />
-            <Bar dataKey="value" fill="hsl(160 58% 32%)" radius={[0, 6, 6, 0]} />
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
+      {/* APBDes Chart */}
+      {isModuleActive('apbdes') && (
+        <div className="bg-card rounded-2xl border border-border p-6">
+          <h3 className="font-bold text-lg mb-1">Belanja APBDes 2026</h3>
+          <p className="text-sm text-muted-foreground mb-4">Distribusi per kategori (Rp)</p>
+          <ResponsiveContainer width="100%" height={240}>
+            <BarChart data={belanjaChart} layout="vertical" margin={{ left: 20 }}>
+              <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+              <XAxis type="number" tickFormatter={(v) => `${(v / 1000000).toFixed(0)}jt`} fontSize={12} />
+              <YAxis type="category" dataKey="name" fontSize={12} width={90} />
+              <Tooltip formatter={(v) => formatRupiah(v)} />
+              <Bar dataKey="value" fill="hsl(160 58% 32%)" radius={[0, 6, 6, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      )}
 
       {/* Usulan Pembangunan */}
-      <DashboardUsulanCharts usulan={data.usulan} />
+      {isModuleActive('pembangunan') && (
+        <DashboardUsulanCharts usulan={data.usulan} />
+      )}
 
       {/* Realisasi Pembangunan */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-xl font-extrabold">Realisasi Pembangunan</h2>
-            <p className="text-sm text-muted-foreground">Progress fisik & anggaran kegiatan pembangunan desa</p>
+      {isModuleActive('realisasi') && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-xl font-extrabold">Realisasi Pembangunan</h2>
+              <p className="text-sm text-muted-foreground">Progress fisik & anggaran kegiatan pembangunan desa</p>
+            </div>
+            <Link to="/admin/realisasi" className="text-sm text-primary font-medium flex items-center gap-1 hover:underline">
+              Kelola <ArrowRight className="w-4 h-4" />
+            </Link>
           </div>
-          <Link to="/admin/realisasi" className="text-sm text-primary font-medium flex items-center gap-1 hover:underline">
-            Kelola <ArrowRight className="w-4 h-4" />
-          </Link>
+          <RealisasiStats items={data.realisasi} />
+          <RealisasiCharts items={data.realisasi} />
         </div>
-        <RealisasiStats items={data.realisasi} />
-        <RealisasiCharts items={data.realisasi} />
-      </div>
+      )}
 
       {/* Recent + Integration */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-card rounded-2xl border border-border p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="font-bold text-lg">Surat Terbaru</h3>
-            <Link to="/admin/surat" className="text-sm text-primary font-medium flex items-center gap-1 hover:underline">
-              Lihat semua <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
-          <div className="space-y-3">
-            {data.surat.slice(0, 5).map((s) => (
-              <div key={s.id} className="flex items-center justify-between gap-3 py-2 border-b border-border last:border-0">
-                <div className="min-w-0">
-                  <p className="font-medium text-sm truncate">{s.nama_pemohon}</p>
-                  <p className="text-xs text-muted-foreground truncate">{s.jenis_surat}</p>
-                </div>
-                <StatusBadge status={s.status} />
+        {isModuleActive('surat') && (
+          <div className="bg-card rounded-2xl border border-border p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-bold text-lg">Surat Terbaru</h3>
+              <Link to="/admin/surat" className="text-sm text-primary font-medium flex items-center gap-1 hover:underline">
+                Lihat semua <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+            <div className="space-y-3">
+              {data.surat.slice(0, 5).map((s) => (
+                <div key={s.id} className="flex items-center justify-between gap-3 py-2 border-b border-border last:border-0">
+                  <div className="min-w-0">
+                    <p className="font-medium text-sm truncate">{s.nama_pemohon}</p>
+                    <p className="text-xs text-muted-foreground truncate">{s.jenis_surat}</p>
+                  </div>
+                  <StatusBadge status={s.status} />
               </div>
             ))}
             {data.surat.length === 0 && (
@@ -272,8 +287,11 @@ export default function Dashboard() {
             )}
           </div>
         </div>
+        )}
 
-        <DashboardAspirasiPanel items={data.aspirasi} stats={data.aspirasiStats} />
+        {isModuleActive('aspirasi') && (
+          <DashboardAspirasiPanel items={data.aspirasi} stats={data.aspirasiStats} />
+        )}
       </div>
     </div>
   );

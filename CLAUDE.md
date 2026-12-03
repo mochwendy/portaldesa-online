@@ -1,35 +1,28 @@
-# CLAUDE.md
+# CLAUDE.md — Arsitektur & Aturan Kerja Proyek SIMDESTA
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+## 1. ATURAN KERAS DEPLOYMENT (WAJIB DIPATUHI)
+- **ZONA KERJA LOKAL ONLY:** Seluruh pengembangan kode, pengujian, dan build (`npm run build`) WAJIB dilakukan HANYA di lingkungan lokal (`/Users/macpro-2014/Documents/simdesta_portaldesa_online_v2/Code` pada `localhost:5173`).
+- **DILARANG MENYENTUH CLOUDFLARE WORKERS:** Dilarang keras menjalankan perintah `wrangler deploy`, mengubah konfigurasi staging (`simdesta-premium`), maupun production (`portal-tagogapu`) tanpa izin eksplisit dari pemilik proyek.
 
-## Build & Lint
+## 2. ARSITEKTUR MULTI-TENANT & MASTER DATA KEMENDAGRI
+- **Standar App ID Klien:** Menggunakan 10 digit Kode Wilayah Administrasi Pemerintahan Kemendagri tanpa titik (contoh: `3217082005` untuk Desa Tagog Apu, `3217082001` untuk Desa Kertamulya), selain ID legacy bawaan (`default` dan `tagogapu`).
+- **Komponen Utama Manajemen Klien & Master Desa:**
+  - `src/pages/admin/ManajemenModulAdmin.jsx`: Pengelolaan klien multi-tenant, pilihan paket (`Basic`, `Medium`, `Premium`, `Mode Custom`), dan sakelar 18 modul.
+  - `src/components/admin/MasterDesaReferensiDialog.jsx` & `src/data/masterDesaKemendagri.js`: Pencarian, referensi, serta fitur Export/Import CSV & XLSX kode desa Kemendagri.
+  - `supabase/migrations/20260304_master_desa_kemendagri.sql`: Skema tabel referensi `master_desa_kemendagri`.
+- **Sinkronisasi Modul Aktif:** Pengaturan modul per `app_id` disimpan di `WebsiteSetting` dan langsung mengontrol tampilan Sidebar Admin, Dashboard Admin, Navbar/Beranda Portal Publik, serta Route Guard.
 
-- `npm run dev` - Start Vite dev server (frontend only; use `base44 dev` for full stack)
-- `npm run build` - Build production bundle with Vite
-- `npm run lint` - Run ESLint on source files
-- `npm run lint:fix` - Auto-fix ESLint issues
-- `npm run typecheck` - Run TypeScript type checking with tsc
+## 3. ARSITEKTUR RBAC 7 GRUP RESMI (TANPA HIERARKI)
+- **Kode Grup Valid (Hanya 7):** `SU`, `ADM`, `KADES`, `SEKDES`, `STAF`, `WARGA`, `GUEST` (dilarang menggunakan kode lama seperti `ADMDES` atau `SUPERUSER`).
+- **Tanpa Struktur Hierarki:** Hak akses ditentukan murni dari irisan (**Intersection**) antara jatah paket modul klien (`active_modules` per `app_id`) dan matriks izin grup (`Group Permissions`), bukan perbandingan level jabatan.
+- **Hak Akses Khusus `SU`:** Grup `SU` (Pemilik Aplikasi / Super Admin) memiliki akses penuh ke seluruh modul aktif pada klien terkait dan satu-satunya grup yang dapat mengakses menu **Manajemen Klien**.
 
-## Code Style
+## 4. STANDAR BACKEND, STORAGE, & WHATSAPP GATEWAY
+- **Kontrak Adapter Supabase (`src/api/supabaseAdapter.js`):** Seluruh metode CRUD (`create`, `update`, `list`, `filter`) wajib mengembalikan format standar `{ data, error }`.
+- **Storage Buckets Supabase (Public):** `aspirasi-bukti`, `realisasi`, `surat-pdf`, dan `umkm`.
+- **Notifikasi WhatsApp Otomatis (`src/lib/whatsappService.js` & `src/lib/whatsapp.js`):**
+  - Menggunakan WhatsApp Gateway otomatis (`Custom` endpoint) untuk pengajuan/status Layanan Surat serta pengajuan/tanggapan Aspirasi Warga.
+  - Penamaan desa pada seluruh template pesan WA wajib memakai helper `resolveNamaDesa()` dari `src/lib/websiteSettings.js` dengan fallback `"SIMDESTA"` (menghasilkan `"Desa SIMDESTA"` jika nama instansi belum diisi).
 
-- Use ES module imports: `import X from 'y'` or `import { X } from 'y'`
-- Group imports: external libs first, then `@/`-prefixed paths, then relative
-- Component filenames PascalCase (e.g., `Button.jsx`), utilities camelCase (e.g., `useSize.js`)
-- State/props use camelCase; constants use UPPER_SNAKE_CASE
-- ESLint is configured in `eslint.config.js`; `no-unused-vars` is globally off but enforced per-file
-- Tailwind classes merged with `tailwind-merge`; ALWAYS use `cn()` helper
-- All components must accept and pass through `className` prop
-- Error boundaries should use `Sonner` toasts for user feedback
-
-## Testing
-
-- No test framework configured yet; add Vitest/Jest if needed
-- Run any existing tests with `npx vitest run` or `npm test`
-
-## Conventions from this codebase
-
-- Base44 SDK client: `src/api/base44Client.js`
-- Entity definitions in `base44/entities/` and functions in `base44/functions/`
-- Hooks in `src/hooks/`, utils in `src/lib/`
-- Use `base44 dev` for local development (runs backend + frontend)
-- Fresh clones need `base44 link` then `base44 dev`
+## 5. PROTOKOL HEMAT TOKEN & ANTI-TIMEOUT
+- Jangan mencetak ulang isi file kode yang panjang di dalam respons teks chat; tulis perubahan langsung ke file target dan laporkan ringkasan singkat beserta hasil verifikasi `npm run build`.

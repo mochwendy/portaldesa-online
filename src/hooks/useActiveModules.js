@@ -1,0 +1,97 @@
+import { useMemo } from 'react';
+import useWebsiteSettings from './useWebsiteSettings';
+
+const DEFAULT_MODULES = [
+  'dashboard',
+  'penduduk',
+  'surat',
+  'pembangunan',
+  'realisasi',
+  'apbdes',
+  'umkm',
+  'berita',
+  'perangkat',
+  'pengumuman',
+  'aspirasi',
+  'kontak_darurat',
+  'profil',
+  'integrasi',
+  'menu_portal',
+  'website',
+  'pengguna_grup',
+  'pengguna_akun',
+];
+
+export const MODULE_ROUTE_MAP = {
+  dashboard: '/admin',
+  penduduk: '/admin/penduduk',
+  surat: '/admin/surat',
+  pembangunan: '/admin/pembangunan',
+  realisasi: '/admin/realisasi',
+  apbdes: '/admin/apbdes',
+  umkm: '/admin/umkm',
+  berita: '/admin/berita',
+  perangkat: '/admin/perangkat-desa',
+  pengumuman: '/admin/pengumuman',
+  aspirasi: '/admin/aspirasi',
+  kontak_darurat: '/admin/kontak-darurat',
+  profil: '/admin/profil-desa',
+  integrasi: '/admin/integrasi',
+  menu_portal: '/admin/menu-portal',
+  website: '/admin/pengaturan-website',
+  pengguna_grup: '/admin/pengguna/grup',
+  pengguna_akun: '/admin/pengguna/akun',
+};
+
+export const PUBLIC_MODULE_ROUTE_MAP = {
+  apbdes: '/transparansi-apbdes',
+  umkm: '/marketplace-umkm',
+  penduduk: '/profil-desa',
+  realisasi: '/realisasi-pembangunan',
+  berita: '/berita',
+  pengumuman: '/pengumuman',
+  aspirasi: '/aspirasi',
+  surat: '/layanan-surat',
+  perangkat: '/perangkat-desa',
+  profil: '/profil-desa',
+  pembangunan: '/rencana-pembangunan',
+};
+
+export default function useActiveModules() {
+  const { settings, loading } = useWebsiteSettings();
+
+  const activeModules = useMemo(() => {
+    if (!settings?.active_modules || !Array.isArray(settings.active_modules)) {
+      return DEFAULT_MODULES;
+    }
+    return settings.active_modules;
+  }, [settings?.active_modules]);
+
+  const isModuleActive = (moduleKey) => {
+    if (!moduleKey) return true;
+    if (moduleKey === 'dashboard') return true;
+    return activeModules.includes(moduleKey);
+  };
+
+  const getActiveAdminRoutes = () => {
+    return Object.entries(MODULE_ROUTE_MAP)
+      .filter(([key]) => isModuleActive(key))
+      .map(([, route]) => route);
+  };
+
+  const getActivePublicRoutes = () => {
+    return Object.entries(PUBLIC_MODULE_ROUTE_MAP)
+      .filter(([key]) => isModuleActive(key))
+      .map(([, route]) => route);
+  };
+
+  return {
+    activeModules,
+    isModuleActive,
+    loading,
+    getActiveAdminRoutes,
+    getActivePublicRoutes,
+    MODULE_ROUTE_MAP,
+    PUBLIC_MODULE_ROUTE_MAP,
+  };
+}

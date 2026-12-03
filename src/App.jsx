@@ -9,6 +9,7 @@ import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ScrollToTop from './components/ScrollToTop';
 import ProtectedRoute from '@/components/ProtectedRoute';
+import PublicProtectedRoute from '@/components/PublicProtectedRoute';
 import Layout from '@/components/Layout';
 import PublicLayout from '@/components/public/PublicLayout';
 import Login from '@/pages/Login';
@@ -128,22 +129,24 @@ const AuthenticatedApp = () => {
 
       {/* Public website routes */}
       <Route element={<PublicLayout />}>
-        <Route path="/" element={<Beranda />} />
-        <Route path="/berita" element={<BeritaPublik />} />
-        <Route path="/berita/:id" element={<BeritaDetail />} />
-        <Route path="/pengumuman" element={<PengumumanPublik />} />
-        <Route path="/profil-desa" element={<ProfilDesaPublik />} />
-        <Route path="/perangkat-desa" element={<PerangkatDesaPublik />} />
-        <Route path="/transparansi-apbdes" element={<TransparansiAPBDesPublik />} />
-        <Route path="/layanan-surat" element={<LayananSuratPublik />} />
-        <Route path="/marketplace-umkm" element={<MarketplaceUMKM />} />
-        <Route path="/daftar-umkm" element={<DaftarUMKM />} />
-        <Route path="/aspirasi" element={<AspirasiWarga />} />
-        <Route path="/verifikasi-surat" element={<VerifikasiSurat />} />
-        <Route path="/verifikasi-surat/:kode" element={<VerifikasiSurat />} />
-        <Route path="/unduh-surat" element={<UnduhSurat />} />
-        <Route path="/rencana-pembangunan" element={<RencanaPembangunanPublik />} />
-        <Route path="/realisasi-pembangunan" element={<RealisasiPembangunanPublik />} />
+        <Route element={<PublicProtectedRoute />}>
+          <Route path="/" element={<Beranda />} />
+          <Route path="/berita" element={<BeritaPublik />} />
+          <Route path="/berita/:id" element={<BeritaDetail />} />
+          <Route path="/pengumuman" element={<PengumumanPublik />} />
+          <Route path="/profil-desa" element={<ProfilDesaPublik />} />
+          <Route path="/perangkat-desa" element={<PerangkatDesaPublik />} />
+          <Route path="/transparansi-apbdes" element={<TransparansiAPBDesPublik />} />
+          <Route path="/layanan-surat" element={<LayananSuratPublik />} />
+          <Route path="/marketplace-umkm" element={<MarketplaceUMKM />} />
+          <Route path="/daftar-umkm" element={<DaftarUMKM />} />
+          <Route path="/aspirasi" element={<AspirasiWarga />} />
+          <Route path="/verifikasi-surat" element={<VerifikasiSurat />} />
+          <Route path="/verifikasi-surat/:kode" element={<VerifikasiSurat />} />
+          <Route path="/unduh-surat" element={<UnduhSurat />} />
+          <Route path="/rencana-pembangunan" element={<RencanaPembangunanPublik />} />
+          <Route path="/realisasi-pembangunan" element={<RealisasiPembangunanPublik />} />
+        </Route>
       </Route>
 
       {/* Admin/CMS routes */}

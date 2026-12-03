@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Outlet, NavLink, useLocation, Link, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Users, FileText, Wallet, Store,
@@ -8,10 +8,9 @@ import {
 } from 'lucide-react';
 import { useAuth, SUPER_ADMIN_CREDENTIALS, ROLE_LEVELS, GROUP_CODES, GROUP_LABELS } from '@/lib/AuthContext';
 import useAccessPermissions from '@/hooks/useAccessPermissions';
+import useActiveModules from '@/hooks/useActiveModules';
 import AkunBelumTerdaftar from '@/components/admin/AkunBelumTerdaftar';
 import PortalNotifications from '@/components/admin/PortalNotifications';
-import { createSupabaseEntity } from '@/api/supabaseAdapter';
-import { getCurrentAppId } from '@/lib/tenantConfig';
 import useWebsiteSettings from '@/hooks/useWebsiteSettings';
 import { Image } from '@/components/ui/image';
 import { getValidNamaDesa } from '@/lib/websiteSettings';
@@ -91,75 +90,64 @@ export default function Layout() {
   const { isLoadingAuth } = useAuth();
   const { canAccess, group, user, loading, terdaftar, alasan, logout } = useAccessPermissions();
   const { settings } = useWebsiteSettings();
+  const { isModuleActive, loading: modulesLoading } = useActiveModules();
 
   // Canonical group codes: SU (Super Admin) has full access without filter
   // All other groups (ADM, KADES, SEKDES, STAF, WARGA, GUEST): MUST follow group.permissions strictly
   const isSuperAdmin = user?.grup_kode === GROUP_CODES.SU || user?.role_level === ROLE_LEVELS.SUPER_ADMIN || user?.email === SUPER_ADMIN_CREDENTIALS.email;
   const roleLabel = isSuperAdmin ? 'Super Admin' : user?.role_label || 'Pengguna';
 
-  // Load enabled modules for current tenant on mount
-  useEffect(() => {
-    const loadTenantModules = async () => {
-      const appId = getCurrentAppId();
-      try {
-        if (typeof window !== 'undefined' && window.__SUPABASE_CONFIGURED__) {
-          const entity = createSupabaseEntity('WebsiteSetting');
-          const list = await entity.filter({ app_id: appId }, { limit: 1 });
-          if (list.items.length > 0) {
-            const setting = list.items[0];
-            const modules = setting.data?.active_modules || setting.active_modules || Object.keys(ALL_MODULES);
-            setEnabledModules(modules);
-            localStorage.setItem('simdesta_enabled_modules', JSON.stringify(modules));
-          }
-        }
-      } catch (e) {
-        console.warn('Failed to load tenant modules:', e);
-      }
-    };
-    loadTenantModules();
-  }, [user?.id]); // Reload when user changes
-
-  if (isLoadingAuth) {
+  if (isLoadingAuth || modulesLoading) {
     return <LoadingScreen />;
   }
 
-  // For super-admin: show ALL items without any filtering
-  // For ALL other groups (including Admin Desa): filter by group.permissions only (UserGroup.permissions is the source of truth)
-  // WebsiteSetting.active_modules (enabledModules) is only for UI display in GroupPermissionsDialog
-  const filteredNavItems = isSuperAdmin
-    ? navItems
-    : navItems.filter((item) => {
-        // Super admin only items (Kontrol Modul Aplikasi)
-        if (item.superAdminOnly) return false;
+  // Filter navItems by BOTH active_modules (WebsiteSetting) AND group.permissions
+  // Super Admin (SU) sees ALL modules regardless of active_modules setting
+  // Other groups (ADM, KADES, SEKDES, STAF, WARGA, GUEST) see only modules that are BOTH active in WebsiteSetting AND allowed by group.permissions
+  const filteredNavItems = navItems.filter((item) => {
+    // Super admin only items (Kontrol Modul Aplikasi)
+    if (item.superAdminOnly && !isSuperAdmin) return false;
 
-        // Check module permission via group.permissions
-        if (item.module) {
-          // Always allow dashboard
-          if (item.module === 'dashboard') return true;
-          return canAccess(item.module, 'view');
+    // For super admin: allow ALL modules (bypass active_modules check)
+    if (isSuperAdmin) {
+      if (item.children) {
+        const hasAccessibleChildren = item.children.some((child) => 
+          !child.superAdminOnly
+        );
+        return hasAccessibleChildren;
+      }
+      return true;
+    }
+
+    // For non-super-admin: check BOTH active_modules AND group.permissions
+    if (item.module) {
+      // Always allow dashboard
+      if (item.module === 'dashboard') return true;
+      // Must be active AND have permission
+      if (!isModuleActive(item.module)) return false;
+      return canAccess(item.module, 'view');
+    }
+
+    // For children groups
+    if (item.children) {
+      const hasAccessibleChildren = item.children.some((child) => {
+        if (child.superAdminOnly) return false;
+        if (child.module) {
+          if (child.module === 'dashboard') return true;
         }
-
-        // For children groups
-        if (item.children) {
-          const hasAccessibleChildren = item.children.some((child) => {
-            if (child.superAdminOnly) return false;
-            if (child.module) {
-              if (child.module === 'dashboard') return true;
-            }
-            // All non-super-admin groups must follow permissions
-            return canAccess(child.module, 'view');
-          });
-          return hasAccessibleChildren;
-        }
-
-        // All non-super-admin groups must follow permissions
-        return canAccess(item.module, 'view');
+        // Must be active AND have permission
+        return isModuleActive(child.module) && canAccess(child.module, 'view');
       });
+      return hasAccessibleChildren;
+    }
+
+    return canAccess(item.module, 'view');
+  });
 
   const allItems = filteredNavItems.flatMap((item) => (item.children ? item.children : [item]));
   const currentModule = allItems.find((item) => item.to === location.pathname)?.module;
-  // Block access if not super-admin and no permission
-  const blocked = !loading && currentModule && !canAccess(currentModule, 'view') && !isSuperAdmin;
+  // Block access if not super-admin and no permission OR module not active
+  const blocked = !loading && currentModule && (!canAccess(currentModule, 'view') || !isModuleActive(currentModule)) && !isSuperAdmin;
   
 const pageLabel = allItems.find((item) => item.to === location.pathname)?.label || 'SIMDESTA';
   const accountLabel = isSuperAdmin ? GROUP_LABELS.SU : (group?.nama || 'Tanpa Grup');
@@ -169,8 +157,8 @@ const pageLabel = allItems.find((item) => item.to === location.pathname)?.label 
     return <AkunBelumTerdaftar alasan={alasan} email={user?.email} />;
   }
 
-  // Check if current route has no permission (for non-super-admin)
-  const isDisabledModule = !isSuperAdmin && currentModule && currentModule !== 'dashboard' && !canAccess(currentModule, 'view');
+  // Check if current route has no permission or module not active (for non-super-admin)
+  const isDisabledModule = !isSuperAdmin && currentModule && currentModule !== 'dashboard' && (!canAccess(currentModule, 'view') || !isModuleActive(currentModule));
 
   return (
     <div className="min-h-screen bg-slate-50 flex">
@@ -204,16 +192,16 @@ const pageLabel = allItems.find((item) => item.to === location.pathname)?.label 
           )}
           {!loading && filteredNavItems.map((item) => {
             if (item.children) {
-              // For super admin, show ALL children without any filtering
-              const children = isSuperAdmin
-                ? item.children
-                : item.children.filter((child) => {
-                    if (child.superAdminOnly) return false;
-                    if (child.module) {
-                      if (child.module === 'dashboard') return true;
-                    }
-                    return canAccess(child.module, 'view');
-                  });
+              // Filter children by active_modules AND permissions
+              // For Super Admin (SU): show ALL children without active_modules check
+              // For other groups: check BOTH active_modules AND permissions
+              const children = item.children.filter((child) => {
+                if (child.superAdminOnly && !isSuperAdmin) return false;
+                if (child.module === 'dashboard') return true;
+                if (isSuperAdmin) return true; // Super Admin bypasses all checks
+                if (child.module && !isModuleActive(child.module)) return false;
+                return canAccess(child.module, 'view');
+              });
               if (children.length === 0) return null;
               return (
                 <div key={item.label} className="pt-2 space-y-1">

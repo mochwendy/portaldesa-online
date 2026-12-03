@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import useAccessPermissions from '@/hooks/useAccessPermissions';
+import useActiveModules from '@/hooks/useActiveModules';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 
 const DefaultFallback = () => (
@@ -14,6 +15,7 @@ const DefaultFallback = () => (
 export default function ProtectedRoute({ fallback = <DefaultFallback />, unauthenticatedElement }) {
   const { isAuthenticated, isLoadingAuth, authChecked, authError, checkUserAuth, user: authUser } = useAuth();
   const { canAccess, isSuperAdmin, user, loading: permLoading } = useAccessPermissions();
+  const { isModuleActive, loading: modulesLoading } = useActiveModules();
   const location = useLocation();
   const navigate = useNavigate();
   
@@ -45,7 +47,7 @@ export default function ProtectedRoute({ fallback = <DefaultFallback />, unauthe
     }
   }, [isAuthenticated, isLoadingAuth, authChecked, navigate, location.pathname]);
 
-  if (isLoadingAuth || !authChecked) {
+  if (isLoadingAuth || !authChecked || modulesLoading) {
     return fallback;
   }
 
@@ -65,13 +67,13 @@ export default function ProtectedRoute({ fallback = <DefaultFallback />, unauthe
   // Check route-level permission
   const moduleKey = getModuleFromPath(location.pathname);
   
-  // Super Admin has access to everything
+  // Super Admin (SU) has access to ALL modules regardless of active_modules setting
   if (isSuperAdmin) {
     return <Outlet />;
   }
   
-  // For non-super-admin, check permission
-  if (moduleKey && !canAccess(moduleKey, 'view')) {
+  // For non-super-admin, check BOTH permission AND active module
+  if (moduleKey && (!canAccess(moduleKey, 'view') || !isModuleActive(moduleKey))) {
     return (
       <div className="max-w-md mx-auto mt-16 bg-card border border-border rounded-2xl p-8 text-center shadow-sm">
         <div className="w-14 h-14 rounded-full bg-destructive/10 flex items-center justify-center mx-auto mb-4">

@@ -5,9 +5,11 @@ import { Button } from '@/components/ui/button';
 import { Table, TableHeader, TableRow, TableCell, TableBody, TableHead } from '@/components/ui/table';
 import { Switch } from '@/components/ui/switch';
 import { toast } from '@/components/ui/use-toast';
-import { Loader2, Save, AlertCircle, CheckCircle2, Package, Plus, Settings, Crown, Sparkles } from 'lucide-react';
+import { Loader2, Save, AlertCircle, CheckCircle2, Package, Plus, Settings, Crown, Sparkles, BookOpen, Search } from 'lucide-react';
 import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import { getCurrentAppId } from '@/lib/tenantConfig';
+import { fetchSettings, setSettingsCache } from '@/lib/websiteSettings';
+import MasterDesaReferensiDialog from '@/components/admin/MasterDesaReferensiDialog';
 import {
   Select,
   SelectContent,
@@ -98,18 +100,12 @@ const PACKAGE_PRESETS = {
 function getActivePackage(enabledModules) {
   const enabledSet = new Set(enabledModules);
   
-  // Check Basic
-  const basicModules = new Set(PACKAGE_PRESETS.basic.modules);
   const isBasic = PACKAGE_PRESETS.basic.modules.every(m => enabledSet.has(m)) && 
                   enabledModules.length === PACKAGE_PRESETS.basic.modules.length;
   
-  // Check Medium
-  const mediumModules = new Set(PACKAGE_PRESETS.medium.modules);
   const isMedium = PACKAGE_PRESETS.medium.modules.every(m => enabledSet.has(m)) && 
                    enabledModules.length === PACKAGE_PRESETS.medium.modules.length;
   
-  // Check Premium
-  const premiumModules = new Set(PACKAGE_PRESETS.premium.modules);
   const isPremium = PACKAGE_PRESETS.premium.modules.every(m => enabledSet.has(m)) && 
                     enabledModules.length === PACKAGE_PRESETS.premium.modules.length;
   
@@ -146,6 +142,9 @@ export default function ManajemenModulAdmin() {
   const [newClientNamaDesa, setNewClientNamaDesa] = useState('');
   const [isCreatingClient, setIsCreatingClient] = useState(false);
 
+  // Master Desa Referensi Dialog state
+  const [showReferensiDialog, setShowReferensiDialog] = useState(false);
+
   // Check if current user is super admin using canonical group code SU - match Layout.jsx logic
   const isSuperAdmin = user?.grup_kode === GROUP_CODES.SU || user?.role_level === ROLE_LEVELS.SUPER_ADMIN || user?.email === SUPER_ADMIN_CREDENTIALS.email;
 
@@ -156,19 +155,35 @@ export default function ManajemenModulAdmin() {
   }, []);
 
   // Load clients from WebsiteSetting table
-  const loadClients = useCallback(async () => {
+  const loadClients = useCallback(async (forcedAppId = null) => {
     setIsLoadingClients(true);
     try {
-      if (typeof window !== 'undefined' && window.__SUPABASE_CONFIGURED__) {
+      if (true) {
         const entity = createSupabaseEntity('WebsiteSetting');
-        const list = await entity.list('-updated_date', 100);
-        const transformed = list.map(item => ({
-          app_id: item.data?.app_id || item.app_id || 'default',
-          nama_desa: item.data?.nama_desa || item.nama_desa || 'Default',
-          active_modules: item.data?.active_modules || item.active_modules || Object.keys(ALL_MODULES),
-          paket: item.data?.paket || item.paket || 'premium',
-          id: item.id,
-        }));
+        const list = await entity.list('-updated_at', 200);
+        
+        // Flexible parsing: accept rows with app_id/nama_desa at root OR inside data JSONB
+        // Do NOT filter out rows missing setting_key — include any row with a valid appId
+        const transformed = (list || [])
+          .filter(item => item && (item.app_id || item.data?.app_id))
+          .map(item => {
+            const rawData = item.data || {};
+            // Read app_id from root column first, then from data JSONB
+            const appId = item.app_id || rawData.app_id || 'default';
+            // Read nama_desa from root column first, then from data JSONB
+            const namaDesa = item.nama_desa || rawData.nama_desa || (appId === 'default' ? 'Default (Semua Klien)' : appId);
+            const activeModules = item.active_modules || rawData.active_modules || Object.keys(ALL_MODULES);
+            const paket = item.paket || rawData.paket || 'premium';
+            return {
+              app_id: appId,
+              nama_desa: namaDesa,
+              active_modules: activeModules,
+              paket: paket,
+              id: item.id,
+            };
+          });
+        
+        console.log('[ManajemenKlien] Loaded Clients:', transformed);
         
         // Ensure default and tagogapu exist
         const existingAppIds = new Set(transformed.map(c => c.app_id));
@@ -193,18 +208,32 @@ export default function ManajemenModulAdmin() {
         
         setClients(transformed);
         
-        // Auto-select current app_id if in list, otherwise first
-        const currentAppId = getCurrentAppId();
+        const currentAppId = forcedAppId || getCurrentAppId();
         const found = transformed.find(c => c.app_id === currentAppId);
-        setSelectedAppId(found ? found.app_id : transformed[0]?.app_id || 'default');
+        // Only update selectedAppId if found in DB results, otherwise keep forcedAppId (which was already set in state)
+        if (found) {
+          setSelectedAppId(found.app_id);
+        } else if (forcedAppId) {
+          // Preserve forcedAppId (newly created client) even if not yet visible in DB query
+          setSelectedAppId(forcedAppId);
+        } else {
+          setSelectedAppId(transformed[0]?.app_id || 'default');
+        }
       } else {
-        // Fallback for local development
         const defaultClients = [
           { app_id: 'default', nama_desa: 'Default (Semua Klien)', active_modules: Object.keys(ALL_MODULES), paket: 'premium', id: 'default' },
           { app_id: 'tagogapu', nama_desa: 'Desa Tagog Apu', active_modules: Object.keys(ALL_MODULES), paket: 'premium', id: 'tagogapu' },
         ];
         setClients(defaultClients);
-        setSelectedAppId(getCurrentAppId());
+        const currentAppId = forcedAppId || getCurrentAppId();
+        const found = defaultClients.find(c => c.app_id === currentAppId);
+        if (found) {
+          setSelectedAppId(found.app_id);
+        } else if (forcedAppId) {
+          setSelectedAppId(forcedAppId);
+        } else {
+          setSelectedAppId(defaultClients[0]?.app_id || 'default');
+        }
       }
     } catch (e) {
       console.error('Failed to load clients:', e);
@@ -213,7 +242,15 @@ export default function ManajemenModulAdmin() {
         { app_id: 'tagogapu', nama_desa: 'Desa Tagog Apu', active_modules: Object.keys(ALL_MODULES), paket: 'premium', id: 'tagogapu' },
       ];
       setClients(defaultClients);
-      setSelectedAppId(getCurrentAppId());
+      const currentAppId = forcedAppId || getCurrentAppId();
+      const found = defaultClients.find(c => c.app_id === currentAppId);
+      if (found) {
+        setSelectedAppId(found.app_id);
+      } else if (forcedAppId) {
+        setSelectedAppId(forcedAppId);
+      } else {
+        setSelectedAppId(defaultClients[0]?.app_id || 'default');
+      }
     } finally {
       setIsLoadingClients(false);
     }
@@ -223,7 +260,7 @@ export default function ManajemenModulAdmin() {
   const loadEnabledModules = useCallback(async (appId) => {
     setIsLoading(true);
     try {
-      if (typeof window !== 'undefined' && window.__SUPABASE_CONFIGURED__) {
+      if (true) {
         const entity = createSupabaseEntity('WebsiteSetting');
         const list = await entity.filter({ app_id: appId }, { limit: 1 });
         if (list.items.length > 0) {
@@ -232,12 +269,10 @@ export default function ManajemenModulAdmin() {
           setEnabledModules(modules);
           localStorage.setItem('simdesta_enabled_modules', JSON.stringify(modules));
         } else {
-          // Default to all modules
           setEnabledModules(Object.keys(ALL_MODULES));
           localStorage.setItem('simdesta_enabled_modules', JSON.stringify(Object.keys(ALL_MODULES)));
         }
       } else {
-        // Fallback to localStorage
         const stored = localStorage.getItem('simdesta_enabled_modules');
         if (stored) {
           try {
@@ -266,12 +301,10 @@ export default function ManajemenModulAdmin() {
     }
   }, []);
 
-  // Load clients on mount
   useEffect(() => {
     loadClients();
   }, [loadClients]);
 
-  // Load enabled modules when selected app_id changes
   useEffect(() => {
     if (selectedAppId) {
       loadEnabledModules(selectedAppId);
@@ -282,10 +315,8 @@ export default function ManajemenModulAdmin() {
     setEnabledModules(prev => {
       const idx = prev.indexOf(moduleId);
       if (idx === -1) {
-        // Add module
         return [...prev, moduleId];
       } else {
-        // Remove module - prevent disabling dashboard
         if (moduleId === 'dashboard') {
           toast({
             title: 'Tidak Dapat Menonaktifkan Dashboard',
@@ -304,9 +335,8 @@ export default function ManajemenModulAdmin() {
     
     setSaved(true);
     try {
-      if (typeof window !== 'undefined' && window.__SUPABASE_CONFIGURED__) {
+      if (true) {
         const entity = createSupabaseEntity('WebsiteSetting');
-        // Find existing setting for this app_id
         const list = await entity.filter({ app_id: selectedAppId }, { limit: 1 });
         
         const activePackage = getActivePackage(enabledModules);
@@ -331,13 +361,17 @@ export default function ManajemenModulAdmin() {
       
       localStorage.setItem('simdesta_enabled_modules', JSON.stringify(enabledModules));
       
+      const currentSettings = await fetchSettings(true, selectedAppId);
+      if (currentSettings) {
+        setSettingsCache({ ...currentSettings, active_modules: enabledModules, paket: getActivePackage(enabledModules) });
+      }
+      
       toast({
         title: 'Pengaturan Tersimpan',
         description: `Modul aplikasi untuk ${clients.find(c => c.app_id === selectedAppId)?.nama_desa || selectedAppId} telah diperbarui.`,
         variant: 'default',
       });
       
-      // Reload clients to get updated package
       loadClients();
     } catch (e) {
       console.error('Failed to save:', e);
@@ -359,9 +393,8 @@ export default function ManajemenModulAdmin() {
     
     setEnabledModules(preset.modules);
     
-    // Auto-save
     try {
-      if (typeof window !== 'undefined' && window.__SUPABASE_CONFIGURED__) {
+      if (true) {
         const entity = createSupabaseEntity('WebsiteSetting');
         const list = await entity.filter({ app_id: selectedAppId }, { limit: 1 });
         
@@ -384,6 +417,11 @@ export default function ManajemenModulAdmin() {
       
       localStorage.setItem('simdesta_enabled_modules', JSON.stringify(preset.modules));
       
+      const currentSettings = await fetchSettings(true, selectedAppId);
+      if (currentSettings) {
+        setSettingsCache({ ...currentSettings, active_modules: preset.modules, paket: presetKey });
+      }
+      
       toast({
         title: `Preset ${preset.name} Diterapkan`,
         description: `Semua modul ${preset.name.toLowerCase()} telah diaktifkan dan disimpan.`,
@@ -401,8 +439,13 @@ export default function ManajemenModulAdmin() {
     }
   };
 
-  const handleCreateClient = async () => {
-    if (!newClientAppId.trim() || !newClientNamaDesa.trim()) {
+  const handleCreateClient = async (overrideData) => {
+    const targetAppId = String(overrideData?.appId || overrideData?.kode_desa || newClientAppId || '').trim().toLowerCase();
+    const targetNamaDesa = String(overrideData?.namaDesa || overrideData?.nama_desa || newClientNamaDesa || '').trim();
+    console.log('[ManajemenKlien] Step 1 Validated:', { targetAppId, targetNamaDesa });
+
+    if (!targetAppId || !targetNamaDesa) {
+      console.warn('[ManajemenKlien] Validation failed: empty targetAppId or targetNamaDesa', { targetAppId, targetNamaDesa });
       toast({
         title: 'Input Tidak Lengkap',
         description: 'App ID dan Nama Desa wajib diisi.',
@@ -410,9 +453,9 @@ export default function ManajemenModulAdmin() {
       });
       return;
     }
-    
-    // Validate app_id format (lowercase, alphanumeric, hyphen)
-    if (!/^[a-z0-9-]+$/.test(newClientAppId)) {
+
+    if (!/^[a-z0-9-]+$/.test(targetAppId)) {
+      console.warn('[ManajemenKlien] Validation failed: invalid targetAppId format', { targetAppId });
       toast({
         title: 'Format App ID Tidak Valid',
         description: 'App ID hanya boleh berisi huruf kecil, angka, dan tanda hubung (-).',
@@ -420,9 +463,10 @@ export default function ManajemenModulAdmin() {
       });
       return;
     }
-    
-    // Check if already exists
-    if (clients.some(c => c.app_id === newClientAppId)) {
+
+    const isOverride = !!overrideData;
+    if (!isOverride && clients.some(c => c.app_id === targetAppId)) {
+      console.warn('[ManajemenKlien] Validation failed: appId already exists', { targetAppId });
       toast({
         title: 'App ID Sudah Ada',
         description: 'App ID ini sudah digunakan. Gunakan App ID yang berbeda.',
@@ -430,40 +474,66 @@ export default function ManajemenModulAdmin() {
       });
       return;
     }
-    
-    setIsCreatingClient(true);
+
     try {
-      if (typeof window !== 'undefined' && window.__SUPABASE_CONFIGURED__) {
-        const entity = createSupabaseEntity('WebsiteSetting');
-        const payload = {
-          app_id: newClientAppId,
-          nama_desa: newClientNamaDesa,
-          active_modules: Object.keys(ALL_MODULES), // Default all modules active
-          paket: 'premium',
-        };
-        await entity.create(payload);
+      const payload = {
+        app_id: targetAppId,
+        nama_desa: targetNamaDesa,
+        active_modules: Object.keys(ALL_MODULES),
+        paket: 'premium',
+      };
+
+      console.log('[ManajemenKlien] Calling entity.create...', payload);
+
+      const entity = createSupabaseEntity('WebsiteSetting');
+      const result = await entity.create(payload);
+
+      console.log('[ManajemenKlien] DB Create Response:', result);
+      if (result && result.error) {
+        throw result.error;
       }
-      
+
+      const newClient = { ...payload, id: result.data?.id || 'temp-' + Date.now() };
+
+      setClients(prev => {
+        if (prev.some(c => c.app_id === targetAppId)) return prev;
+        return [...prev, newClient];
+      });
+      setSelectedAppId(targetAppId);
+      setEnabledModules(Object.keys(ALL_MODULES));
+
       toast({
         title: 'Klien Baru Dibuat',
-        description: `${newClientNamaDesa} (${newClientAppId}) telah ditambahkan.`,
+        description: `${targetNamaDesa} (${targetAppId}) telah ditambahkan dan dipilih.`,
         variant: 'default',
       });
-      
+
       setShowAddClientDialog(false);
       setNewClientAppId('');
       setNewClientNamaDesa('');
-      loadClients();
+      setShowReferensiDialog(false);
+
+      loadClients(targetAppId);
     } catch (e) {
-      console.error('Failed to create client:', e);
+      console.error('[ManajemenKlien] Failed to create client:', e);
       toast({
         title: 'Gagal Membuat Klien',
-        description: 'Terjadi kesalahan saat menyimpan ke database.',
+        description: e?.message || 'Terjadi kesalahan saat menyimpan ke database.',
         variant: 'destructive',
       });
-    } finally {
-      setIsCreatingClient(false);
     }
+  };
+
+  // Callback when user selects a desa from Referensi dialog for a new client
+  const handleSelectDesaFromReferensi = (desa) => {
+    console.log('[ManajemenKlien] Selected Desa from Referensi:', desa);
+    // Pass data directly to handleCreateClient to avoid stale state closure
+    handleCreateClient({
+      appId: desa.kode_desa,
+      namaDesa: `Desa ${desa.nama_desa}`,
+      kode_desa: desa.kode_desa,
+      nama_desa: desa.nama_desa
+    });
   };
 
   const currentPackage = getActivePackage(enabledModules);
@@ -490,20 +560,33 @@ export default function ManajemenModulAdmin() {
   return (
     <div className="p-6">
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-xl font-bold">Manajemen Klien</h2>
-        <Button onClick={handleSave} variant={saved ? 'secondary' : 'default'} disabled={saved || isLoading}>
-          {saved ? (
-            <>
-              <CheckCircle2 className="w-4 h-4 mr-2" />
-              Tersimpan
-            </>
-          ) : (
-            <>
-              <Save className="w-4 h-4 mr-2" />
-              Simpan Perubahan
-            </>
-          )}
-        </Button>
+        <div>
+          <h2 className="text-xl font-bold">Manajemen Klien & Master Data Desa</h2>
+          <p className="text-sm text-muted-foreground">Kelola konfigurasi modul klien serta referensi ID 10 digit Kemendagri.</p>
+        </div>
+        <div className="flex items-center gap-3">
+          <Button 
+            variant="outline" 
+            onClick={() => setShowReferensiDialog(true)}
+            className="gap-2 border-primary/40 text-primary hover:bg-primary/5"
+          >
+            <BookOpen className="w-4 h-4" />
+            Referensi Kode Desa Kemendagri
+          </Button>
+          <Button onClick={handleSave} variant={saved ? 'secondary' : 'default'} disabled={saved || isLoading}>
+            {saved ? (
+              <>
+                <CheckCircle2 className="w-4 h-4 mr-2" />
+                Tersimpan
+              </>
+            ) : (
+              <>
+                <Save className="w-4 h-4 mr-2" />
+                Simpan Perubahan
+              </>
+            )}
+          </Button>
+        </div>
       </div>
       
       <p className="text-muted-foreground mb-6 max-w-2xl">
@@ -525,11 +608,11 @@ export default function ManajemenModulAdmin() {
               </SelectTrigger>
               <SelectContent>
                 {isLoadingClients ? (
-                  <SelectItem value="" disabled>Memuat daftar klien...</SelectItem>
+                  <SelectItem value="__loading__" disabled>Memuat daftar klien...</SelectItem>
                 ) : (
                   clients.map(client => (
                     <SelectItem key={client.app_id} value={client.app_id}>
-                      {client.nama_desa} ({client.app_id})
+                      {client.app_id} - {client.nama_desa}
                     </SelectItem>
                   ))
                 )}
@@ -655,34 +738,49 @@ export default function ManajemenModulAdmin() {
         </Button>
       </div>
 
-      {/* Add Client Dialog */}
+      {/* Add Client Dialog with Autocomplete from Master Desa */}
       <Dialog open={showAddClientDialog} onOpenChange={setShowAddClientDialog}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent className="sm:max-w-[500px]">
           <DialogHeader>
             <DialogTitle>Tambah App ID Klien Baru</DialogTitle>
             <DialogDescription>
-              Buat konfigurasi baru untuk klien desa. App ID akan digunakan sebagai identifier unik (subdomain).
+              Buat konfigurasi baru untuk klien desa. Gunakan tombol referensi di bawah untuk memilih dari Master Data Kemendagri 10 digit.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
-              <Label htmlFor="app_id">App ID *</Label>
+              <div className="flex items-center justify-between">
+                <Label htmlFor="app_id">App ID / Kode Desa 10 Digit *</Label>
+                <Button
+                  type="button"
+                  variant="link"
+                  size="sm"
+                  className="h-auto p-0 text-xs text-primary"
+                  onClick={() => {
+                    setShowAddClientDialog(false);
+                    setShowReferensiDialog(true);
+                  }}
+                >
+                  <Search className="w-3 h-3 mr-1" />
+                  Cari dari Master Kemendagri
+                </Button>
+              </div>
               <Input
                 id="app_id"
-                placeholder="contoh: desa-mandalasari"
+                placeholder="contoh: 3217082005"
                 value={newClientAppId}
                 onChange={(e) => setNewClientAppId(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
                 disabled={isCreatingClient}
               />
               <p className="text-xs text-muted-foreground">
-                Hanya huruf kecil, angka, dan tanda hubung (-). Contoh: desa-mandalasari, tagogapu
+                Kode 10 digit resmi Kemendagri (misal: 3217082005) atau huruf kecil berselancar (-).
               </p>
             </div>
             <div className="grid gap-2">
               <Label htmlFor="nama_desa">Nama Desa *</Label>
               <Input
                 id="nama_desa"
-                placeholder="Desa Mandalasari"
+                placeholder="Desa Tagog Apu"
                 value={newClientNamaDesa}
                 onChange={(e) => setNewClientNamaDesa(e.target.value)}
                 disabled={isCreatingClient}
@@ -690,15 +788,22 @@ export default function ManajemenModulAdmin() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowAddClientDialog(false)} disabled={isCreatingClient}>
+            <Button type="button" variant="outline" onClick={() => setShowAddClientDialog(false)} disabled={isCreatingClient}>
               Batal
             </Button>
-            <Button onClick={handleCreateClient} disabled={isCreatingClient}>
+            <Button type="button" onClick={handleCreateClient} disabled={isCreatingClient}>
               {isCreatingClient ? 'Membuat...' : 'Buat Klien'}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Master Desa Referensi Dialog */}
+      <MasterDesaReferensiDialog
+        open={showReferensiDialog}
+        onOpenChange={setShowReferensiDialog}
+        onSelectDesa={handleSelectDesaFromReferensi}
+      />
     </div>
   );
 }

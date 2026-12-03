@@ -8,6 +8,7 @@ import { fetchAspirasiStats } from '@/lib/aspirasiStats';
 import { fetchSuratStats } from '@/lib/suratStats';
 import { fetchUsulanStats } from '@/lib/usulanStats';
 import useWebsiteSettings from '@/hooks/useWebsiteSettings';
+import useActiveModules from '@/hooks/useActiveModules';
 import BerandaRealisasi from '@/components/public/BerandaRealisasi';
 import BerandaUmkm from '@/components/public/BerandaUmkm';
 import PendudukStatsGrid from '@/components/penduduk/PendudukStatsGrid';
@@ -40,6 +41,7 @@ export default function Beranda() {
   const [loading, setLoading] = useState(true);
   const [showDetailDemografi, setShowDetailDemografi] = useState(false);
   const { settings } = useWebsiteSettings();
+  const { isModuleActive, loading: modulesLoading } = useActiveModules();
 
   useEffect(() => {
     (async () => {
@@ -185,21 +187,23 @@ export default function Beranda() {
       <section className="max-w-7xl mx-auto px-4">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {[
-            { icon: Users, label: 'Penduduk', value: totalPenduduk.toLocaleString('id-ID'), sub: `${lakiLaki}L / ${perempuan}P · ${totalKK} KK` },
-            { icon: Store, label: 'UMKM Aktif', value: umkmItems.length, sub: 'Marketplace desa' },
+            { icon: Users, label: 'Penduduk', value: totalPenduduk.toLocaleString('id-ID'), sub: `${lakiLaki}L / ${perempuan}P · ${totalKK} KK`, module: 'penduduk' },
+            { icon: Store, label: 'UMKM Aktif', value: umkmItems.length, sub: 'Marketplace desa', module: 'umkm' },
             {
               icon: FileText,
               label: 'Layanan Surat',
               value: (data.suratStats?.total || 0).toLocaleString('id-ID'),
               sub: `${data.suratStats?.diproses || 0} diproses · ${data.suratStats?.selesai || 0} selesai`,
+              module: 'surat'
             },
             {
               icon: MessagesSquare,
               label: 'Aspirasi Warga',
               value: (data.aspirasiStats?.total || 0).toLocaleString('id-ID'),
               sub: `${data.aspirasiStats?.diproses || 0} diproses · ${data.aspirasiStats?.selesai || 0} selesai`,
+              module: 'aspirasi'
             },
-          ].map((s) => (
+          ].filter(s => !s.module || isModuleActive(s.module)).map((s) => (
             <div key={s.label} className="rounded-2xl bg-white border border-slate-200/80 p-3.5 sm:p-6 shadow-sm hover:shadow-md transition-all">
               <div className="w-8 h-8 sm:w-11 sm:h-11 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center mb-2">
                 <s.icon className="w-5 h-5 sm:w-6 sm:h-6" />
@@ -220,169 +224,191 @@ export default function Beranda() {
           <p className="text-slate-600 text-sm mt-1">Akses berbagai layanan pemerintahan desa secara transparan dan efisien</p>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {services.map((s) => (
-            <Link
-              key={s.to}
-              to={s.to}
-              className="group rounded-2xl bg-white border border-slate-200/80 p-5 shadow-sm hover:shadow-lg hover:border-teal-500 transition-all flex flex-col justify-between"
-            >
-              <div>
-                <div className="w-10 h-10 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center mb-3 group-hover:bg-teal-600 group-hover:text-white transition-colors">
-                  <s.icon className="w-5 h-5" />
+          {services.map((s) => {
+            // Map service routes to module keys
+            const serviceModuleMap = {
+              '/layanan-surat': 'surat',
+              '/marketplace-umkm': 'umkm',
+              '/rencana-pembangunan': 'pembangunan',
+              '/transparansi-apbdes': 'apbdes',
+            };
+            const moduleKey = serviceModuleMap[s.to];
+            if (moduleKey && !isModuleActive(moduleKey)) return null;
+            return (
+              <Link
+                key={s.to}
+                to={s.to}
+                className="group rounded-2xl bg-white border border-slate-200/80 p-5 shadow-sm hover:shadow-lg hover:border-teal-500 transition-all flex flex-col justify-between"
+              >
+                <div>
+                  <div className="w-10 h-10 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center mb-3 group-hover:bg-teal-600 group-hover:text-white transition-colors">
+                    <s.icon className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-bold text-lg text-slate-900 mb-1">{s.label}</h3>
+                  <p className="text-sm text-slate-500">{s.desc}</p>
                 </div>
-                <h3 className="font-bold text-lg text-slate-900 mb-1">{s.label}</h3>
-                <p className="text-sm text-slate-500">{s.desc}</p>
-              </div>
-              <span className="inline-flex items-center gap-1 text-sm text-teal-600 font-semibold mt-4 group-hover:gap-1.5 transition-all">
-                Akses Layanan <ArrowRight className="w-4 h-4" />
-              </span>
-            </Link>
-          ))}
+                <span className="inline-flex items-center gap-1 text-sm text-teal-600 font-semibold mt-4 group-hover:gap-1.5 transition-all">
+                  Akses Layanan <ArrowRight className="w-4 h-4" />
+                </span>
+              </Link>
+            );
+          })}
         </div>
       </section>
 
       {/* Koleksi Produk UMKM */}
-      <div className="max-w-7xl mx-auto px-4 mb-8">
-        <BerandaUmkm items={umkmItems} />
-      </div>
+      {isModuleActive('umkm') && (
+        <div className="max-w-7xl mx-auto px-4 mb-8">
+          <BerandaUmkm items={umkmItems} />
+        </div>
+      )}
 
       {/* Data Kependudukan */}
-      <section className="w-full px-4 py-6" style={{ width: '100%', maxWidth: '100%', display: 'block' }}>
-        <div className="mb-4" style={{ width: '100%', maxWidth: '100%', display: 'block' }}>
-          <span className="text-teal-600 text-xs font-bold uppercase tracking-wider bg-teal-50 px-3 py-1 rounded-full">STATISTIK DESA</span>
-          <h2 className="text-2xl md:text-3xl font-extrabold text-slate-900 mt-2">Data Kependudukan Desa</h2>
-          <p className="text-slate-600 text-sm">Demografi warga berdasarkan basis data kependudukan terkini</p>
-        </div>
-        <div className="mb-6" style={{ width: '100%', maxWidth: '100%', display: 'block' }}>
-          <PendudukStatsGrid stats={data.pendudukStats} />
-        </div>
-        <div className="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm w-full" style={{ width: '100%', maxWidth: 'none', display: 'block' }}>
-          <div className="w-full" style={{ width: '100%', maxWidth: 'none', display: 'block' }}>
-            <h3 className="font-bold text-lg mb-4">Grafik Demografi</h3>
-            <button
-              onClick={() => setShowDetailDemografi(!showDetailDemografi)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/50 px-3 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 transition-colors w-full"
-              style={{ width: '100%' }}
-            >
-              {showDetailDemografi ? (
-                <>
-                  <ChevronUp className="w-4 h-4" />
-                  Sembunyikan Detail Grafik
-                </>
-              ) : (
-                <>
-                  <ChevronDown className="w-4 h-4" />
-                  Lihat Detail Grafik Demografi
-                </>
-              )}
-            </button>
+      {isModuleActive('penduduk') && (
+        <section className="w-full px-4 py-6" style={{ width: '100%', maxWidth: '100%', display: 'block' }}>
+          <div className="mb-4" style={{ width: '100%', maxWidth: '100%', display: 'block' }}>
+            <span className="text-teal-600 text-xs font-bold uppercase tracking-wider bg-teal-50 px-3 py-1 rounded-full">STATISTIK DESA</span>
+            <h2 className="text-2xl md:text-3xl font-extrabold text-slate-900 mt-2">Data Kependudukan Desa</h2>
+            <p className="text-slate-600 text-sm">Demografi warga berdasarkan basis data kependudukan terkini</p>
           </div>
-          
-          {showDetailDemografi && (
-            <PendudukCharts stats={data.pendudukStats} />
-          )}
-        </div>
-      </section>
+          <div className="mb-6" style={{ width: '100%', maxWidth: '100%', display: 'block' }}>
+            <PendudukStatsGrid stats={data.pendudukStats} />
+          </div>
+          <div className="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm w-full" style={{ width: '100%', maxWidth: 'none', display: 'block' }}>
+            <div className="w-full" style={{ width: '100%', maxWidth: 'none', display: 'block' }}>
+              <h3 className="font-bold text-lg mb-4">Grafik Demografi</h3>
+              <button
+                onClick={() => setShowDetailDemografi(!showDetailDemografi)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/50 px-3 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 transition-colors w-full"
+                style={{ width: '100%' }}
+              >
+                {showDetailDemografi ? (
+                  <>
+                    <ChevronUp className="w-4 h-4" />
+                    Sembunyikan Detail Grafik
+                  </>
+                ) : (
+                  <>
+                    <ChevronDown className="w-4 h-4" />
+                    Lihat Detail Grafik Demografi
+                  </>
+                )}
+              </button>
+            </div>
+            
+            {showDetailDemografi && (
+              <PendudukCharts stats={data.pendudukStats} />
+            )}
+          </div>
+        </section>
+      )}
 
       {/* APBDes & Realisasi */}
-      <section className="max-w-7xl mx-auto px-4 py-10">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-          <div className="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
-            <div>
-              <span className="text-teal-600 text-xs font-bold uppercase tracking-wider bg-teal-50 px-3 py-1 rounded-full">KEUANGAN DESA</span>
-              <h3 className="font-extrabold text-xl text-slate-900 mt-2 mb-1">APBDes 2026</h3>
-              <p className="text-sm text-slate-500 mb-4">Ringkasan anggaran pendapatan dan belanja desa</p>
-              
-              <div className="space-y-4">
-                <div className="flex items-center justify-between p-4 rounded-xl bg-emerald-50/80 border border-emerald-100">
-                  <div className="min-w-0">
-                    <p className="text-xs font-medium text-emerald-800">Total Pendapatan</p>
-                    <p className="text-sm sm:text-lg font-extrabold text-emerald-700 truncate">{formatRupiah(totalPendapatan)}</p>
+      {(isModuleActive('apbdes') || isModuleActive('realisasi')) && (
+        <section className="max-w-7xl mx-auto px-4 py-10">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            {isModuleActive('apbdes') && (
+              <div className="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+                <div>
+                  <span className="text-teal-600 text-xs font-bold uppercase tracking-wider bg-teal-50 px-3 py-1 rounded-full">KEUANGAN DESA</span>
+                  <h3 className="font-extrabold text-xl text-slate-900 mt-2 mb-1">APBDes 2026</h3>
+                  <p className="text-sm text-slate-500 mb-4">Ringkasan anggaran pendapatan dan belanja desa</p>
+                  
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between p-4 rounded-xl bg-emerald-50/80 border border-emerald-100">
+                      <div className="min-w-0">
+                        <p className="text-xs font-medium text-emerald-800">Total Pendapatan</p>
+                        <p className="text-sm sm:text-lg font-extrabold text-emerald-700 truncate">{formatRupiah(totalPendapatan)}</p>
+                      </div>
+                      <Wallet className="w-7 h-7 text-emerald-600 flex-shrink-0" />
+                    </div>
+                    <div className="flex items-center justify-between p-4 rounded-xl bg-amber-50/80 border border-amber-100">
+                      <div className="min-w-0">
+                        <p className="text-xs font-medium text-amber-800">Total Belanja</p>
+                        <p className="text-sm sm:text-lg font-extrabold text-amber-700 truncate">{formatRupiah(totalBelanja)}</p>
+                      </div>
+                      <Wallet className="w-7 h-7 text-amber-600 flex-shrink-0" />
+                    </div>
                   </div>
-                  <Wallet className="w-7 h-7 text-emerald-600 flex-shrink-0" />
                 </div>
-                <div className="flex items-center justify-between p-4 rounded-xl bg-amber-50/80 border border-amber-100">
-                  <div className="min-w-0">
-                    <p className="text-xs font-medium text-amber-800">Total Belanja</p>
-                    <p className="text-sm sm:text-lg font-extrabold text-amber-700 truncate">{formatRupiah(totalBelanja)}</p>
-                  </div>
-                  <Wallet className="w-7 h-7 text-amber-600 flex-shrink-0" />
-                </div>
+                <Link to="/transparansi-apbdes" className="mt-5 inline-flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-teal-50 text-teal-700 font-semibold text-sm hover:bg-teal-100 transition-colors">
+                  Lihat Rincian Transparansi APBDes <ArrowRight className="w-4 h-4" />
+                </Link>
               </div>
-            </div>
-            <Link to="/transparansi-apbdes" className="mt-5 inline-flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-teal-50 text-teal-700 font-semibold text-sm hover:bg-teal-100 transition-colors">
-              Lihat Rincian Transparansi APBDes <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
+            )}
 
-          <div className="lg:col-span-2 rounded-2xl bg-white border border-slate-200 p-5 shadow-sm">
-            <BerandaRealisasi items={realisasiItems} />
+            {isModuleActive('realisasi') && (
+              <div className={`rounded-2xl bg-white border border-slate-200 p-5 shadow-sm ${isModuleActive('apbdes') ? 'lg:col-span-2' : ''}`}>
+                <BerandaRealisasi items={realisasiItems} />
+              </div>
+            )}
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Rencana & Usulan Pembangunan (RKPDesa) */}
-      <section className="max-w-7xl mx-auto px-4 py-10" id="rencana-pembangunan">
-        <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-sm flex flex-col justify-between">
-          <div className="flex justify-between items-start mb-6">
-            <div>
-              <span className="text-teal-600 text-xs font-bold uppercase tracking-wider bg-teal-50 px-3 py-1 rounded-full">RENCANA PEMBANGUNAN</span>
-              <h3 className="font-extrabold text-xl text-slate-900 mt-2 mb-1">Usulan Pembangunan (RKPDesa)</h3>
-              <p className="text-sm text-slate-500 mb-4">Rencana kerja pembangunan desa tahunan yang disusun secara partisipatif</p>
-            </div>
-            <Link to="/rencana-pembangunan" className="inline-flex items-center gap-2 text-teal-600 font-medium text-sm hover:text-teal-700 transition-colors">
-              Lihat Detail <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
-          
-          {/* 4 Statistik Cards */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
-            <div className="rounded-xl bg-teal-50/80 border border-teal-100 p-4">
-              <p className="text-xs font-medium text-teal-800">Total Usulan</p>
-              <p className="text-sm sm:text-lg font-extrabold text-teal-900">{usulanStats.total.toLocaleString('id-ID')}</p>
-            </div>
-            <div className="rounded-xl bg-emerald-50/80 border border-emerald-100 p-4">
-              <p className="text-xs font-medium text-emerald-800">Disetujui / Masuk RKP</p>
-              <p className="text-sm sm:text-lg font-extrabold text-emerald-900">{usulanStats.disetujui.toLocaleString('id-ID')}</p>
-            </div>
-            <div className="rounded-xl bg-amber-50/80 border border-amber-100 p-4">
-              <p className="text-xs font-medium text-amber-800">Estimasi Anggaran</p>
-              <p className="text-sm sm:text-lg font-extrabold text-amber-900 text-nowrap tabular-nums">{formatRupiah(usulanStats.totalAnggaran)}</p>
-            </div>
-            <div className="rounded-xl bg-blue-50/80 border border-blue-100 p-4">
-              <p className="text-xs font-medium text-blue-800">Sedang Diverifikasi</p>
-              <p className="text-sm sm:text-lg font-extrabold text-blue-900">{Object.entries(usulanStats.status).reduce((sum, [status, count]) => sum + (status.includes('Diajukan') || status.includes('Diverifikasi') ? count : 0), 0).toLocaleString('id-ID')}</p>
-            </div>
-          </div>
-          
-          {/* Chart Analitik */}
-          {usulanStats.items.length > 0 && (
-            <section className="mb-6">
-              <h3 className="font-bold text-lg text-slate-900 mb-4">Grafik Usulan per Bidang</h3>
-              <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
-                <div className="max-w-2xl mx-auto">
-                  <ResponsiveContainer width="100%" height={300}>
-                    <BarChart data={Object.entries(usulanStats.kategori).map(([name, value]) => ({ name, value }))} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
-                      <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
-                      <XAxis dataKey="name" tick={{ fontSize: 10 }} angle={-25} textAnchor="end" height={70} interval={0} />
-                      <YAxis tick={{ fontSize: 11 }} allowDecimals={false} />
-                      <Tooltip />
-                      <Bar dataKey="value" fill="hsl(160 58% 32%)" radius={[4, 4, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
+      {isModuleActive('pembangunan') && (
+        <section className="max-w-7xl mx-auto px-4 py-10" id="rencana-pembangunan">
+          <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-sm flex flex-col justify-between">
+            <div className="flex justify-between items-start mb-6">
+              <div>
+                <span className="text-teal-600 text-xs font-bold uppercase tracking-wider bg-teal-50 px-3 py-1 rounded-full">RENCANA PEMBANGUNAN</span>
+                <h3 className="font-extrabold text-xl text-slate-900 mt-2 mb-1">Usulan Pembangunan (RKPDesa)</h3>
+                <p className="text-sm text-slate-500 mb-4">Rencana kerja pembangunan desa tahunan yang disusun secara partisipatif</p>
               </div>
-            </section>
-          )}
-          
-          {/* 3 Priority Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-            {usulanStats.items.slice(0, 3).map((usulan, idx) => (
-              <div key={usulan.id || idx} className="bg-card rounded-xl border border-border overflow-hidden">
-                <div className="p-5">
-                  <div className="flex items-start justify-between gap-2 mb-2">
-                    <h4 className="font-bold text-base text-foreground line-clamp-2">{usulan.nama_kegiatan || usulan.judul_usulan || 'Tanpa Judul'}</h4>
-                    <span className={`text-xs px-2.5 py-1 rounded-full font-medium whitespace-nowrap ${
+              <Link to="/rencana-pembangunan" className="inline-flex items-center gap-2 text-teal-600 font-medium text-sm hover:text-teal-700 transition-colors">
+                Lihat Detail <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+            
+            {/* 4 Statistik Cards */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+              <div className="rounded-xl bg-teal-50/80 border border-teal-100 p-4">
+                <p className="text-xs font-medium text-teal-800">Total Usulan</p>
+                <p className="text-sm sm:text-lg font-extrabold text-teal-900">{usulanStats.total.toLocaleString('id-ID')}</p>
+              </div>
+              <div className="rounded-xl bg-emerald-50/80 border border-emerald-100 p-4">
+                <p className="text-xs font-medium text-emerald-800">Disetujui / Masuk RKP</p>
+                <p className="text-sm sm:text-lg font-extrabold text-emerald-900">{usulanStats.disetujui.toLocaleString('id-ID')}</p>
+              </div>
+              <div className="rounded-xl bg-amber-50/80 border border-amber-100 p-4">
+                <p className="text-xs font-medium text-amber-800">Estimasi Anggaran</p>
+                <p className="text-sm sm:text-lg font-extrabold text-amber-900 text-nowrap tabular-nums">{formatRupiah(usulanStats.totalAnggaran)}</p>
+              </div>
+              <div className="rounded-xl bg-blue-50/80 border border-blue-100 p-4">
+                <p className="text-xs font-medium text-blue-800">Sedang Diverifikasi</p>
+                <p className="text-sm sm:text-lg font-extrabold text-blue-900">{Object.entries(usulanStats.status).reduce((sum, [status, count]) => sum + (status.includes('Diajukan') || status.includes('Diverifikasi') ? count : 0), 0).toLocaleString('id-ID')}</p>
+              </div>
+            </div>
+            
+            {/* Chart Analitik */}
+            {usulanStats.items.length > 0 && (
+              <section className="mb-6">
+                <h3 className="font-bold text-lg text-slate-900 mb-4">Grafik Usulan per Bidang</h3>
+                <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+                  <div className="max-w-2xl mx-auto">
+                    <ResponsiveContainer width="100%" height={300}>
+                      <BarChart data={Object.entries(usulanStats.kategori).map(([name, value]) => ({ name, value }))} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
+                        <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
+                        <XAxis dataKey="name" tick={{ fontSize: 10 }} angle={-25} textAnchor="end" height={70} interval={0} />
+                        <YAxis tick={{ fontSize: 11 }} allowDecimals={false} />
+                        <Tooltip />
+                        <Bar dataKey="value" fill="hsl(160 58% 32%)" radius={[4, 4, 0, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+              </section>
+            )}
+            
+            {/* 3 Priority Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+              {usulanStats.items.slice(0, 3).map((usulan, idx) => (
+                <div key={usulan.id || idx} className="bg-card rounded-xl border border-border overflow-hidden">
+                  <div className="p-5">
+                    <div className="flex items-start justify-between gap-2 mb-2">
+                      <h4 className="font-bold text-base text-foreground line-clamp-2">{usulan.nama_kegiatan || usulan.judul_usulan || 'Tanpa Judul'}</h4>
+                      <span className={`text-xs px-2.5 py-1 rounded-full font-medium whitespace-nowrap ${
                       usulan.status === 'Disetujui' ? 'bg-emerald-100 text-emerald-700' :
                       usulan.status === 'Masuk RKP' ? 'bg-blue-100 text-blue-700' :
                       usulan.status === 'Ditolak' ? 'bg-red-100 text-red-700' :
@@ -426,9 +452,10 @@ export default function Beranda() {
           </Link>
         </div>
       </section>
+      )}
 
       {/* Profile teaser */}
-      {profil && (
+      {profil && isModuleActive('profil') && (
         <section className="max-w-7xl mx-auto px-4 py-10">
           <div className="rounded-3xl bg-gradient-to-br from-teal-700 to-teal-900 p-6 md:p-10 text-white shadow-xl grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
             <div>

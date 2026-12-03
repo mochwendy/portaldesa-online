@@ -1,18 +1,53 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Building2, MapPin, Phone, Mail } from 'lucide-react';
 import { Image } from '@/components/ui/image';
 import useWebsiteSettings from '@/hooks/useWebsiteSettings';
+import useActiveModules from '@/hooks/useActiveModules';
 import { DEFAULT_FOOTER_LINKS, parseFooterLinks, getValidNamaDesa } from '@/lib/websiteSettings';
+
+// Module to route mapping for public pages (footer links)
+const FOOTER_MODULE_ROUTES = {
+  '/': 'dashboard',
+  '/profil-desa': 'profil',
+  '/perangkat-desa': 'perangkat',
+  '/berita': 'berita',
+  '/rencana-pembangunan': 'pembangunan',
+  '/transparansi-apbdes': 'apbdes',
+  '/layanan-surat': 'surat',
+  '/marketplace-umkm': 'umkm',
+  '/aspirasi': 'aspirasi',
+  '/pengumuman': 'pengumuman',
+  '/kontak-darurat': 'kontak_darurat',
+  '/realisasi-pembangunan': 'realisasi',
+};
 
 export default function PublicFooter() {
   const { settings } = useWebsiteSettings();
+  const { isModuleActive, loading: modulesLoading } = useActiveModules();
   const savedLinks = parseFooterLinks(settings.footer_links);
   const links = savedLinks.length > 0 ? savedLinks : DEFAULT_FOOTER_LINKS;
   const narasi = settings.footer_narasi || '';
   const copyright =
     settings.footer_copyright ||
     `© ${new Date().getFullYear()} SIMDESTA - PEMERINTAH DESA ${getValidNamaDesa(settings).toUpperCase()}.`;
+
+  // Filter links by active modules
+  const filteredLinks = useMemo(() => {
+    if (modulesLoading) return [];
+    return links.filter((link) => {
+      // External links always shown
+      if (/^https?:\/\//i.test(link.url)) return true;
+      // Home always shown
+      if (link.url === '/') return true;
+      // Check if module is active
+      const moduleKey = FOOTER_MODULE_ROUTES[link.url];
+      if (moduleKey && !isModuleActive(moduleKey)) {
+        return false;
+      }
+      return true;
+    });
+  }, [links, isModuleActive, modulesLoading]);
 
   return (
     <footer className="bg-primary text-primary-foreground mt-16">
@@ -37,26 +72,33 @@ export default function PublicFooter() {
 
           <div>
             <h4 className="font-bold text-sm mb-4 uppercase tracking-wider text-primary-foreground/90">Tautan Cepat</h4>
-            <ul className="space-y-2 text-sm">
-              {links.map((link, index) => (
-                <li key={`${link.url}-${index}`}>
-                  {/^https?:\/\//i.test(link.url) ? (
-                    <a
-                      href={link.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-primary-foreground/70 hover:text-accent transition-colors"
-                    >
-                      {link.label || link.url}
-                    </a>
-                  ) : (
-                    <Link to={link.url || '/'} className="text-primary-foreground/70 hover:text-accent transition-colors">
-                      {link.label || link.url}
-                    </Link>
-                  )}
-                </li>
-              ))}
-            </ul>
+            {modulesLoading ? (
+              <div className="flex items-center gap-2 text-sm text-primary-foreground/70">
+                <div className="w-4 h-4 border-2 border-accent border-t-transparent rounded-full animate-spin" />
+                <span>Memuat tautan...</span>
+              </div>
+            ) : (
+              <ul className="space-y-2 text-sm">
+                {filteredLinks.map((link, index) => (
+                  <li key={`${link.url}-${index}`}>
+                    {/^https?:\/\//i.test(link.url) ? (
+                      <a
+                        href={link.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-primary-foreground/70 hover:text-accent transition-colors"
+                      >
+                        {link.label || link.url}
+                      </a>
+                    ) : (
+                      <Link to={link.url || '/'} className="text-primary-foreground/70 hover:text-accent transition-colors">
+                        {link.label || link.url}
+                      </Link>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           <div>
