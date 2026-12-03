@@ -1,4 +1,5 @@
 import { supabase, isSupabaseConfigured, toNumber } from '@/lib/supabaseClient.js';
+import { getCurrentAppId } from '@/lib/tenantConfig.js';
 import { sendAspirasiPengajuanNotification } from '@/lib/whatsappService';
 
 function assertSupabase() {
@@ -290,6 +291,18 @@ function applyJsonbFilter(queryBuilder, queryObj) {
     return queryBuilder;
 }
 
+
+const TENANT_EXEMPT_TABLES = new Set(["WebsiteSetting", "master_desa_kemendagri", "UserGroup"]);
+
+function applyTenantIsolation(queryBuilder, tableName, explicitAppId = null) {
+    if (TENANT_EXEMPT_TABLES.has(tableName)) return queryBuilder;
+    const activeAppId = String(explicitAppId || getCurrentAppId() || "default").trim().toLowerCase();
+    if (activeAppId === "default" || activeAppId === "tagogapu") {
+        return queryBuilder.or("data->>app_id.eq.default,data->>app_id.eq.tagogapu,data->>app_id.is.null");
+    }
+    return queryBuilder.filter("data->>app_id", "eq", activeAppId);
+}
+
 export function createSupabaseEntity(tableName) {
     assertSupabase();
 
@@ -299,6 +312,7 @@ export function createSupabaseEntity(tableName) {
     async function list(sort = '-created_at', limit = undefined) {
         try {
             let query = supabase.from(tableName).select('*');
+            query = applyTenantIsolation(query, tableName);
             query = applySortAndLimit(query, sort, limit);
             const { data, error } = await query;
             if (error) throw error;
@@ -334,6 +348,7 @@ export function createSupabaseEntity(tableName) {
             }
             
             let query = supabase.from(tableName).select('*', { count: 'exact' });
+            query = applyTenantIsolation(query, tableName, queryObj?.app_id);
             
             if (isPenduduk && searchTerm) {
                 const term = `%${searchTerm}%`;
@@ -391,9 +406,13 @@ export function createSupabaseEntity(tableName) {
 
     async function create(payload) {
         try {
+            const currentTenantId = String(getCurrentAppId() || "default").trim().toLowerCase();
+            const enrichedPayload = (!TENANT_EXEMPT_TABLES.has(tableName) && payload && typeof payload === "object" && !payload.app_id)
+                ? { ...payload, app_id: currentTenantId }
+                : payload;
             const record = {
                 id: crypto.randomUUID(),
-                data: payload,
+                data: enrichedPayload,
                 created_at: new Date().toISOString(),
                 updated_at: new Date().toISOString()
             };
@@ -464,6 +483,8 @@ export function createSupabaseEntity(tableName) {
             }
             
             let query = supabase.from(tableName).select('id', { count: 'exact', head: true });
+            query = applyTenantIsolation(query, tableName, queryObj?.app_id);
+            query = applyTenantIsolation(query, tableName, queryObj?.app_id);
             
             // Handle Penduduk search
             if (isPenduduk && searchTerm) {

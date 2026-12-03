@@ -133,7 +133,7 @@ export async function fetchSettings(force = false, appId = null) {
         const rows = await loadLocalData('WebsiteSetting');
         if (rows.length > 0) {
           // Try to find matching app_id in local data
-          const matched = rows.find(r => (r.data?.app_id || r.app_id) === targetAppId) || rows[0];
+          const matched = rows.find(r => (r.data?.app_id || r.app_id) === targetAppId) || (targetAppId === "default" ? rows[0] : {});
           publish({ ...DEFAULT_SETTINGS, ...matched, app_id: targetAppId });
         } else {
           publish({ ...DEFAULT_SETTINGS, app_id: targetAppId });

@@ -1,6 +1,7 @@
 import { createSupabaseEntity } from '@/api/supabaseAdapter.js';
 import { loadLocalData } from './localData';
 import { isSupabaseConfigured } from '@/lib/supabaseClient.js';
+import { getCurrentAppId } from './tenantConfig';
 
 // Indikator kependudukan dihitung di server lewat fungsi publik, sehingga portal tetap tampil
 // untuk pengunjung yang belum login tanpa membuka data pribadi penduduk.
@@ -8,6 +9,7 @@ import { isSupabaseConfigured } from '@/lib/supabaseClient.js';
 const STATS_TTL = 60 * 1000;
 let statsCache = null;
 let statsCacheAt = 0;
+let statsCacheAppId = null;
 let summaryCache = null;
 
 // Cek apakah sedang di localhost (tanpa Base44 backend)
@@ -30,10 +32,12 @@ async function loadDemografiSummary() {
 }
 
 export async function fetchPendudukStats({ force = false } = {}) {
-  if (!force && statsCache && Date.now() - statsCacheAt < STATS_TTL) return statsCache;
+  const activeAppId = String(getCurrentAppId() || "default").trim().toLowerCase();
+  const isLegacyTagogapu = activeAppId === "default" || activeAppId === "tagogapu";
+  if (!force && statsCache && statsCacheAppId === activeAppId && Date.now() - statsCacheAt < STATS_TTL) return statsCache;
 
   // Fast path: load pre-computed summary JSON (<5KB, instant on Cloudflare Workers)
-  const summary = await loadDemografiSummary();
+  const summary = isLegacyTagogapu ? await loadDemografiSummary() : null;
   if (summary) {
     // Check if localStorage has newer Penduduk data
     let useSummary = true;
@@ -72,14 +76,14 @@ export async function fetchPendudukStats({ force = false } = {}) {
         wilayah: summary.wilayah || [],
       };
       statsCache = stats;
-      statsCacheAt = Date.now();
+      statsCacheAt = Date.now(); statsCacheAppId = activeAppId; statsCacheAppId = activeAppId;
       return stats;
     }
   }
 
   // Di localhost, langsung baca dari CSV lokal tanpa menghubungi API Base44
-  if (IS_LOCALHOST) {
-    const rows = await loadLocalData('Penduduk');
+  if (IS_LOCALHOST && isLegacyTagogapu) {
+    const rows = isLegacyTagogapu ? await loadLocalData('Penduduk') : [];
     const total = rows.length;
     const lakiLaki = rows.filter((r) => (r.jenis_kelamin || '').toLowerCase() === 'laki-laki').length;
     const perempuan = rows.filter((r) => (r.jenis_kelamin || '').toLowerCase() === 'perempuan').length;
@@ -114,7 +118,7 @@ export async function fetchPendudukStats({ force = false } = {}) {
     };
 
     statsCache = stats;
-    statsCacheAt = Date.now();
+    statsCacheAt = Date.now(); statsCacheAppId = activeAppId; statsCacheAppId = activeAppId;
     return stats;
   }
 
@@ -159,7 +163,7 @@ export async function fetchPendudukStats({ force = false } = {}) {
       };
       
       statsCache = stats;
-      statsCacheAt = Date.now();
+      statsCacheAt = Date.now(); statsCacheAppId = activeAppId; statsCacheAppId = activeAppId;
       return stats;
     } catch (e) {
       console.warn('Supabase fetchPendudukStats failed, falling back to summary/local', e);
@@ -185,12 +189,12 @@ export async function fetchPendudukStats({ force = false } = {}) {
       wilayah: summary.wilayah || [],
     };
     statsCache = stats;
-    statsCacheAt = Date.now();
+    statsCacheAt = Date.now(); statsCacheAppId = activeAppId; statsCacheAppId = activeAppId;
     return stats;
   }
 
   // Final fallback ke CSV lokal (jika API dan summary JSON gagal)
-  const rows = await loadLocalData('Penduduk');
+  const rows = isLegacyTagogapu ? await loadLocalData('Penduduk') : [];
   const total = rows.length;
   const lakiLaki = rows.filter((r) => (r.jenis_kelamin || '').toLowerCase() === 'laki-laki').length;
   const perempuan = rows.filter((r) => (r.jenis_kelamin || '').toLowerCase() === 'perempuan').length;
@@ -225,7 +229,7 @@ export async function fetchPendudukStats({ force = false } = {}) {
   };
 
   statsCache = stats;
-  statsCacheAt = Date.now();
+  statsCacheAt = Date.now(); statsCacheAppId = activeAppId; statsCacheAppId = activeAppId;
   return stats;
 }
 

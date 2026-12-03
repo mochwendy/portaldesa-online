@@ -206,10 +206,10 @@ export default function ManajemenModulAdmin() {
           });
         }
         
-        setClients(transformed);
+        const uniqueMap = new Map(); transformed.forEach(c => { const k = String(c.app_id).trim().toLowerCase(); const prev = uniqueMap.get(k); if (!prev || (Array.isArray(c.active_modules) && c.active_modules.length > 0)) uniqueMap.set(k, { ...prev, ...c, app_id: k }); }); const deduped = Array.from(uniqueMap.values()); setClients(deduped);
         
         const currentAppId = forcedAppId || getCurrentAppId();
-        const found = transformed.find(c => c.app_id === currentAppId);
+        const found = deduped.find(c => c.app_id === currentAppId);
         // Only update selectedAppId if found in DB results, otherwise keep forcedAppId (which was already set in state)
         if (found) {
           setSelectedAppId(found.app_id);
@@ -217,7 +217,7 @@ export default function ManajemenModulAdmin() {
           // Preserve forcedAppId (newly created client) even if not yet visible in DB query
           setSelectedAppId(forcedAppId);
         } else {
-          setSelectedAppId(transformed[0]?.app_id || 'default');
+          setSelectedAppId(deduped[0]?.app_id || 'default');
         }
       } else {
         const defaultClients = [
