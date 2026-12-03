@@ -12,12 +12,25 @@ export const HERO_OPTIONS = [
   { value: 'polos', label: 'Polos tanpa foto' },
 ];
 
-export function getValidNamaDesa(settings) {
-  const nama = settings?.nama_desa;
-  if (!nama || nama.trim() === '' || nama.toLowerCase() === 'default') {
+export function resolveNamaDesa(raw) {
+  if (!raw || typeof raw !== 'string') return 'SIMDESTA';
+  
+  let cleaned = raw.trim();
+  
+  // Remove "Pemerintah Desa " or "Desa " prefix (case-insensitive)
+  cleaned = cleaned.replace(/^(Pemerintah\s+Desa\s+|Desa\s+)/i, '').trim();
+  
+  // If result is empty, only "Desa", or "default", use fallback
+  if (!cleaned || cleaned.toLowerCase() === 'desa' || cleaned.toLowerCase() === 'default') {
     return 'SIMDESTA';
   }
-  return nama;
+  
+  return cleaned;
+}
+
+export function getValidNamaDesa(settings) {
+  const nama = settings?.nama_desa;
+  return resolveNamaDesa(nama);
 }
 
 export function getValidImageUrl(url) {

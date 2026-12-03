@@ -173,10 +173,12 @@ export default function UMKM() {
 
     if (editingId) {
       const entity = createSupabaseEntity('UMKM');
-      await entity.update(editingId, finalForm);
+      const updateResult = await entity.update(editingId, finalForm);
+      if (updateResult.error) throw updateResult.error;
     } else {
       const entity = createSupabaseEntity('UMKM');
-      await entity.create(finalForm);
+      const createResult = await entity.create(finalForm);
+      if (createResult.error) throw createResult.error;
     }
     setDialogOpen(false);
     load();

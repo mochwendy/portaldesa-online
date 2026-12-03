@@ -1,5 +1,16 @@
 import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import { isSupabaseConfigured, supabase } from '@/lib/supabaseClient';
+import { fetchSettings, getSettingsCache, resolveNamaDesa } from '@/lib/websiteSettings';
+import { getCurrentAppId } from '@/lib/tenantConfig';
+
+async function getNamaDesa() {
+  try {
+    const settings = getSettingsCache() || (await fetchSettings());
+    return resolveNamaDesa(settings?.nama_desa);
+  } catch {
+    return 'SIMDESTA';
+  }
+}
 
 function getEnv(key) {
   try {
@@ -7,6 +18,16 @@ function getEnv(key) {
   } catch {
     return '';
   }
+}
+
+function getGatewayConfigFromEnv() {
+  return {
+    apiUrl: getEnv('VITE_WA_GATEWAY_URL') || getEnv('VITE_WA_API_URL') || '',
+    apiToken: getEnv('VITE_WA_GATEWAY_TOKEN') || getEnv('VITE_WA_API_TOKEN') || '',
+    senderId: getEnv('VITE_WA_SENDER_ID') || '',
+    provider: getEnv('VITE_WA_PROVIDER') || 'fonnte',
+    enabled: getEnv('VITE_WA_ENABLED') === 'true',
+  };
 }
 
 function normalizePhoneIndonesia(phone) {
@@ -19,11 +40,12 @@ function normalizePhoneIndonesia(phone) {
 }
 
 async function getWaGatewayConfig() {
-  let apiUrl = getEnv('VITE_WA_API_URL') || '';
-  let apiToken = getEnv('VITE_WA_API_TOKEN') || '';
-  let senderId = getEnv('VITE_WA_SENDER_ID') || '';
-  let provider = getEnv('VITE_WA_PROVIDER') || 'fonnte';
-  let enabled = getEnv('VITE_WA_ENABLED') === 'true';
+  const envConfig = getGatewayConfigFromEnv();
+  let apiUrl = envConfig.apiUrl;
+  let apiToken = envConfig.apiToken;
+  let senderId = envConfig.senderId;
+  let provider = envConfig.provider;
+  let enabled = envConfig.enabled;
 
   if (isSupabaseConfigured()) {
     try {
@@ -38,12 +60,23 @@ async function getWaGatewayConfig() {
         const rawData = typeof row?.data === 'string' ? JSON.parse(row.data) : (row?.data || {});
         const settings = { ...row, ...rawData };
 
-        if (settings.wa_api_url) apiUrl = settings.wa_api_url;
-        if (settings.wa_api_token) apiToken = settings.wa_api_token;
-        if (settings.wa_sender_id) senderId = settings.wa_sender_id;
+        // Match IntegrasiSistem.jsx keys: wa_api_url, wa_api_token, wa_sender_id, wa_provider, wa_enabled
+        const waSettings = settings.wa || {};
+        if (waSettings.wa_api_url) apiUrl = waSettings.wa_api_url;
+        else if (settings.wa_api_url) apiUrl = settings.wa_api_url;
+        else if (settings.wa_gateway_url) apiUrl = settings.wa_gateway_url;
+        
+        if (waSettings.wa_api_token) apiToken = waSettings.wa_api_token;
+        else if (settings.wa_api_token) apiToken = settings.wa_api_token;
+        else if (settings.wa_gateway_token) apiToken = settings.wa_gateway_token;
+        
+        if (waSettings.wa_sender_id) senderId = waSettings.wa_sender_id;
+        else if (settings.wa_sender_id) senderId = settings.wa_sender_id;
         else if (settings.wa_sender) senderId = settings.wa_sender;
-        if (settings.wa_provider) provider = String(settings.wa_provider).toLowerCase();
-        if (settings.wa_enabled !== undefined) enabled = Boolean(settings.wa_enabled);
+        if (waSettings.wa_provider) provider = String(waSettings.wa_provider).toLowerCase();
+        else if (settings.wa_provider) provider = String(settings.wa_provider).toLowerCase();
+        if (waSettings.wa_enabled !== undefined) enabled = Boolean(waSettings.wa_enabled);
+        else if (settings.wa_enabled !== undefined) enabled = Boolean(settings.wa_enabled);
 
         console.log('[WA Service] Config loaded from WebsiteSetting:', {
           recordId: row.id,
@@ -66,7 +99,11 @@ async function getWaGatewayConfig() {
       if (cached) {
         const parsed = JSON.parse(cached);
         if (parsed.wa_api_url) apiUrl = parsed.wa_api_url;
+        else if (parsed.wa_gateway_url) apiUrl = parsed.wa_gateway_url;
+        
         if (parsed.wa_api_token) apiToken = parsed.wa_api_token;
+        else if (parsed.wa_gateway_token) apiToken = parsed.wa_gateway_token;
+        
         if (parsed.wa_sender_id) senderId = parsed.wa_sender_id;
         else if (parsed.wa_sender) senderId = parsed.wa_sender;
         if (parsed.wa_provider) provider = String(parsed.wa_provider).toLowerCase();
@@ -95,8 +132,8 @@ async function getWaGatewayConfig() {
   return { apiUrl, apiToken, senderId, provider, enabled };
 }
 
-function buildPengajuanMessage(surat) {
-  const namaDesa = 'Tagog Apu';
+async function buildPengajuanMessage(surat) {
+  const namaDesa = await getNamaDesa();
   return `Yth. Bapak/Ibu ${surat.nama_pemohon || 'Warga'},
 
 Pengajuan surat Anda telah *DITERIMA* dan sedang menunggu verifikasi:
@@ -113,7 +150,7 @@ Silakan tunggu notifikasi selanjutnya. Jika ada pertanyaan, hubungi Kantor Desa 
 }
 
 async function buildStatusUpdateMessage(surat, statusLama, statusBaru) {
-  const namaDesa = 'Tagog Apu';
+  const namaDesa = await getNamaDesa();
   const statusLabel = {
     'Diproses': 'DIPROSES',
     'Disetujui': 'DISETUJUI',
@@ -408,4 +445,42 @@ export async function sendTestWhatsApp(config, to, message) {
   return sendViaGateway(to, message, config);
 }
 
-export { normalizePhoneIndonesia, buildWaMeLink, buildPengajuanMessage, buildStatusUpdateMessage };
+async function buildAspirasiPengajuanMessage(aspirasi) {
+  const namaDesa = await getNamaDesa();
+  return `Yth. Bapak/Ibu ${aspirasi.nama || 'Warga'},
+
+Terima kasih atas ${aspirasi.kategori || 'aspirasi'} yang Anda sampaikan melalui Portal Desa ${namaDesa}.
+
+🎫 Nomor Tiket: ${aspirasi.nomor_tiket || '-'}
+📌 Judul: ${aspirasi.judul || '-'}
+📂 Kategori: ${aspirasi.kategori || '-'}
+
+Status: *DITERIMA* - Aspirasi Anda telah tercatat dan akan segera ditinjau oleh perangkat desa.
+
+Silakan tunggu notifikasi selanjutnya. Jika ada pertanyaan, hubungi Kantor Desa ${namaDesa}.
+
+— Pemerintah Desa ${namaDesa}`;
+}
+
+async function sendAspirasiPengajuanNotification(aspirasi) {
+  if (!aspirasi?.no_telepon) {
+    console.warn('[whatsappService] No phone number for aspirasi pengajuan notification');
+    return { success: false, reason: 'no_phone' };
+  }
+
+  const message = await buildAspirasiPengajuanMessage(aspirasi);
+  const waMeLink = buildWaMeLink(aspirasi.no_telepon, message);
+
+  console.log('[WA Service] Sending aspirasi pengajuan notification to:', aspirasi.no_telepon);
+
+  try {
+    await sendViaGateway(aspirasi.no_telepon, message);
+    console.log('[WA Service] Aspirasi pengajuan notification sent successfully');
+    return { success: true, via: 'gateway', waMeLink };
+  } catch (error) {
+    console.warn('[WA Service] Gateway failed, fallback to wa.me:', error);
+    return { success: false, reason: 'gateway_failed', error: error.message, waMeLink };
+  }
+}
+
+export { normalizePhoneIndonesia, buildWaMeLink, buildPengajuanMessage, buildStatusUpdateMessage, buildAspirasiPengajuanMessage, sendAspirasiPengajuanNotification };

@@ -184,11 +184,13 @@ export default function SuratProsesDialog({ open, onOpenChange, record, nomorBar
       const statusLama = record?.status || '';
       let saved;
       if (record) {
-        await suratEntity.update(record.id, data);
+        const updateResult = await suratEntity.update(record.id, data);
+        if (updateResult.error) throw updateResult.error;
         saved = { ...data, id: record.id };
       } else {
-        const created = await suratEntity.create({ ...data, channel: 'Loket Desa' });
-        saved = created;
+        const createResult = await suratEntity.create({ ...data, channel: 'Loket Desa' });
+        if (createResult.error) throw createResult.error;
+        saved = createResult.data;
       }
 
       // Generate and upload PDF for Digital/TTE signatures when status is Selesai

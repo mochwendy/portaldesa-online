@@ -173,46 +173,42 @@ export default function LayananSuratPublik() {
       const stamp = `${nowDate.getFullYear()}${String(nowDate.getMonth() + 1).padStart(2, '0')}${String(nowDate.getDate()).padStart(2, '0')}`;
       const nomorTiket = `SRT-${stamp}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
       
-      const recordPayload = {
-        id: crypto.randomUUID(),
-        data: {
-          nomor_surat: nomorTiket,
-          nik_pemohon,
-          nama_pemohon,
-          no_telepon,
-          jenis_surat,
-          keperluan,
-          tanggal_pengajuan,
-          alamat,
-          rt,
-          rw,
-          kelurahan,
-          kecamatan,
-          kabupaten,
-          provinsi,
-          kode_pos,
-          pekerjaan,
-          status_perkawinan,
-          no_kk,
-          agama,
-          pendidikan,
-          gol_darah,
-          email,
-          tempat_lahir,
-          tanggal_lahir,
-          jenis_kelamin,
-          status_kependudukan,
-          status: 'Diajukan',
-          channel: 'Portal Warga',
-          tanggal_diterima: now,
-          created_date: now,
-          updated_date: now
-        },
-        created_at: now,
-        updated_at: now
+      // Payload data untuk kolom JSONB 'data' (tanpa wrapper id/created_at/updated_at - ditangani oleh create())
+      const recordData = {
+        nomor_surat: nomorTiket,
+        nik_pemohon,
+        nama_pemohon,
+        no_telepon,
+        jenis_surat,
+        keperluan,
+        tanggal_pengajuan,
+        alamat,
+        rt,
+        rw,
+        kelurahan,
+        kecamatan,
+        kabupaten,
+        provinsi,
+        kode_pos,
+        pekerjaan,
+        status_perkawinan,
+        no_kk,
+        agama,
+        pendidikan,
+        gol_darah,
+        email,
+        tempat_lahir,
+        tanggal_lahir,
+        jenis_kelamin,
+        status_kependudukan,
+        status: 'Diajukan',
+        channel: 'Portal Warga',
+        tanggal_diterima: now,
+        created_date: now,
+        updated_date: now
       };
       
-      const { data, error } = await suratEntity.create(recordPayload);
+      const { data, error } = await suratEntity.create(recordData);
       
       if (error) throw error;
       

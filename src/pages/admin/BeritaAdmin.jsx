@@ -159,11 +159,13 @@ export default function BeritaAdmin() {
 
     try {
       const entity = createSupabaseEntity('Berita');
+      let result;
       if (editId) {
-        await entity.update(editId, finalForm);
+        result = await entity.update(editId, finalForm);
       } else {
-        await entity.create(finalForm);
+        result = await entity.create(finalForm);
       }
+      if (result.error) throw result.error;
       setDialogOpen(false);
       load();
     } catch (err) {

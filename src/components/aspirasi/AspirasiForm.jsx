@@ -4,8 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { AlertCircle, CheckCircle, CheckCircle2, Loader2, Send, X } from 'lucide-react';
-import { buildWhatsAppLink, buildAspirasiTanggapanMessage } from '@/lib/whatsapp';
+import { AlertCircle, CheckCircle, CheckCircle2, Loader2, Send, X, MessageSquare, ExternalLink } from 'lucide-react';
+import { buildWaMeLink, sendAspirasiPengajuanNotification } from '@/lib/whatsappService';
 import { FileUpload } from '@/components/ui/file-upload';
 
 export const KATEGORI_OPTIONS = [
@@ -52,8 +52,8 @@ export default function AspirasiForm() {
 
   const onChange = (field, value) => setForm((prev) => ({ ...prev, [field]: value }));
 
-  const handlePhotoSelect = (e) => {
-    const file = e.target.files?.[0];
+  const handlePhotoSelect = (input) => {
+    const file = input?.target?.files?.[0] || (Array.isArray(input) ? input[0] : input);
     if (!file) return;
 
     if (!ACCEPTED_TYPES.includes(file.type)) {
@@ -108,47 +108,29 @@ export default function AspirasiForm() {
         payload.foto_bukti = photoFile;
       }
 
-      const res = await supabaseSubmitAspirasi(payload);
-      const result = res?.data;
-
-      if (!result) {
-        setError('Gagal mengirim aspirasi: layanan tidak merespons. Silakan coba lagi.');
-        return;
-      }
+      const result = await supabaseSubmitAspirasi(payload);
 
       if (result.error) {
         setError(result.error);
         return;
       }
 
-      if (result.message && !result.success) {
-        setError(result.message);
-        return;
-      }
-
-      const ticketData = result.data || (result.success && result.nomor_tiket ? result : null);
-
-      if (!result.success || !ticketData) {
+      if (!result.success || !result.data) {
         setError('Gagal mengirim aspirasi. Silakan coba lagi.');
         return;
       }
 
+      const ticketData = result.data;
+
       if (ticketData?.no_telepon) {
         try {
-          const status = 'Diterima';
-          const message = buildAspirasiTanggapanMessage(
-            {
-              nama: ticketData.nama || form.nama,
-              no_telepon: ticketData.no_telepon,
-              kategori: ticketData.kategori || form.kategori,
-              judul: ticketData.judul || form.judul,
-              nomor_tiket: ticketData.nomor_tiket,
-            },
-            '',
-            status
-          );
-          const waLink = buildWhatsAppLink(ticketData.no_telepon, message);
-          window.open(waLink, '_blank');
+          await sendAspirasiPengajuanNotification({
+            nama: ticketData.nama || form.nama,
+            no_telepon: ticketData.no_telepon,
+            kategori: ticketData.kategori || form.kategori,
+            judul: ticketData.judul || form.judul,
+            nomor_tiket: ticketData.nomor_tiket,
+          });
         } catch (waErr) {
           console.error('Gagal mengirim notifikasi WhatsApp:', waErr);
         }
@@ -165,21 +147,62 @@ export default function AspirasiForm() {
   };
 
   if (ticket) {
+    const waMeLink = ticket?.no_telepon ? buildWaMeLink(ticket.no_telepon, `Halo, saya ingin memastikan aspirasi dengan nomor tiket ${ticket.nomor_tiket}.`) : null;
+    
     return (
-      <div className="text-center py-8">
-        <div className="w-14 h-14 rounded-full bg-emerald-100 flex items-center justify-center mx-auto mb-4">
-          <CheckCircle2 className="w-7 h-7 text-emerald-600" />
-        </div>
-        <h3 className="font-heading font-bold text-lg">Aspirasi berhasil dikirim</h3>
-        <p className="text-sm text-muted-foreground mt-2">
-          Terima kasih, {ticket.nama}. Simpan nomor tiket berikut untuk menanyakan tindak lanjut.
-        </p>
-        <p className="mt-4 inline-block font-mono text-base font-bold bg-muted px-4 py-2 rounded-lg tracking-wider">
-          {ticket.nomor_tiket}
-        </p>
-        <div className="mt-6">
-          <Button variant="outline" onClick={() => setTicket(null)}>
-            <Send className="w-4 h-4 mr-1" /> Kirim aspirasi lain
+      <div>
+        <section className="bg-primary text-primary-foreground py-12">
+          <div className="max-w-7xl mx-auto px-4">
+            <h1 className="text-3xl md:text-4xl font-extrabold">Aspirasi Warga</h1>
+          </div>
+        </section>
+        <div className="max-w-2xl mx-auto px-4 py-14 text-center">
+          <div className="w-16 h-16 rounded-full bg-emerald-100 flex items-center justify-center mx-auto mb-5">
+            <CheckCircle2 className="w-8 h-8 text-emerald-600" />
+          </div>
+          <h2 className="text-2xl font-extrabold mb-2">Aspirasi Berhasil Dikirim!</h2>
+          <p className="text-muted-foreground mb-5">
+            Aspirasi Anda telah diajukan dan akan ditinjau oleh perangkat desa. Anda akan menerima
+            notifikasi WhatsApp saat status diperbarui.
+          </p>
+          {ticket?.nomor_tiket && (
+            <div className="bg-card rounded-2xl border border-border p-5 text-left mb-5">
+              <h3 className="font-bold mb-2">Nomor Tiket Aspirasi</h3>
+              <p className="text-lg font-mono text-primary mb-3">{ticket.nomor_tiket}</p>
+              <p className="text-sm text-muted-foreground">
+                Simpan nomor tiket ini untuk memantau status aspirasi Anda
+              </p>
+            </div>
+          )}
+          <div className="bg-card rounded-2xl border border-border p-5 text-left mb-5">
+            <h3 className="font-bold mb-2">Langkah Selanjutnya:</h3>
+            <ol className="space-y-2 text-sm text-muted-foreground">
+              <li>1. Aspirasi Anda akan ditinjau oleh perangkat desa</li>
+              <li>2. Anda akan menerima notifikasi WhatsApp saat status diperbarui</li>
+              <li>3. Cek riwayat aspirasi Anda melalui portal warga</li>
+            </ol>
+          </div>
+          {waMeLink && (
+            <div className="bg-primary/5 border border-primary/20 rounded-2xl p-4 mb-5 text-left">
+              <p className="font-medium text-primary mb-3 flex items-center gap-2">
+                <MessageSquare className="w-5 h-5" /> Belum menerima notifikasi WhatsApp?
+              </p>
+              <p className="text-sm text-muted-foreground mb-3">
+                Jika notifikasi otomatis belum tiba, Anda bisa mengirim pesan manual ke admin desa:
+              </p>
+              <a
+                href={waMeLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+              >
+                <Send className="w-4 h-4" /> Kirim via WhatsApp (wa.me)
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            </div>
+          )}
+          <Button onClick={() => setTicket(null)} className="bg-primary hover:bg-primary/90 w-full">
+            Kirim Aspirasi Lain
           </Button>
         </div>
       </div>

@@ -80,16 +80,18 @@ export default function GroupFormDialog({ open, onOpenChange, group, onSaved }) 
         role_level: form.role_level,
       };
       const entity = createSupabaseEntity('UserGroup');
+      let result;
       if (group) {
-        await entity.update(group.id, payload);
+        result = await entity.update(group.id, payload);
       } else {
-        await entity.create({
+        result = await entity.create({
           ...payload,
           permissions: serializePermissions({}),
           bawaan_sistem: false,
           urutan: 99,
         });
       }
+      if (result.error) throw result.error;
       onOpenChange(false);
       onSaved?.();
     } catch (e) {

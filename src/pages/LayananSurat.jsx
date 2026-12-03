@@ -61,10 +61,11 @@ export default function LayananSurat() {
     const statusLama = suratLama?.status || '';
     
     const entity = createSupabaseEntity('SuratKeterangan');
-    await entity.update(id, {
+    const updateResult = await entity.update(id, {
       status,
       tanggal_selesai: status === 'Selesai' ? today : undefined
     });
+    if (updateResult.error) throw updateResult.error;
     
     // Trigger WhatsApp notification for status changes: Diproses, Selesai, Ditolak
     if (['Diproses', 'Selesai', 'Ditolak'].includes(status) && suratLama?.no_telepon) {

@@ -60,8 +60,10 @@ export default function UsulanPembangunanAdmin() {
 
   const handleSubmit = async (data) => {
     const entity = createSupabaseEntity('UsulanPembangunan');
-    if (editing) await entity.update(editing.id, data);
-    else await entity.create(data);
+    let result;
+    if (editing) result = await entity.update(editing.id, data);
+    else result = await entity.create(data);
+    if (result.error) throw result.error;
     setDialogOpen(false); setEditing(null); loadData();
   };
 
@@ -77,7 +79,9 @@ export default function UsulanPembangunanAdmin() {
 
   const handleStatusChange = async (id, status) => {
     const entity = createSupabaseEntity('UsulanPembangunan');
-    await entity.update(id, { status }); loadData();
+    const result = await entity.update(id, { status });
+    if (result.error) throw result.error;
+    loadData();
   };
 
   const totalAnggaranUsulan = usulan.filter(u => u && (u?.status || u?.data?.status || 'Menunggu') !== 'Ditolak').reduce((s, u) => s + toNumber(u.estimasi_anggaran), 0);

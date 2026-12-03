@@ -10,6 +10,7 @@ import { Loader2, Save, MessageCircle } from 'lucide-react';
 import AspirasiDetailInfo from '@/components/aspirasi/AspirasiDetailInfo';
 import AspirasiStatusFlow from '@/components/aspirasi/AspirasiStatusFlow';
 import { buildWhatsAppLink, buildAspirasiTanggapanMessage, normalizePhone } from '@/lib/whatsapp';
+import { sendViaGateway } from '@/lib/whatsappService';
 
 const FINAL_STAGES = ['Selesai', 'Ditolak'];
 const WA_NOTIFY_STATUSES = ['Diterima', 'Diproses', 'Dijawab', 'Ditolak'];
@@ -64,18 +65,23 @@ export default function AspirasiDetailDialog({ open, onOpenChange, aspirasi, onS
     return status;
   };
 
-  // Kirim notifikasi WhatsApp saat status berubah ke status yang memerlukan notifikasi.
-  const sendWaNotification = async (status) => {
+  // Kirim notifikasi WhatsApp via Gateway saat status berubah ke status yang memerlukan notifikasi.
+  const sendWaNotification = async (status, message) => {
     if (!aspirasi) return false;
     const noTelp = aspirasi.no_telepon;
     if (!noTelp) return false;
     try {
-      const message = buildAspirasiTanggapanMessage(aspirasi, tanggapan.trim() || '', status);
-      const link = buildWhatsAppLink(noTelp, message);
-      window.open(link, '_blank');
+      await sendViaGateway(noTelp, message);
       return true;
     } catch (err) {
-      console.error('Gagal mengirim notifikasi WhatsApp:', err);
+      console.error('Gagal mengirim notifikasi WhatsApp via Gateway:', err);
+      // Fallback to wa.me link
+      try {
+        const link = buildWhatsAppLink(noTelp, message);
+        window.open(link, '_blank');
+      } catch (fallbackErr) {
+        console.error('Gagal fallback ke wa.me:', fallbackErr);
+      }
       return false;
     }
   };
@@ -94,7 +100,7 @@ export default function AspirasiDetailDialog({ open, onOpenChange, aspirasi, onS
       if (isNotifStatus && aspirasi.no_telepon) {
         try {
           const message = buildAspirasiTanggapanMessage(aspirasi, tanggapan.trim(), status);
-          window.open(buildWhatsAppLink(aspirasi.no_telepon, message), '_blank');
+          await sendWaNotification(status, message);
         } catch (waErr) {
           console.error('Gagal mengirim notifikasi WhatsApp:', waErr);
           // Tidak menghentikan alur menyimpan, notifikasi WhatsApp adalah tambahan
@@ -128,11 +134,19 @@ export default function AspirasiDetailDialog({ open, onOpenChange, aspirasi, onS
     try {
       const status = await persist(finalStage !== 'none' ? finalStage : 'Dijawab');
       const message = buildAspirasiTanggapanMessage(aspirasi, tanggapan.trim(), status);
-      window.open(buildWhatsAppLink(aspirasi.no_telepon, message), '_blank');
-      toast({
-        title: 'Tanggapan tersimpan & WhatsApp dibuka',
-        description: 'Narasi tanggapan sudah terkirim lewat WhatsApp warga.',
-      });
+      const sent = await sendWaNotification(status, message);
+      if (sent) {
+        toast({
+          title: 'Tanggapan tersimpan & notifikasi terkirim',
+          description: 'Narasi tanggapan sudah terkirim via WhatsApp Gateway ke warga.',
+        });
+      } else {
+        toast({
+          title: 'Tanggapan tersimpan',
+          description: 'WhatsApp Gateway tidak tersedia, membuka wa.me sebagai fallback.',
+          variant: 'default',
+        });
+      }
       onOpenChange(false);
       onSaved();
     } catch (err) {

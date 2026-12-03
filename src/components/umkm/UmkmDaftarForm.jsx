@@ -135,8 +135,9 @@ export default function UmkmDaftarForm({ onSubmitted }) {
     setLoading(true);
     try {
       const entity = createSupabaseEntity('UMKM');
-      const created = await entity.create({ ...finalForm, status: 'Aktif' });
-      onSubmitted?.(created);
+      const result = await entity.create({ ...finalForm, status: 'Aktif' });
+      if (result.error) throw result.error;
+      onSubmitted?.(result.data);
     } catch (err) {
       setError(err?.message || 'Gagal menyimpan data UMKM');
     } finally {

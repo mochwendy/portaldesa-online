@@ -320,11 +320,13 @@ export default function ManajemenModulAdmin() {
           paket: activePackage,
         };
         
+        let result;
         if (list.items.length > 0) {
-          await entity.update(list.items[0].id, payload);
+          result = await entity.update(list.items[0].id, payload);
         } else {
-          await entity.create(payload);
+          result = await entity.create(payload);
         }
+        if (result.error) throw result.error;
       }
       
       localStorage.setItem('simdesta_enabled_modules', JSON.stringify(enabledModules));

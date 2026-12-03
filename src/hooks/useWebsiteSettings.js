@@ -4,6 +4,7 @@ import {
   fetchSettings,
   getSettingsCache,
   subscribeSettings,
+  resolveNamaDesa,
 } from '@/lib/websiteSettings';
 
 function updateFavicon(logoUrl) {
@@ -25,16 +26,9 @@ function updateFavicon(logoUrl) {
   }
 }
 
-function getValidNamaDesa(settings) {
-  const nama = settings?.nama_desa;
-  if (!nama || nama.trim() === '' || nama.toLowerCase() === 'default') {
-    return 'SIMDESTA';
-  }
-  return nama;
-}
 
 function updateDocumentTitle(settings) {
-  const namaDesa = getValidNamaDesa(settings);
+  const namaDesa = resolveNamaDesa(settings?.nama_desa);
   const kecamatan = settings?.kecamatan || '';
   const kabupaten = settings?.kabupaten || '';
   const tagline = settings?.hero_deskripsi || '';

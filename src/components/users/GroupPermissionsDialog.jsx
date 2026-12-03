@@ -126,9 +126,10 @@ export default function GroupPermissionsDialog({ open, onOpenChange, group, onSa
     setSaving(true);
     try {
       const entity = createSupabaseEntity('UserGroup');
-      await entity.update(group.id, {
+      const result = await entity.update(group.id, {
         permissions: serializePermissions(perms),
       });
+      if (result.error) throw result.error;
       onOpenChange(false);
       onSaved?.();
       // Refresh user permissions to update localStorage and context

@@ -1,4 +1,5 @@
 import { supabase, isSupabaseConfigured, toNumber } from '@/lib/supabaseClient.js';
+import { sendAspirasiPengajuanNotification } from '@/lib/whatsappService';
 
 function assertSupabase() {
     if (!isSupabaseConfigured()) {
@@ -398,9 +399,9 @@ export function createSupabaseEntity(tableName) {
             };
             const { data, error } = await supabase.from(tableName).insert(record).select().single();
             if (error) throw error;
-            return transformRow(data);
-        } catch {
-            return null;
+            return { data: transformRow(data), error: null };
+        } catch (err) {
+            return { data: null, error: err };
         }
     }
 
@@ -426,9 +427,9 @@ export function createSupabaseEntity(tableName) {
                 .select()
                 .single();
             if (error) throw error;
-            return transformRow(data);
-        } catch {
-            return null;
+            return { data: transformRow(data), error: null };
+        } catch (err) {
+            return { data: null, error: err };
         }
     }
 
@@ -976,7 +977,10 @@ export async function supabaseSubmitAspirasi(params) {
     // Kirim notifikasi WhatsApp status Diterima (jika ada nomor telepon)
     if (record.no_telepon) {
         try {
-            console.log('[submitAspirasi] Notifikasi WhatsApp status Diterima siap dikirim ke:', record.no_telepon);
+            // Non-blocking WhatsApp notification
+            sendAspirasiPengajuanNotification(record).catch(err => 
+                console.warn('[supabaseSubmitAspirasi] WA notification failed:', err)
+            );
         } catch (waErr) {
             console.error('Gagal memproses notifikasi WhatsApp:', waErr);
         }

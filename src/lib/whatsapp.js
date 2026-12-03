@@ -3,6 +3,8 @@
  * Menghasilkan link wa.me (click-to-chat) dengan pesan pre-filled.
  */
 
+import { resolveNamaDesa } from '@/lib/websiteSettings';
+
 /**
  * Membersihkan nomor telepon ke format internasional WhatsApp (62xxx, tanpa + atau spasi).
  */
@@ -19,11 +21,12 @@ export function normalizePhone(phone) {
    * Membangun pesan notifikasi untuk surat yang selesai diproses.
    */
   export function buildSuratSelesaiMessage(surat, namaDesa = 'Desa', pdfUrl = '') {
+    const cleanNamaDesa = resolveNamaDesa(namaDesa);
     const pengambilan = pdfUrl
       ? `📎 Unduh surat (PDF): ${pdfUrl}
   
   Surat ditandatangani secara elektronik (QR) dan dapat diverifikasi keasliannya.`
-      : `Silakan ambil surat di Kantor Desa ${namaDesa} dengan membawa berkas pendukung yang diperlukan.`;
+      : `Silakan ambil surat di Kantor Desa ${cleanNamaDesa} dengan membawa berkas pendukung yang diperlukan.`;
   
     return `Yth. Bapak/Ibu ${surat.nama_pemohon},
   
@@ -35,27 +38,28 @@ export function normalizePhone(phone) {
   ${pengambilan}
   
   Terima kasih.
-  — Pemerintah Desa ${namaDesa}`;
+  — Pemerintah Desa ${cleanNamaDesa}`;
   }
   
   /**
    * Membangun pesan jawaban resmi atas aspirasi warga (termasuk narasi tanggapan).
    */
   export function buildAspirasiTanggapanMessage(aspirasi, tanggapan, status, namaDesa = 'Desa') {
+    const cleanNamaDesa = resolveNamaDesa(namaDesa);
     return `Yth. Bapak/Ibu ${aspirasi?.nama || 'Warga'},
   
-  Terima kasih atas ${aspirasi?.kategori || 'laporan'} yang Anda sampaikan melalui Portal Desa ${namaDesa}.
+  Terima kasih atas ${aspirasi?.kategori || 'laporan'} yang Anda sampaikan melalui Portal Desa ${cleanNamaDesa}.
   
   🎫 Nomor Tiket: ${aspirasi?.nomor_tiket || '-'}
   📌 Judul: ${aspirasi?.judul || '-'}
   
-  *Tanggapan Pemerintah Desa ${namaDesa}:*
+  *Tanggapan Pemerintah Desa ${cleanNamaDesa}:*
   ${tanggapan}
   
   Status penanganan: *${status}*
   
   Terima kasih.
-  — Pemerintah Desa ${namaDesa}`;
+  — Pemerintah Desa ${cleanNamaDesa}`;
   }
   
   /**
