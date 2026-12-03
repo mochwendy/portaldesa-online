@@ -42,3 +42,5 @@
 1. **Simulasi Admin Desa (`ADM`) Klien Baru (`3217082001` — Desa Kertamulya):** Pengujian login akun `ADM` terikat ke `app_id = 3217082001`, pengisian Identitas Instansi perdana, dan pembatasan menu sesuai paket klien.
 2. **Import Dataset Wilayah Nasional/Jawa Barat Kepmendagri 2025:** Menggunakan fitur Import CSV/XLSX di panel Referensi Kode Desa Kemendagri.
 3. **Verifikasi Akhir Multi-Tenant & Persiapan Staging (Hanya Jika Diizinkan).**
+
+- **Database Master Kemendagri Aktif:** Tabel `public.master_desa_kemendagri` beserta RLS SIMDESTA dan fitur Export/Import CSV telah dieksekusi dan terverifikasi di Supabase.
