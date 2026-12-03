@@ -44,3 +44,5 @@
 3. **Verifikasi Akhir Multi-Tenant & Persiapan Staging (Hanya Jika Diizinkan).**
 
 - **Database Master Kemendagri Aktif:** Tabel `public.master_desa_kemendagri` beserta RLS SIMDESTA dan fitur Export/Import CSV telah dieksekusi dan terverifikasi di Supabase.
+
+- **Live Deployment Verified (03 Des 2026):** Production `portal-tagogapu` dan Staging `simdesta-premium` (via `wrangler.staging.jsonc`) aktif dan terverifikasi penuh untuk isolasi multi-tenant Desa Kertamulya (`3217082001`) vs Desa Tagog Apu.
