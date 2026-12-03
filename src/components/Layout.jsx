@@ -12,6 +12,7 @@ import useActiveModules from '@/hooks/useActiveModules';
 import AkunBelumTerdaftar from '@/components/admin/AkunBelumTerdaftar';
 import PortalNotifications from '@/components/admin/PortalNotifications';
 import useWebsiteSettings from '@/hooks/useWebsiteSettings';
+import { getCurrentAppId } from '@/lib/tenantConfig';
 import { Image } from '@/components/ui/image';
 import { getValidNamaDesa } from '@/lib/websiteSettings';
 
@@ -266,7 +267,7 @@ const pageLabel = allItems.find((item) => item.to === location.pathname)?.label 
           </div>
           <div className="flex flex-col gap-2 w-full">
             <Link
-              to="/"
+              to={(() => { const id = getCurrentAppId(); return id && id !== 'default' ? `/?app_id=${id}` : '/'; })()}
               className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-orange-500 text-orange-100 text-sm font-semibold hover:bg-orange-600 transition-colors w-full justify-center"
             >
               <Globe className="w-4 h-4 flex-shrink-0" />

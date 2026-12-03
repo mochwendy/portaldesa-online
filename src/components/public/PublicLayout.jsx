@@ -5,6 +5,7 @@ import PublicFooter from './PublicFooter';
 import AccessibilityWidget from './AccessibilityWidget';
 import EmergencyWidget from './EmergencyWidget';
 import useWebsiteSettings from '@/hooks/useWebsiteSettings';
+import { themeStyle } from '@/lib/websiteSettings';
 import { FileText, BarChart3, Home, ShoppingBag, MessageSquare } from 'lucide-react';
 
 export default function PublicLayout() {
@@ -19,8 +20,18 @@ export default function PublicLayout() {
     { to: '/aspirasi', label: 'Aspirasi', icon: MessageSquare },
   ];
 
+  const customTheme = themeStyle(settings);
+  const primaryHex = settings?.warna_primary;
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-sans text-slate-800">
+    <div style={customTheme} className="min-h-screen bg-slate-50 flex flex-col font-sans text-slate-800">
+      {primaryHex && (
+        <style>{`
+          .bg-teal-600, .bg-teal-700 { background-color: ${primaryHex} !important; }
+          .hover\\:bg-teal-700:hover, .hover\\:bg-teal-800:hover { filter: brightness(0.9); background-color: ${primaryHex} !important; }
+          .text-teal-600, .text-teal-700 { color: ${primaryHex} !important; }
+          .border-teal-600, .border-teal-200 { border-color: ${primaryHex} !important; }
+        `}</style>
+      )}
       <PublicNavbar />
       <main className="flex-1 pb-24 md:pb-0">
         <Outlet />

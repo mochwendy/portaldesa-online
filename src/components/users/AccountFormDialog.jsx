@@ -14,7 +14,7 @@ import { Badge } from '@/components/ui/badge';
 import { AlertCircle, Loader2, Save, UserPlus, Key, Eye, EyeOff } from 'lucide-react';
 import { getCurrentAppId } from '@/lib/tenantConfig';
 const EMPTY = {
-  nama: '', email: '', username: '', password: '', passwordConfirm: '', showPassword: false, grup_kode: '', jabatan: '', status: 'Aktif',
+  nama: '', email: '', username: '', password: '', passwordConfirm: '', showPassword: false, grup_kode: '', jabatan: '', status: 'Aktif', app_id: 'default',
 };
 
 const ROLE_LABELS_BY_LEVEL = {
@@ -29,6 +29,8 @@ const USERNAME_PATTERN = /^[a-z0-9._-]{3,}$/;
 export default function AccountFormDialog({ open, onOpenChange, account, onSaved }) {
   const [form, setForm] = useState(EMPTY);
   const [groups, setGroups] = useState([]);
+  const [clientOptions, setClientOptions] = useState([]);
+  const [isSuperUser, setIsSuperUser] = useState(false);
   const [loadingGroups, setLoadingGroups] = useState(false);
   const [meEmail, setMeEmail] = useState('');
   const [saving, setSaving] = useState(false);
@@ -55,7 +57,8 @@ export default function AccountFormDialog({ open, onOpenChange, account, onSaved
       grup_kode: account.grup_kode || '',
       jabatan: account.jabatan || '',
       status: account.status || 'Aktif',
-    } : EMPTY);
+      app_id: account.app_id || getCurrentAppId() || 'default',
+    } : { ...EMPTY, app_id: getCurrentAppId() || 'default' });
 
     setLoadingGroups(true);
     const entity = createSupabaseEntity('UserGroup');
@@ -81,6 +84,22 @@ export default function AccountFormDialog({ open, onOpenChange, account, onSaved
       const userStr = localStorage.getItem('simdesta_auth_user');
       const user = userStr ? JSON.parse(userStr) : null;
       setMeEmail((user?.email || '').toLowerCase());
+      const suFlag = user?.grup_kode === 'SU' || user?.role_level === 3;
+      setIsSuperUser(suFlag);
+      if (suFlag) {
+        createSupabaseEntity('WebsiteSetting').list('-updated_at', 200).then(rows => {
+          const map = new Map([
+            ['default', { app_id: 'default', nama_desa: 'Default (Desa Tagog Apu)' }],
+            ['tagogapu', { app_id: 'tagogapu', nama_desa: 'Desa Tagog Apu' }],
+          ]);
+          (rows || []).forEach(r => {
+            const id = String(r.app_id || r.data?.app_id || '').trim().toLowerCase();
+            const nm = r.nama_desa || r.data?.nama_desa || id;
+            if (id) map.set(id, { app_id: id, nama_desa: nm });
+          });
+          setClientOptions(Array.from(map.values()));
+        }).catch(() => {});
+      }
     } catch {
       setMeEmail('');
     }
@@ -211,6 +230,7 @@ export default function AccountFormDialog({ open, onOpenChange, account, onSaved
         group_id: groupId,
         jabatan: form.jabatan.trim(),
         status: form.status,
+        app_id: isSuperUser ? (form.app_id || 'default') : (account?.app_id || getCurrentAppId() || 'default'),
         password: form.password || undefined,
       };
 
@@ -273,6 +293,25 @@ export default function AccountFormDialog({ open, onOpenChange, account, onSaved
         </div>
 
         <div className="p-6 space-y-4 max-h-[60vh] overflow-y-auto">
+
+          {isSuperUser && (
+            <div className="space-y-2">
+              <Label htmlFor="appid-akun">Instansi Klien / App ID (Kemendagri)</Label>
+              <Select value={form.app_id || "default"} onValueChange={(v) => set("app_id", v)}>
+                <SelectTrigger id="appid-akun">
+                  <SelectValue placeholder="Pilih Instansi Klien..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {clientOptions.map((c) => (
+                    <SelectItem key={c.app_id} value={c.app_id}>
+                      {c.app_id} - {c.nama_desa}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+
           <div className="grid sm:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="nama-akun">Nama Lengkap</Label>

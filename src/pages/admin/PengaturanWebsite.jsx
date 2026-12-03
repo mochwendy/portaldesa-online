@@ -60,10 +60,13 @@ export default function PengaturanWebsite() {
     try {
       const payload = {};
       Object.keys(DEFAULT_SETTINGS).forEach((key) => {
+        if (['active_modules', 'paket', 'app_id'].includes(key)) return;
         payload[key] = form[key] ?? '';
       });
+      payload.app_id = getCurrentAppId();
       const saved = await syncWithWebsiteSetting(payload);
-      const next = { ...DEFAULT_SETTINGS, ...saved };
+      const existingCache = await fetchSettings(false, getCurrentAppId());
+      const next = { ...DEFAULT_SETTINGS, ...(existingCache || {}), ...saved, active_modules: saved?.active_modules?.length ? saved.active_modules : (existingCache?.active_modules || form?.active_modules || []) };
       setRecordId(saved.id);
       setForm(next);
       setSettingsCache(next);

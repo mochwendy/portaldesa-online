@@ -7,6 +7,19 @@ export function getCurrentAppId() {
     }
   }
 
+
+    // Prioritas 2: app_id milik user yang sedang login (jika bukan SU)
+    try {
+      const uStr = localStorage.getItem("simdesta_auth_user");
+      if (uStr) {
+        const u = JSON.parse(uStr);
+        const uAppId = String(u?.app_id || "").trim().toLowerCase();
+        if (uAppId && uAppId !== "default" && u?.grup_kode !== "SU") {
+          return uAppId;
+        }
+      }
+    } catch {}
+
   if (import.meta.env.VITE_APP_ID) {
     return String(import.meta.env.VITE_APP_ID).trim().toLowerCase();
   }

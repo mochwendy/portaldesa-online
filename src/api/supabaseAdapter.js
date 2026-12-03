@@ -292,7 +292,7 @@ function applyJsonbFilter(queryBuilder, queryObj) {
 }
 
 
-const TENANT_EXEMPT_TABLES = new Set(["WebsiteSetting", "master_desa_kemendagri", "UserGroup"]);
+const TENANT_EXEMPT_TABLES = new Set(["WebsiteSetting", "master_desa_kemendagri", "UserGroup", "AkunAkses"]);
 
 function applyTenantIsolation(queryBuilder, tableName, explicitAppId = null) {
     if (TENANT_EXEMPT_TABLES.has(tableName)) return queryBuilder;

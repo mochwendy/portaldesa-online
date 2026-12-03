@@ -3,6 +3,7 @@ import { createSupabaseEntity, getAppSetting } from '@/api/supabaseAdapter';
 import { appParams } from '@/lib/app-params';
 import { supabase } from '@/lib/supabaseClient';
 import { getCurrentAppId } from '@/lib/tenantConfig';
+import { fetchSettings } from '@/lib/websiteSettings';
 
 // Canonical group codes (single source of truth for all permission checks)
 // SIMDESTA standard: SU, ADM, KADES, SEKDES, STAF, WARGA, GUEST
@@ -387,6 +388,7 @@ export const AuthProvider = ({ children }) => {
         const token = 'simdesta-token-super-admin-' + Date.now();
         localStorage.setItem('simdesta_auth_token', token);
         localStorage.setItem('simdesta_auth_user', JSON.stringify(userObj));
+      try { await fetchSettings(true, userObj.app_id); } catch {}
 
         setUser(userObj);
         setIsAuthenticated(true);
@@ -492,6 +494,7 @@ export const AuthProvider = ({ children }) => {
         grup_kode: grup_kode,
         grup_nama: grup_nama,
         jabatan: matched.jabatan,
+        app_id: matched.app_id || 'default',
         isSuperAdmin: isSuper,
         is_admin: is_admin,
         permissions: permissions,

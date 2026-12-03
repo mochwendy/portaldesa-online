@@ -302,7 +302,7 @@ export default function ManajemenModulAdmin() {
   }, []);
 
   useEffect(() => {
-    loadClients();
+    loadClients(selectedAppId);
   }, [loadClients]);
 
   useEffect(() => {
@@ -372,7 +372,7 @@ export default function ManajemenModulAdmin() {
         variant: 'default',
       });
       
-      loadClients();
+      loadClients(selectedAppId);
     } catch (e) {
       console.error('Failed to save:', e);
       toast({
@@ -428,7 +428,7 @@ export default function ManajemenModulAdmin() {
         variant: 'default',
       });
       
-      loadClients();
+      loadClients(selectedAppId);
     } catch (e) {
       console.error('Failed to apply preset:', e);
       toast({
@@ -601,7 +601,7 @@ export default function ManajemenModulAdmin() {
             Pilih Klien & Paket Layanan
           </h3>
           <div className="flex items-center gap-2">
-            <Label htmlFor="app-id-select" className="text-sm font-medium">Pilih Klien / App ID:</Label>
+            <span className="text-sm font-medium">Pilih Klien / App ID:</span>
             <Select value={selectedAppId} onValueChange={setSelectedAppId} disabled={isLoadingClients}>
               <SelectTrigger id="app-id-select" className="w-[250px]">
                 <SelectValue placeholder="Memuat klien..." />
