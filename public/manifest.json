@@ -1,21 +1,21 @@
 {
-  "name": "SIMDESTA — Portal Desa Digital",
-  "short_name": "SIMDESTA",
-  "description": "Sistem Informasi Manajemen Desa Terintegrasi untuk tata kelola informasi dan layanan publik desa",
+  "name": "KELOLA DESA — Tata Kelola Desa Digital Terintegrasi",
+  "short_name": "KELOLA DESA",
+  "description": "Ekosistem Digital Terpadu untuk Kemandirian Administrasi dan Pelayanan Desa Modern. Platform tata kelola desa terintegrasi dengan 18 modul, multi-tenant SaaS, dan standar Kode Wilayah Kemendagri 10 digit.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#064e3b",
-  "theme_color": "#064e3b",
+  "background_color": "#1e40af",
+  "theme_color": "#1e40af",
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "/favicon-simdesta.png",
+      "src": "/favicon-kelola-desa.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "/favicon-simdesta.png",
+      "src": "/favicon-kelola-desa.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"

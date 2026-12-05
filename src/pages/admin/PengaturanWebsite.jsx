@@ -59,7 +59,8 @@ export default function PengaturanWebsite() {
     setSaving(true);
     try {
       const payload = {};
-      Object.keys(DEFAULT_SETTINGS).forEach((key) => {
+      const allKeys = new Set([...Object.keys(DEFAULT_SETTINGS), ...Object.keys(form || {})]);
+      allKeys.forEach((key) => {
         if (['active_modules', 'paket', 'app_id'].includes(key)) return;
         payload[key] = form[key] ?? '';
       });

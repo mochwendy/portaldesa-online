@@ -1,13 +1,13 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useAuth, ROLE_LEVELS, SUPER_ADMIN_CREDENTIALS, GROUP_CODES } from '@/lib/AuthContext';
 import useAccessPermissions from '@/hooks/useAccessPermissions';
 import { Button } from '@/components/ui/button';
 import { Table, TableHeader, TableRow, TableCell, TableBody, TableHead } from '@/components/ui/table';
 import { Switch } from '@/components/ui/switch';
 import { toast } from '@/components/ui/use-toast';
-import { Loader2, Save, AlertCircle, CheckCircle2, Package, Plus, Settings, Crown, Sparkles, BookOpen, Search } from 'lucide-react';
+import { Loader2, Save, AlertCircle, CheckCircle2, Package, Plus, Settings, Crown, Sparkles, BookOpen, Search, Globe, Link2, ExternalLink, Crown as CrownIcon } from 'lucide-react';
 import { createSupabaseEntity } from '@/api/supabaseAdapter';
-import { getCurrentAppId } from '@/lib/tenantConfig';
+import { getCurrentAppId, generateSubdomain, getSaasUrl, getCustomDomainUrl, resolveTenantFromHost } from '@/lib/tenantConfig';
 import { fetchSettings, setSettingsCache } from '@/lib/websiteSettings';
 import MasterDesaReferensiDialog from '@/components/admin/MasterDesaReferensiDialog';
 import {
@@ -27,6 +27,8 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { listSaasLeads, updateSaasLeadStatus } from '@/lib/saasLeads';
+import { Image } from '@/components/ui/image';
 
 const ALL_MODULES = {
   dashboard: 'Dashboard',
@@ -138,15 +140,25 @@ export default function ManajemenModulAdmin() {
   const [selectedAppId, setSelectedAppId] = useState(null);
   const [isLoadingClients, setIsLoadingClients] = useState(true);
   const [showAddClientDialog, setShowAddClientDialog] = useState(false);
+  const [saasLeads, setSaasLeads] = useState([]);
+  useEffect(() => { listSaasLeads().then((r) => setSaasLeads(r.data || [])); }, []);
   const [newClientAppId, setNewClientAppId] = useState('');
   const [newClientNamaDesa, setNewClientNamaDesa] = useState('');
+  const [newClientSubdomain, setNewClientSubdomain] = useState('');
+  const [newClientCustomDomain, setNewClientCustomDomain] = useState('');
   const [isCreatingClient, setIsCreatingClient] = useState(false);
+  const [isSavingClientConfig, setIsSavingClientConfig] = useState(false);
 
   // Master Desa Referensi Dialog state
   const [showReferensiDialog, setShowReferensiDialog] = useState(false);
 
   // Check if current user is super admin using canonical group code SU - match Layout.jsx logic
   const isSuperAdmin = user?.grup_kode === GROUP_CODES.SU || user?.role_level === ROLE_LEVELS.SUPER_ADMIN || user?.email === SUPER_ADMIN_CREDENTIALS.email;
+
+  // Detect Super User Platform Control Center mode - same logic as Layout.jsx
+  const tenantResolution = useMemo(() => resolveTenantFromHost(), []);
+  const isSaasMarketingMode = tenantResolution.mode === 'SAAS_MARKETING';
+  const isSuperUserControlCenter = isSuperAdmin && isSaasMarketingMode;
 
   // Initialize current app_id on mount
   useEffect(() => {
@@ -174,37 +186,21 @@ export default function ManajemenModulAdmin() {
             const namaDesa = item.nama_desa || rawData.nama_desa || (appId === 'default' ? 'Default (Semua Klien)' : appId);
             const activeModules = item.active_modules || rawData.active_modules || Object.keys(ALL_MODULES);
             const paket = item.paket || rawData.paket || 'premium';
+            // Read subdomain and custom_domain from root column first, then from data JSONB
+            const subdomain = item.subdomain || rawData.subdomain || '';
+            const customDomain = item.custom_domain || rawData.custom_domain || '';
             return {
               app_id: appId,
               nama_desa: namaDesa,
               active_modules: activeModules,
               paket: paket,
               id: item.id,
+              subdomain: subdomain,
+              custom_domain: customDomain,
             };
           });
         
         console.log('[ManajemenKlien] Loaded Clients:', transformed);
-        
-        // Ensure default and tagogapu exist
-        const existingAppIds = new Set(transformed.map(c => c.app_id));
-        if (!existingAppIds.has('default')) {
-          transformed.unshift({
-            app_id: 'default',
-            nama_desa: 'Default (Semua Klien)',
-            active_modules: Object.keys(ALL_MODULES),
-            paket: 'premium',
-            id: 'default',
-          });
-        }
-        if (!existingAppIds.has('tagogapu')) {
-          transformed.push({
-            app_id: 'tagogapu',
-            nama_desa: 'Desa Tagog Apu',
-            active_modules: Object.keys(ALL_MODULES),
-            paket: 'premium',
-            id: 'tagogapu',
-          });
-        }
         
         const uniqueMap = new Map(); transformed.forEach(c => { const k = String(c.app_id).trim().toLowerCase(); const prev = uniqueMap.get(k); if (!prev || (Array.isArray(c.active_modules) && c.active_modules.length > 0)) uniqueMap.set(k, { ...prev, ...c, app_id: k }); }); const deduped = Array.from(uniqueMap.values()); setClients(deduped);
         
@@ -220,10 +216,7 @@ export default function ManajemenModulAdmin() {
           setSelectedAppId(deduped[0]?.app_id || 'default');
         }
       } else {
-        const defaultClients = [
-          { app_id: 'default', nama_desa: 'Default (Semua Klien)', active_modules: Object.keys(ALL_MODULES), paket: 'premium', id: 'default' },
-          { app_id: 'tagogapu', nama_desa: 'Desa Tagog Apu', active_modules: Object.keys(ALL_MODULES), paket: 'premium', id: 'tagogapu' },
-        ];
+        const defaultClients = [];
         setClients(defaultClients);
         const currentAppId = forcedAppId || getCurrentAppId();
         const found = defaultClients.find(c => c.app_id === currentAppId);
@@ -237,10 +230,7 @@ export default function ManajemenModulAdmin() {
       }
     } catch (e) {
       console.error('Failed to load clients:', e);
-      const defaultClients = [
-        { app_id: 'default', nama_desa: 'Default (Semua Klien)', active_modules: Object.keys(ALL_MODULES), paket: 'premium', id: 'default' },
-        { app_id: 'tagogapu', nama_desa: 'Desa Tagog Apu', active_modules: Object.keys(ALL_MODULES), paket: 'premium', id: 'tagogapu' },
-      ];
+      const defaultClients = [];
       setClients(defaultClients);
       const currentAppId = forcedAppId || getCurrentAppId();
       const found = defaultClients.find(c => c.app_id === currentAppId);
@@ -337,26 +327,47 @@ export default function ManajemenModulAdmin() {
     try {
       if (true) {
         const entity = createSupabaseEntity('WebsiteSetting');
-        const list = await entity.filter({ app_id: selectedAppId }, { limit: 1 });
+        
+        // Use selectedClient.id directly (row ID) for cross-tenant update
+        const selectedClient = clients.find(c => c.app_id === selectedAppId);
+        const recordId = selectedClient?.id;
         
         const activePackage = getActivePackage(enabledModules);
-        const client = clients.find(c => c.app_id === selectedAppId);
+        const client = selectedClient;
         const namaDesa = client?.nama_desa || (selectedAppId === 'default' ? 'Default (Semua Klien)' : selectedAppId);
+        const subdomain = (client?.subdomain || '').toLowerCase().trim();
+        const custom_domain = (client?.custom_domain || '').toLowerCase().trim() || null;
         
         const payload = {
           app_id: selectedAppId,
           nama_desa: namaDesa,
           active_modules: enabledModules,
           paket: activePackage,
+          subdomain: subdomain,
+          custom_domain: custom_domain,
         };
         
+        console.log('[SimpanKlien] Payload:', payload);
+        
         let result;
-        if (list.items.length > 0) {
-          result = await entity.update(list.items[0].id, payload);
+        if (recordId) {
+          result = await entity.update(recordId, payload);
         } else {
           result = await entity.create(payload);
         }
+        console.log('[SimpanKlien] Response:', { data: result.data, error: result.error });
+        
         if (result.error) throw result.error;
+        
+        // Verify data was actually saved (RLS might allow operation but return empty data)
+        if (!result.data || (Array.isArray(result.data) && result.data.length === 0)) {
+          console.warn('[SimpanKlien] Warning: Operation succeeded but returned empty data - possible RLS issue');
+          toast({
+            title: 'Peringatan: Data Mungkin Tidak Tersimpan',
+            description: 'Operasi database berhasil tapi tidak ada data yang dikembalikan. Cek policy RLS di Supabase.',
+            variant: 'destructive',
+          });
+        }
       }
       
       localStorage.setItem('simdesta_enabled_modules', JSON.stringify(enabledModules));
@@ -396,22 +407,44 @@ export default function ManajemenModulAdmin() {
     try {
       if (true) {
         const entity = createSupabaseEntity('WebsiteSetting');
-        const list = await entity.filter({ app_id: selectedAppId }, { limit: 1 });
         
-        const client = clients.find(c => c.app_id === selectedAppId);
+        // Use selectedClient.id directly (row ID) for cross-tenant update
+        const selectedClient = clients.find(c => c.app_id === selectedAppId);
+        const recordId = selectedClient?.id;
+        
+        const client = selectedClient;
         const namaDesa = client?.nama_desa || (selectedAppId === 'default' ? 'Default (Semua Klien)' : selectedAppId);
+        const subdomain = (client?.subdomain || '').toLowerCase().trim();
+        const custom_domain = (client?.custom_domain || '').toLowerCase().trim() || null;
         
         const payload = {
           app_id: selectedAppId,
           nama_desa: namaDesa,
           active_modules: preset.modules,
           paket: presetKey,
+          subdomain: subdomain,
+          custom_domain: custom_domain,
         };
         
-        if (list.items.length > 0) {
-          await entity.update(list.items[0].id, payload);
+        console.log('[SimpanKlien] Preset Payload:', payload);
+        
+        let result;
+        if (recordId) {
+          result = await entity.update(recordId, payload);
         } else {
-          await entity.create(payload);
+          result = await entity.create(payload);
+        }
+        console.log('[SimpanKlien] Preset Response:', { data: result.data, error: result.error });
+        
+        if (result.error) throw result.error;
+        
+        if (!result.data || (Array.isArray(result.data) && result.data.length === 0)) {
+          console.warn('[SimpanKlien] Preset Warning: Operation succeeded but returned empty data');
+          toast({
+            title: 'Peringatan: Data Mungkin Tidak Tersimpan',
+            description: 'Preset diterapkan tapi tidak ada data yang dikembalikan. Cek policy RLS.',
+            variant: 'destructive',
+          });
         }
       }
       
@@ -481,6 +514,8 @@ export default function ManajemenModulAdmin() {
         nama_desa: targetNamaDesa,
         active_modules: Object.keys(ALL_MODULES),
         paket: 'premium',
+        subdomain: newClientSubdomain || generateSubdomain(targetNamaDesa),
+        custom_domain: newClientCustomDomain || '',
       };
 
       console.log('[ManajemenKlien] Calling entity.create...', payload);
@@ -511,6 +546,8 @@ export default function ManajemenModulAdmin() {
       setShowAddClientDialog(false);
       setNewClientAppId('');
       setNewClientNamaDesa('');
+      setNewClientSubdomain('');
+      setNewClientCustomDomain('');
       setShowReferensiDialog(false);
 
       loadClients(targetAppId);
@@ -538,6 +575,7 @@ export default function ManajemenModulAdmin() {
 
   const currentPackage = getActivePackage(enabledModules);
   const packageBadge = getPackageBadge(enabledModules);
+  const selectedClient = clients.find(c => c.app_id === selectedAppId);
 
   if (isLoading || isLoadingAuth) {
     return (
@@ -559,36 +597,117 @@ export default function ManajemenModulAdmin() {
 
   return (
     <div className="p-6">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h2 className="text-xl font-bold">Manajemen Klien & Master Data Desa</h2>
-          <p className="text-sm text-muted-foreground">Kelola konfigurasi modul klien serta referensi ID 10 digit Kemendagri.</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <Button 
-            variant="outline" 
-            onClick={() => setShowReferensiDialog(true)}
-            className="gap-2 border-primary/40 text-primary hover:bg-primary/5"
-          >
-            <BookOpen className="w-4 h-4" />
-            Referensi Kode Desa Kemendagri
-          </Button>
-          <Button onClick={handleSave} variant={saved ? 'secondary' : 'default'} disabled={saved || isLoading}>
-            {saved ? (
-              <>
-                <CheckCircle2 className="w-4 h-4 mr-2" />
-                Tersimpan
-              </>
-            ) : (
-              <>
-                <Save className="w-4 h-4 mr-2" />
-                Simpan Perubahan
-              </>
+      {/* SIMDESTA Platform Control Center Header */}
+      <div className="mb-6 p-4 bg-gradient-to-r from-slate-900 via-blue-900 to-blue-700 rounded-2xl shadow-sm">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <div className="w-14 h-14 rounded-xl bg-white/15 flex items-center justify-center backdrop-blur-sm border border-white/20">
+              <Image src="/favicon-simdesta.png" alt="SIMDESTA Logo" className="w-10 h-10 object-contain" />
+            </div>
+            <div>
+              <h1 className="text-xl md:text-2xl font-extrabold tracking-tight text-white">SIMDESTA</h1>
+              <p className="text-white/80 text-sm md:text-base font-medium">Platform Control Center — Manajemen Klien & Paket SaaS</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button 
+              variant="default"
+              className="gap-2 bg-white text-slate-900 hover:bg-blue-50 font-medium"
+              onClick={() => setShowReferensiDialog(true)}
+            >
+              <BookOpen className="w-4 h-4" />
+              Referensi Kode Desa Kemendagri
+            </Button>
+            {selectedClient && (
+              <a
+                href={`http://${selectedClient.subdomain}.localhost:5173`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white/15 text-white font-semibold hover:bg-white/25 transition-colors border border-white/20"
+              >
+                <ExternalLink className="w-4 h-4" />
+                Buka Portal Klien ↗
+              </a>
             )}
-          </Button>
+            <Button onClick={handleSave} variant={saved ? 'secondary' : 'default'} disabled={saved || isLoading} className="bg-white/15 text-white hover:bg-white/25 border-white/20">
+              {saved ? (
+                <>
+                  <CheckCircle2 className="w-4 h-4 mr-2" />
+                  Tersimpan
+                </>
+              ) : (
+                <>
+                  <Save className="w-4 h-4 mr-2" />
+                  Simpan Perubahan
+                </>
+              )}
+            </Button>
+          </div>
         </div>
       </div>
-      
+
+      {/* Client List with Preview URLs */}
+      <div className="mb-6 p-4 bg-card border border-border rounded-xl">
+        <h3 className="font-semibold text-lg flex items-center gap-2 mb-4">
+          <Globe className="w-5 h-5" />
+          Daftar Klien & Preview URL
+        </h3>
+        <div className="space-y-3">
+          {clients
+            .filter(c => c.app_id !== 'default')
+            .map(client => {
+              const saasUrl = client.subdomain ? getSaasUrl(client.subdomain) : null;
+              const customUrl = client.custom_domain ? getCustomDomainUrl(client.custom_domain) : null;
+              const simulationUrl = `${window.location.origin}?app_id=${client.app_id}`;
+              
+              return (
+                <div key={client.app_id} className="p-3 bg-muted/30 rounded-lg border border-border/50">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                        <Globe className="w-5 h-5 text-primary" />
+                      </div>
+                      <div>
+                        <p className="font-medium">{client.nama_desa}</p>
+                        <p className="text-xs text-muted-foreground">{client.app_id} • {client.paket}</p>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {saasUrl && (
+                        <a href={saasUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-2 py-1 text-xs bg-green-100 text-green-800 rounded hover:bg-green-200 transition-colors">
+                          <ExternalLink className="w-3 h-3" />
+                          SaaS
+                        </a>
+                      )}
+                      {customUrl && (
+                        <a href={customUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-2 py-1 text-xs bg-blue-100 text-blue-800 rounded hover:bg-blue-200 transition-colors">
+                          <Link2 className="w-3 h-3" />
+                          Custom
+                        </a>
+                      )}
+                      <a href={simulationUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-2 py-1 text-xs bg-amber-100 text-amber-800 rounded hover:bg-amber-200 transition-colors">
+                        <Link2 className="w-3 h-3" />
+                        Simulasi (?app_id=)
+                      </a>
+                      {client.subdomain && (
+                        <span className="text-xs text-muted-foreground font-mono">{client.subdomain}.portaldesa.online</span>
+                      )}
+                      {client.custom_domain && (
+                        <span className="text-xs text-muted-foreground font-mono">{client.custom_domain}</span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          {clients.filter(c => c.app_id !== 'default').length === 0 && (
+            <p className="text-sm text-muted-foreground text-center py-4">
+              Belum ada klien desa. Klik "Tambah App ID Baru" untuk menambah klien.
+            </p>
+          )}
+        </div>
+      </div>
+
       <p className="text-muted-foreground mb-6 max-w-2xl">
         Kelola daftar instansi klien desa (App ID), pilihan paket layanan (Basic, Medium, Premium, atau Custom), serta aktivasi modul untuk masing-masing klien. Modul yang dinonaktifkan otomatis disembunyikan dari panel admin perangkat desa, portal publik warga, dan diblokir dari akses URL langsung.
       </p>
@@ -612,7 +731,7 @@ export default function ManajemenModulAdmin() {
                 ) : (
                   clients.map(client => (
                     <SelectItem key={client.app_id} value={client.app_id}>
-                      {client.app_id} - {client.nama_desa}
+                      {client.app_id} — {client.nama_desa}
                     </SelectItem>
                   ))
                 )}
@@ -632,14 +751,6 @@ export default function ManajemenModulAdmin() {
         
         {/* Package Preset Buttons */}
         <div className="flex flex-wrap gap-3">
-          <Button
-            variant="outline"
-            onClick={() => applyPreset('premium')}
-            className="flex items-center gap-2"
-          >
-            <Sparkles className="w-4 h-4" />
-            Aktifkan Semua Modul (Paket Premium)
-          </Button>
           {Object.entries(PACKAGE_PRESETS).map(([key, preset]) => {
             const Icon = preset.icon;
             const isActive = currentPackage === key;
@@ -679,6 +790,81 @@ export default function ManajemenModulAdmin() {
               Kombinasi modul manual (tidak sesuai preset standar)
             </span>
           )}
+        </div>
+
+        {/* Subdomain & Custom Domain Configuration */}
+        <div className="mt-6 p-4 bg-card border border-border rounded-xl">
+          <h4 className="font-semibold text-base flex items-center gap-2 mb-4">
+            <Globe className="w-5 h-5" />
+            Konfigurasi Domain Klien
+          </h4>
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-2">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="subdomain">Subdomain Portal (.portaldesa.online) *</Label>
+                <Button
+                  type="button"
+                  variant="link"
+                  size="sm"
+                  className="h-auto p-0 text-xs text-primary"
+                  onClick={() => {
+                    const client = clients.find(c => c.app_id === selectedAppId);
+                    if (client) {
+                      setNewClientSubdomain(generateSubdomain(client.nama_desa));
+                    }
+                  }}
+                  disabled={isSavingClientConfig}
+                >
+                  <Sparkles className="w-3 h-3 mr-1" />
+                  Generate dari Nama Desa
+                </Button>
+              </div>
+              <div className="flex items-center gap-2">
+                <Input
+                  id="subdomain"
+                  placeholder="kertamulya"
+                  value={selectedClient?.subdomain || ''}
+                  onChange={(e) => {
+                    const client = clients.find(c => c.app_id === selectedAppId);
+                    if (client) {
+                      setClients(prev => prev.map(c => 
+                        c.app_id === selectedAppId ? { ...c, subdomain: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') } : c
+                      ));
+                    }
+                  }}
+                  disabled={isSavingClientConfig}
+                  className="flex-1"
+                />
+                <span className="text-sm text-muted-foreground whitespace-nowrap">.portaldesa.online</span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Slug unik untuk URL SaaS. Otomatis terisi dari nama desa. Bisa diedit (huruf kecil, angka, tanda hubung).
+              </p>
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="custom_domain">Custom Domain (.desa.id)</Label>
+              <div className="flex items-center gap-2">
+                <Input
+                  id="custom_domain"
+                  placeholder={`${selectedClient?.subdomain || (selectedClient?.nama_desa ? generateSubdomain(selectedClient.nama_desa) : 'namadesa')}.desa.id`}
+                  value={selectedClient?.custom_domain || ''}
+                  onChange={(e) => {
+                    const client = clients.find(c => c.app_id === selectedAppId);
+                    if (client) {
+                      setClients(prev => prev.map(c => 
+                        c.app_id === selectedAppId ? { ...c, custom_domain: e.target.value.toLowerCase().replace(/[^a-z0-9.-]/g, '') } : c
+                      ));
+                    }
+                  }}
+                  disabled={isSavingClientConfig}
+                  className="flex-1"
+                />
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Opsional. Format: <code>namadesa.desa.id</code>. Butuh CNAME ke portaldesa.online di DNS provider.
+              </p>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -720,23 +906,6 @@ export default function ManajemenModulAdmin() {
         </TableBody>
       </Table>
 
-      <div className="mt-6 flex gap-4">
-        <Button 
-          variant="outline"
-          onClick={() => {
-            const allIds = Object.keys(ALL_MODULES).filter(id => id !== 'dashboard');
-            if (enabledModules.filter(id => id !== 'dashboard').length === allIds.length) {
-              setEnabledModules(['dashboard']);
-            } else {
-              setEnabledModules([...new Set([...enabledModules, ...allIds])]);
-            }
-          }}
-        >
-          {enabledModules.filter(id => id !== 'dashboard').length === Object.keys(ALL_MODULES).length - 1 
-            ? 'Nonaktifkan Semua (Kecuali Dashboard)' 
-            : 'Aktifkan Semua Modul'}
-        </Button>
-      </div>
 
       {/* Add Client Dialog with Autocomplete from Master Desa */}
       <Dialog open={showAddClientDialog} onOpenChange={setShowAddClientDialog}>
@@ -782,9 +951,46 @@ export default function ManajemenModulAdmin() {
                 id="nama_desa"
                 placeholder="Desa Tagog Apu"
                 value={newClientNamaDesa}
-                onChange={(e) => setNewClientNamaDesa(e.target.value)}
+                onChange={(e) => {
+                  setNewClientNamaDesa(e.target.value);
+                  // Auto-generate subdomain when nama_desa changes
+                  setNewClientSubdomain(generateSubdomain(e.target.value));
+                }}
                 disabled={isCreatingClient}
               />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="subdomain">Subdomain Default *</Label>
+              <div className="flex items-center gap-2">
+                <Input
+                  id="subdomain"
+                  placeholder="kertamulya"
+                  value={newClientSubdomain}
+                  onChange={(e) => setNewClientSubdomain(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
+                  disabled={isCreatingClient}
+                  className="flex-1"
+                />
+                <span className="text-sm text-muted-foreground whitespace-nowrap">.portaldesa.online</span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Otomatis terisi dari nama desa. Bisa diedit manual (huruf kecil, angka, tanda hubung).
+              </p>
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="custom_domain">Custom Domain (.desa.id)</Label>
+              <div className="flex items-center gap-2">
+                <Input
+                  id="custom_domain"
+                  placeholder={`${newClientSubdomain || (newClientNamaDesa ? generateSubdomain(newClientNamaDesa) : 'namadesa')}.desa.id`}
+                  value={newClientCustomDomain}
+                  onChange={(e) => setNewClientCustomDomain(e.target.value.toLowerCase().replace(/[^a-z0-9.-]/g, ''))}
+                  disabled={isCreatingClient}
+                  className="flex-1"
+                />
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Opsional. Format: <code>namadesa.desa.id</code>. Butuh CNAME ke portaldesa.online.
+              </p>
             </div>
           </div>
           <DialogFooter>

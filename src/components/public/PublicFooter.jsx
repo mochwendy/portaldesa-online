@@ -4,7 +4,7 @@ import { Building2, MapPin, Phone, Mail } from 'lucide-react';
 import { Image } from '@/components/ui/image';
 import useWebsiteSettings from '@/hooks/useWebsiteSettings';
 import useActiveModules from '@/hooks/useActiveModules';
-import { DEFAULT_FOOTER_LINKS, parseFooterLinks, getValidNamaDesa } from '@/lib/websiteSettings';
+import { DEFAULT_FOOTER_LINKS, parseFooterLinks, getValidNamaDesa, getLogoUrl } from '@/lib/websiteSettings';
 
 // Module to route mapping for public pages (footer links)
 const FOOTER_MODULE_ROUTES = {
@@ -56,8 +56,8 @@ export default function PublicFooter() {
           <div>
             <div className="flex items-center gap-2.5 mb-4">
               <div className="w-10 h-10 rounded-xl bg-accent flex items-center justify-center overflow-hidden">
-                {settings.logo_url && settings.logo_url.trim() !== '' && !settings.logo_url.includes('base44.app') ? (
-                  <Image src={settings.logo_url} alt="Logo Desa" className="w-full h-full" fittingType="fit" />
+                {getLogoUrl(settings) ? (
+                  <Image src={getLogoUrl(settings)} alt="Logo Desa" className="w-full h-full" fittingType="fit" />
                 ) : (
                   <Building2 className="w-5 h-5 text-primary" />
                 )}

@@ -4,7 +4,7 @@ import { Menu, X } from 'lucide-react';
 import { createSupabaseEntity } from '@/api/supabaseAdapter.js';
 import { Image } from '@/components/ui/image';
 import useWebsiteSettings from '@/hooks/useWebsiteSettings';
-import { getValidNamaDesa } from '@/lib/websiteSettings';
+import { getValidNamaDesa, getLogoUrl } from '@/lib/websiteSettings';
 import { useAuth } from '@/lib/AuthContext';
 import useActiveModules from '@/hooks/useActiveModules';
 
@@ -86,10 +86,10 @@ export default function PublicNavbar() {
         <div className="flex items-center justify-between h-16">
           <Link to="/" className="flex items-center gap-2.5 flex-shrink-0 mr-4">
             <div className="w-10 h-10 rounded-xl bg-teal-50 border border-teal-200 flex items-center justify-center overflow-hidden">
-              {settings.logo_url && settings.logo_url.trim() !== '' && !settings.logo_url.includes('base44.app') ? (
-                <Image src={settings.logo_url} alt="Logo Desa" className="w-full h-full" fittingType="fit" onError={(e) => { e.target.src = '/favicon-simdesta.png'; }} />
+              {getLogoUrl(settings) ? (
+                <Image src={getLogoUrl(settings)} alt="Logo Desa" className="w-full h-full" fittingType="fit" onError={(e) => { e.target.src = '/logo-kelola-desa.png'; }} />
               ) : (
-                <Image src="/favicon-simdesta.png" alt="Logo Desa" className="w-full h-full" fittingType="fit" />
+                <Image src="/logo-kelola-desa.png" alt="Logo Desa" className="w-full h-full" fittingType="fit" />
               )}
             </div>
             <div>
@@ -97,7 +97,7 @@ export default function PublicNavbar() {
                 {getValidNamaDesa(settings)}
               </h1>
               <p className="text-[10px] text-slate-500 leading-tight">
-                {settings.kecamatan ? `${settings.kecamatan}, ${settings.kabupaten}` : 'Kab. Bandung Barat'}
+                {settings.kecamatan ? `${settings.kecamatan}, ${settings.kabupaten}` : settings.kabupaten || settings.provinsi || 'Indonesia'}
               </p>
             </div>
           </Link>

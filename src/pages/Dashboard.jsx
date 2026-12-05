@@ -1,9 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import DesaSetupWizardModal from '@/components/admin/DesaSetupWizardModal';
+import TenantBillingNotice from '@/components/admin/TenantBillingNotice';
+import React, { useState, useEffect, useMemo } from 'react';
 import { toNumber } from '@/lib/supabaseClient.js';
 import { createSupabaseEntity } from '@/api/supabaseAdapter.js';
 import { Link } from 'react-router-dom';
 import {
-  FileText, Wallet, ArrowRight
+  FileText, Wallet, ArrowRight, BarChart2, Users, Building2, Crown, Sparkles, Package, TrendingUp, Globe
 } from 'lucide-react';
 import StatusBadge from '@/components/StatusBadge';
 import DashboardUsulanCharts from '@/components/dashboard/DashboardUsulanCharts';
@@ -19,6 +21,11 @@ import { fetchPendudukStats } from '@/lib/pendudukStats';
 import ExecutiveKPIIndicators from '@/components/dashboard/ExecutiveKPIIndicators';
 import ActionCenter from '@/components/dashboard/ActionCenter';
 import CrossSectorAnalytics from '@/components/dashboard/CrossSectorAnalytics';
+import { useAuth, GROUP_CODES, ROLE_LEVELS, SUPER_ADMIN_CREDENTIALS } from '@/lib/AuthContext';
+import { useRoleAccess } from '@/lib/AuthContext';
+import useActiveModules from '@/hooks/useActiveModules';
+import { resolveTenantFromHost } from '@/lib/tenantConfig';
+import { fetchSettings, setSettingsCache } from '@/lib/websiteSettings';
 
 const EMPTY_DATA = {
   pendudukStats: null, 
@@ -38,29 +45,73 @@ const EMPTY_DATA = {
 const safeArray = (val) => (Array.isArray(val) ? val : []);
 const safeObject = (val) => (val && typeof val === 'object' ? val : {});
 
-import { useAuth } from '@/lib/AuthContext';
-import { useRoleAccess } from '@/lib/AuthContext';
-import { GROUP_CODES } from '@/lib/AuthContext';
-import useActiveModules from '@/hooks/useActiveModules';
+function EmptyState({ icon: Icon, title, message }) {
+  return (
+    <div className="h-full flex flex-col items-center justify-center text-muted-foreground p-8">
+      <Icon className="w-12 h-12 opacity-40 mb-3" />
+      <p className="font-medium text-sm">{title}</p>
+      <p className="text-xs text-center mt-1">{message}</p>
+    </div>
+  );
+}
 
 export default function Dashboard() {
+  const [openDesaWizard, setOpenDesaWizard] = useState(false);
   const { user } = useAuth();
   const { isModuleActive, loading: modulesLoading } = useActiveModules();
   
   // Role-based access control: SU (Super Admin), ADM, KADES, SEKDES, STAF can see dashboard
   // WARGA (warga) and GUEST cannot see executive dashboard
   // Check for Super Admin (SU) first - full access
-  const isSuperAdmin = user?.grup_kode === GROUP_CODES.SU;
+  const isSuperAdmin = user?.grup_kode === GROUP_CODES.SU || user?.role_level === ROLE_LEVELS.SUPER_ADMIN || user?.email === SUPER_ADMIN_CREDENTIALS.email;
   // Always call hooks at top level (React hooks rules)
   const roleAccess = useRoleAccess('ADMIN_DESA');
   const hasAccess = isSuperAdmin || roleAccess || user?.role_level >= 1; // SUPER_ADMIN, ADMIN_DESA, OPERATOR
   
+  // Detect Super User Platform Control Center mode (same logic as Layout.jsx)
+  const tenantResolution = useMemo(() => resolveTenantFromHost(), []);
+  const isSaasMarketingMode = tenantResolution.mode === 'SAAS_MARKETING';
+  const isSuperUserControlCenter = isSuperAdmin && isSaasMarketingMode;
+  
   const [data, setData] = useState(EMPTY_DATA);
   const [loading, setLoading] = useState(true);
+  const [clients, setClients] = useState([]);
+  const [clientsLoading, setClientsLoading] = useState(true);
 
   useEffect(() => {
     (async () => {
       try {
+        // Load clients if in Super User Control Center mode
+        if (isSuperUserControlCenter) {
+          setClientsLoading(true);
+          const websiteSettingEntity = createSupabaseEntity('WebsiteSetting');
+          const list = await websiteSettingEntity.list('-updated_at', 200);
+          
+          const transformed = (list || [])
+            .filter(item => item && (item.app_id || item.data?.app_id))
+            .map(item => {
+              const rawData = item.data || {};
+              const appId = item.app_id || rawData.app_id || 'default';
+              const namaDesa = item.nama_desa || rawData.nama_desa || (appId === 'default' ? 'Default (Semua Klien)' : appId);
+              const activeModules = item.active_modules || rawData.active_modules || [];
+              const paket = item.paket || rawData.paket || 'premium';
+              return { app_id: appId, nama_desa: namaDesa, active_modules: activeModules, paket: paket, id: item.id };
+            });
+          
+          // Deduplicate by app_id
+          const uniqueMap = new Map();
+          transformed.forEach(c => {
+            const k = String(c.app_id).trim().toLowerCase();
+            const prev = uniqueMap.get(k);
+            if (!prev || (Array.isArray(c.active_modules) && c.active_modules.length > 0)) {
+              uniqueMap.set(k, { ...prev, ...c, app_id: k });
+            }
+          });
+          const deduped = Array.from(uniqueMap.values()).filter(c => c.app_id !== 'default');
+          setClients(deduped);
+          setClientsLoading(false);
+        }
+
         const suratEntity = createSupabaseEntity('SuratKeterangan');
         const apbdesEntity = createSupabaseEntity('APBDes');
         const umkmEntity = createSupabaseEntity('UMKM');
@@ -114,7 +165,7 @@ export default function Dashboard() {
         setLoading(false);
       }
     })();
-  }, []);
+  }, [isSuperUserControlCenter]);
 
   if (!hasAccess) {
     return <div className="p-8 text-center">
@@ -161,22 +212,36 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-6">
+
+      <div className="mb-6 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span className="text-[11px] font-bold uppercase tracking-wider text-blue-100 block">Panduan Perangkat Desa</span>
+          <h2 className="text-base sm:text-lg font-bold mt-0.5">Lengkapi Identitas & Pengaturan Awal Portal Desa Anda</h2>
+          <p className="text-xs text-blue-100 mt-0.5">Gunakan Wizard Setup 4 Langkah untuk mengisi kop surat, struktur perangkat, dan kontak WhatsApp layanan warga.</p>
+        </div>
+        <button type="button" onClick={() => setOpenDesaWizard(true)} className="px-4 py-2.5 rounded-xl bg-white text-blue-700 text-xs font-bold hover:bg-blue-50 shadow-sm shrink-0">
+          Buka Wizard Setup Desa
+        </button>
+      </div>
+      <DesaSetupWizardModal open={openDesaWizard} onClose={() => setOpenDesaWizard(false)} />
+      <TenantBillingNotice />
+
       {/* Hero */}
-      <div className="bg-gradient-to-br from-primary to-primary/80 rounded-3xl p-6 lg:p-8 text-primary-foreground relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-accent/20 rounded-full blur-3xl -mr-20 -mt-20" />
+      <div className="bg-gradient-to-r from-slate-900 via-blue-900 to-blue-700 rounded-2xl shadow-sm p-6 lg:p-8 text-white relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl -mr-20 -mt-20" />
         <div className="relative">
-          <p className="text-primary-foreground/70 text-sm font-medium">Selamat Datang di</p>
+          <p className="text-white/70 text-sm font-medium">Selamat Datang di</p>
           <h1 className="text-2xl lg:text-4xl font-extrabold mt-1 tracking-tight">
             Sistem Informasi Manajemen Desa Terintegrasi
           </h1>
-          <p className="text-primary-foreground/70 mt-2 max-w-2xl text-sm lg:text-base">
+          <p className="text-white/70 mt-2 max-w-2xl text-sm lg:text-base">
             Tata Kelola Layanan Dan Inovasi Digital Pemerintah Desa
           </p>
           <div className="flex flex-wrap gap-3 mt-5">
             {isModuleActive('surat') && (
               <Link
                 to="/admin/surat"
-                className="inline-flex items-center gap-2 bg-accent text-accent-foreground px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-accent/90 transition-colors"
+                className="inline-flex items-center gap-2 bg-blue-50 text-blue-700 px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-blue-100 transition-colors"
               >
                 <FileText className="w-4 h-4" /> Layanan Suket
               </Link>
@@ -184,7 +249,7 @@ export default function Dashboard() {
             {isModuleActive('apbdes') && (
               <Link
                 to="/admin/apbdes"
-                className="inline-flex items-center gap-2 bg-white/10 text-primary-foreground px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-white/20 transition-colors"
+                className="inline-flex items-center gap-2 bg-white/20 text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-white/30 transition-colors"
               >
                 <Wallet className="w-4 h-4" /> Lihat APBDes
               </Link>
@@ -228,15 +293,19 @@ export default function Dashboard() {
         <div className="bg-card rounded-2xl border border-border p-6">
           <h3 className="font-bold text-lg mb-1">Belanja APBDes 2026</h3>
           <p className="text-sm text-muted-foreground mb-4">Distribusi per kategori (Rp)</p>
-          <ResponsiveContainer width="100%" height={240}>
-            <BarChart data={belanjaChart} layout="vertical" margin={{ left: 20 }}>
-              <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-              <XAxis type="number" tickFormatter={(v) => `${(v / 1000000).toFixed(0)}jt`} fontSize={12} />
-              <YAxis type="category" dataKey="name" fontSize={12} width={90} />
-              <Tooltip formatter={(v) => formatRupiah(v)} />
-              <Bar dataKey="value" fill="hsl(160 58% 32%)" radius={[0, 6, 6, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
+          {belanjaChart.length === 0 ? (
+            <EmptyState icon={BarChart2} title="Belum ada data APBDes" message="Belum ada data Belanja APBDes yang diinput" />
+          ) : (
+            <ResponsiveContainer width="100%" height={240}>
+              <BarChart data={belanjaChart} layout="vertical" margin={{ left: 20 }}>
+                <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                <XAxis type="number" tickFormatter={(v) => `${(v / 1000000).toFixed(0)}jt`} fontSize={12} />
+                <YAxis type="category" dataKey="name" fontSize={12} width={90} />
+                <Tooltip formatter={(v) => formatRupiah(v)} />
+                <Bar dataKey="value" fill="hsl(160 58% 32%)" radius={[0, 6, 6, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          )}
         </div>
       )}
 
@@ -287,7 +356,7 @@ export default function Dashboard() {
             )}
           </div>
         </div>
-        )}
+      )}
 
         {isModuleActive('aspirasi') && (
           <DashboardAspirasiPanel items={data.aspirasi} stats={data.aspirasiStats} />

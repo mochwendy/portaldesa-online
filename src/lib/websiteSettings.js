@@ -1,7 +1,7 @@
 import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import { loadLocalData } from './localData';
 import { isSupabaseConfigured } from '@/lib/supabaseClient';
-import { getCurrentAppId } from './tenantConfig';
+import { getCurrentAppId, TAGOGAPU_ALIASES } from './tenantConfig';
 import { supabase } from '@/lib/supabaseClient';
 
 export const FONT_OPTIONS = ['Plus Jakarta Sans', 'Inter', 'Poppins', 'Merriweather'];
@@ -45,6 +45,12 @@ export function getValidImageUrl(url) {
   return null;
 }
 
+export function getLogoUrl(settings) {
+  if (!settings || typeof settings !== 'object') return '';
+  // Fallback order: logo_url -> logo_desa -> logo -> empty string
+  return getValidImageUrl(settings.logo_url) || getValidImageUrl(settings.logo_desa) || getValidImageUrl(settings.logo) || '';
+}
+
 export const DEFAULT_FOOTER_LINKS = [
   { label: 'Cek Faskes BPJS', url: 'https://faskes.bpjs-kesehatan.go.id/' },
   { label: 'Cek Bansos Kemensos', url: 'https://cekbansos.kemensos.go.id/' },
@@ -54,6 +60,7 @@ export const DEFAULT_FOOTER_LINKS = [
 
 export const DEFAULT_SETTINGS = {
   logo_url: '',
+  logo_desa: '',
   warna_primary: '',
   warna_accent: '',
   font_judul: 'Plus Jakarta Sans',
@@ -119,6 +126,16 @@ export async function fetchSettings(force = false, appId = null) {
           const setting = list.items[0];
           const data = setting.data || setting;
           publish({ ...DEFAULT_SETTINGS, ...data, app_id: targetAppId });
+        } else if (TAGOGAPU_ALIASES.includes(targetAppId)) {
+          // Fallback to any Tagog Apu alias setting (e.g. 'tagogapu' or 'default')
+          const fallbackList = await entity.list('-updated_at', 50);
+          const matchedTagog = (fallbackList || []).find(r => TAGOGAPU_ALIASES.includes(r.app_id || r.data?.app_id));
+          if (matchedTagog) {
+            const data = matchedTagog.data || matchedTagog;
+            publish({ ...DEFAULT_SETTINGS, ...data, app_id: targetAppId });
+          } else {
+            publish({ ...DEFAULT_SETTINGS, app_id: targetAppId });
+          }
         } else {
           // No setting found for this app_id, use defaults
           publish({ ...DEFAULT_SETTINGS, app_id: targetAppId });
@@ -133,7 +150,8 @@ export async function fetchSettings(force = false, appId = null) {
         const rows = await loadLocalData('WebsiteSetting');
         if (rows.length > 0) {
           // Try to find matching app_id in local data
-          const matched = rows.find(r => (r.data?.app_id || r.app_id) === targetAppId) || (targetAppId === "default" ? rows[0] : {});
+          const matched = rows.find(r => (r.data?.app_id || r.app_id) === targetAppId) 
+            || (TAGOGAPU_ALIASES.includes(targetAppId) ? rows.find(r => TAGOGAPU_ALIASES.includes(r.data?.app_id || r.app_id)) : rows[0]);
           publish({ ...DEFAULT_SETTINGS, ...matched, app_id: targetAppId });
         } else {
           publish({ ...DEFAULT_SETTINGS, app_id: targetAppId });
@@ -381,17 +399,41 @@ export async function syncWithWebsiteSetting(newSettings) {
     throw new Error('Supabase not configured');
   }
 
-  const entity = createSupabaseEntity('WebsiteSetting');
-  const targetAppId = getCurrentAppId();
-  
-  // Find existing setting for this app_id
-  const list = await entity.filter({ app_id: targetAppId }, { limit: 1 });
-  
-  const payload = { ...newSettings, app_id: targetAppId };
-  
-  if (list.items.length > 0) {
-    return await entity.update(list.items[0].id, payload);
+  const targetAppId = newSettings?.app_id || getCurrentAppId();
+  const { data: rows, error: fetchErr } = await supabase
+    .from('WebsiteSetting')
+    .select('*')
+    .eq('data->>app_id', targetAppId)
+    .order('updated_at', { ascending: false });
+
+  if (fetchErr) throw fetchErr;
+
+  const existing = rows?.[0];
+  const existingData = existing?.data && typeof existing.data === 'object' ? existing.data : {};
+  const mergedData = {
+    ...existingData,
+    ...newSettings,
+    app_id: targetAppId,
+    updated_at: new Date().toISOString(),
+  };
+
+  if (existing?.id) {
+    const { data: updated, error: updErr } = await supabase
+      .from('WebsiteSetting')
+      .update({ data: mergedData, updated_at: new Date().toISOString() })
+      .eq('id', existing.id)
+      .select()
+      .single();
+    if (updErr) throw updErr;
+    return { id: updated.id, ...(updated.data || mergedData) };
   } else {
-    return await entity.create(payload);
+    const newId = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `ws-${Date.now()}`;
+    const { data: inserted, error: insErr } = await supabase
+      .from('WebsiteSetting')
+      .insert({ id: newId, data: mergedData })
+      .select()
+      .single();
+    if (insErr) throw insErr;
+    return { id: inserted.id, ...(inserted.data || mergedData) };
   }
 }

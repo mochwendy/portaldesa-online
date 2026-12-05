@@ -293,13 +293,18 @@ function applyJsonbFilter(queryBuilder, queryObj) {
 
 
 const TENANT_EXEMPT_TABLES = new Set(["WebsiteSetting", "master_desa_kemendagri", "UserGroup", "AkunAkses"]);
+const TAGOGAPU_ALIASES = ['3217082005', 'default', 'tagogapu', 'portal-tagogapu', 'simdesta-premium'];
 
 function applyTenantIsolation(queryBuilder, tableName, explicitAppId = null) {
     if (TENANT_EXEMPT_TABLES.has(tableName)) return queryBuilder;
     const activeAppId = String(explicitAppId || getCurrentAppId() || "default").trim().toLowerCase();
-    if (activeAppId === "default" || activeAppId === "tagogapu") {
-        return queryBuilder.or("data->>app_id.eq.default,data->>app_id.eq.tagogapu,data->>app_id.is.null");
+    
+    // If activeAppId is in TAGOGAPU_ALIASES, include 3217082005, default, tagogapu, portal-tagogapu, simdesta-premium, AND null app_id
+    if (TAGOGAPU_ALIASES.includes(activeAppId)) {
+        return queryBuilder.or('data->>app_id.in.(3217082005,default,tagogapu,portal-tagogapu,simdesta-premium),data->>app_id.is.null');
     }
+    
+    // For other clients (like 3217082001 Kertamulya), enforce strict isolation
     return queryBuilder.filter("data->>app_id", "eq", activeAppId);
 }
 
@@ -348,6 +353,7 @@ export function createSupabaseEntity(tableName) {
             }
             
             let query = supabase.from(tableName).select('*', { count: 'exact' });
+            
             query = applyTenantIsolation(query, tableName, queryObj?.app_id);
             
             if (isPenduduk && searchTerm) {
@@ -416,6 +422,7 @@ export function createSupabaseEntity(tableName) {
                 created_at: new Date().toISOString(),
                 updated_at: new Date().toISOString()
             };
+            
             const { data, error } = await supabase.from(tableName).insert(record).select().single();
             if (error) throw error;
             return { data: transformRow(data), error: null };
@@ -439,9 +446,11 @@ export function createSupabaseEntity(tableName) {
             const existingData = existing?.data || {};
             const mergedData = { ...existingData, ...payload };
             
+            const updatePayload = { data: mergedData, updated_at: new Date().toISOString() };
+            
             const { data, error } = await supabase
                 .from(tableName)
-                .update({ data: mergedData, updated_at: new Date().toISOString() })
+                .update(updatePayload)
                 .eq('id', id)
                 .select()
                 .single();
@@ -483,7 +492,7 @@ export function createSupabaseEntity(tableName) {
             }
             
             let query = supabase.from(tableName).select('id', { count: 'exact', head: true });
-            query = applyTenantIsolation(query, tableName, queryObj?.app_id);
+            
             query = applyTenantIsolation(query, tableName, queryObj?.app_id);
             
             // Handle Penduduk search
@@ -689,12 +698,16 @@ export async function getPortalNotifications() {
     assertSupabase();
     try {
         // Get SuratKeterangan with status 'Diajukan' (portal submissions) and 'Baru' (manual entries pending review)
-        const { data: suratRows, error: suratError } = await supabase
+        let querySurat = supabase
             .from('SuratKeterangan')
             .select('*')
             .in('data->>status', ['Baru', 'Diajukan'])
             .order('created_at', { ascending: false })
             .limit(50);
+        
+        querySurat = applyTenantIsolation(querySurat, 'SuratKeterangan');
+        
+        const { data: suratRows, error: suratError } = await querySurat;
         
         if (suratError) throw suratError;
         
@@ -712,12 +725,16 @@ export async function getPortalNotifications() {
             }));
 
         // Get Aspirasi with status 'Baru' (new submissions from portal)
-        const { data: aspirasiRows, error: aspirasiError } = await supabase
+        let queryAspirasi = supabase
             .from('Aspirasi')
             .select('*')
             .in('data->>status', ['Baru'])
             .order('created_at', { ascending: false })
             .limit(50);
+        
+        queryAspirasi = applyTenantIsolation(queryAspirasi, 'Aspirasi');
+        
+        const { data: aspirasiRows, error: aspirasiError } = await queryAspirasi;
         
         if (aspirasiError) throw aspirasiError;
         
@@ -736,12 +753,16 @@ export async function getPortalNotifications() {
             }));
 
         // Get UMKM with status 'Aktif' (active UMKM registrations from portal - created with status 'Aktif')
-        const { data: umkmRows, error: umkmError } = await supabase
+        let queryUmkm = supabase
             .from('UMKM')
             .select('*')
             .in('data->>status', ['Aktif'])
             .order('created_at', { ascending: false })
             .limit(50);
+        
+        queryUmkm = applyTenantIsolation(queryUmkm, 'UMKM');
+        
+        const { data: umkmRows, error: umkmError } = await queryUmkm;
         
         if (umkmError) throw umkmError;
         

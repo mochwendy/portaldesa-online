@@ -27,17 +27,40 @@ export default function Login() {
     sessionStorage.clear();
   }, []);
 
-  // Redirect already authenticated users based on their group
+  const redirectByRole = (loggedUser) => {
+    const adminGroups = ['SU', 'ADM', 'KADES', 'SEKDES', 'STAF'];
+    const explicitAppId = searchParams.get('app_id');
+    const userAppId = loggedUser?.app_id && loggedUser.app_id !== 'default' ? loggedUser.app_id : null;
+
+    if (loggedUser?.grup_kode === 'SU') {
+      if (explicitAppId && explicitAppId !== 'reset') {
+        localStorage.setItem('simdesta_tenant_override', explicitAppId);
+        window.location.href = `/admin/dashboard?app_id=${explicitAppId}`;
+      } else {
+        localStorage.removeItem('simdesta_tenant_override');
+        sessionStorage.removeItem('simdesta_tenant_override');
+        window.location.href = '/admin?app_id=reset';
+      }
+      return;
+    }
+
+    const targetAppId = userAppId || (explicitAppId && explicitAppId !== 'reset' ? explicitAppId : null);
+    if (targetAppId) {
+      localStorage.setItem('simdesta_tenant_override', targetAppId);
+    }
+
+    if (loggedUser?.grup_kode && adminGroups.includes(loggedUser.grup_kode)) {
+      window.location.href = targetAppId ? `/admin/dashboard?app_id=${targetAppId}` : '/admin/dashboard';
+    } else {
+      window.location.href = targetAppId ? `/?app_id=${targetAppId}` : '/';
+    }
+  };
+
   useEffect(() => {
     if (!isLoadingAuth && isAuthenticated && user) {
-      const adminGroups = ['SU', 'ADM', 'KADES', 'SEKDES', 'STAF'];
-      if (user.grup_kode && adminGroups.includes(user.grup_kode)) {
-        navigate('/admin/dashboard', { replace: true });
-      } else {
-        navigate('/', { replace: true });
-      }
+      redirectByRole(user);
     }
-  }, [isAuthenticated, user, isLoadingAuth, navigate]);
+  }, [isAuthenticated, user, isLoadingAuth]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -46,14 +69,8 @@ export default function Login() {
 
     try {
       const result = await login(email, password);
-      // Redirect based on user group
-      if (result?.user?.grup_kode) {
-        const adminGroups = ['SU', 'ADM', 'KADES', 'SEKDES', 'STAF'];
-        if (adminGroups.includes(result.user.grup_kode)) {
-          navigate('/admin/dashboard', { replace: true });
-        } else {
-          navigate('/', { replace: true });
-        }
+      if (result?.user) {
+        redirectByRole(result.user);
       } else {
         navigate('/admin', { replace: true });
       }
@@ -67,7 +84,7 @@ export default function Login() {
   return (
     <AuthLayout
       icon={Lock}
-      title="Masuk ke SIMDESTA"
+      title="Masuk ke KELOLA DESA"
       subtitle="Gunakan email/username terdaftar di Akun Pengguna"
       footer={
         <>

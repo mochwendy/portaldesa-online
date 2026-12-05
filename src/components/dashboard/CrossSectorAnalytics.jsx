@@ -5,6 +5,7 @@ import useWebsiteSettings from '@/hooks/useWebsiteSettings';
 import { useAuth } from '@/lib/AuthContext';
 import { useRoleAccess } from '@/lib/AuthContext';
 import { GROUP_CODES } from '@/lib/AuthContext';
+import { Wallet, FileText, Archive } from 'lucide-react';
 
 const STATUS_COLORS = {
   'Diajukan': 'hsl(200 55% 45%)',
@@ -15,6 +16,16 @@ const STATUS_COLORS = {
   'Ditolak': 'hsl(0 72% 50%)',
   'Menunggu Verifikasi': 'hsl(45 80% 50%)',
 };
+
+function EmptyState({ icon: Icon, title, message }) {
+  return (
+    <div className="h-full flex flex-col items-center justify-center text-muted-foreground p-8">
+      <Icon className="w-12 h-12 opacity-40 mb-3" />
+      <p className="font-medium text-sm">{title}</p>
+      <p className="text-xs text-center mt-1">{message}</p>
+    </div>
+  );
+}
 
 export default function CrossSectorAnalytics({ data }) {
   const { settings } = useWebsiteSettings();
@@ -82,20 +93,25 @@ export default function CrossSectorAnalytics({ data }) {
           <p className="text-xs font-medium text-muted-foreground mb-2">
             Anggaran vs Realisasi Belanja per Bidang
           </p>
-          <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={anggaranChart.map((item, idx) => ({
-              ...item,
-              realisasi: realisasiChart[idx]?.value || 0
-            }))} layout="vertical" margin={{ left: 20 }}>
-              <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-              <XAxis type="number" tickFormatter={(v) => `${(v / 1000000).toFixed(0)}jt`} fontSize={12} />
-              <YAxis type="category" dataKey="name" fontSize={12} width={90} />
-              <Tooltip formatter={(v) => `Rp ${v.toLocaleString('id-ID')}`} />
-              <Bar dataKey="value" fill="hsl(200 55% 45%)" radius={[0, 6, 6, 0]} />
-              <Bar dataKey="realisasi" fill="hsl(160 58% 32%)" radius={[0, 6, 6, 0]} />
-              <Legend verticalAlign="top" height={36} />
-            </BarChart>
-          </ResponsiveContainer>
+          {anggaranChart.length === 0 ? (
+            <EmptyState icon={Wallet} title="Belum ada data APBDes" message="Belum ada data Belanja APBDes yang diinput" />
+          ) : (
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={anggaranChart.map((item, idx) => ({
+                ...item,
+                realisasi: realisasiChart[idx]?.value || 0
+              }))} layout="vertical" margin={{ left: 20 }}>
+                <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                <XAxis type="number" tickFormatter={(v) => `${(v / 1000000).toFixed(0)}jt`} fontSize={12} />
+                <YAxis type="category" dataKey="name" fontSize={12} width={90} />
+                <Tooltip formatter={(v) => `Rp ${v.toLocaleString('id-ID')}`} />
+                <Bar dataKey="value" fill="hsl(200 55% 45%)" radius={[0, 6, 6, 0]} />
+                <Bar dataKey="realisasi" fill="hsl(160 58% 32%)" radius={[0, 6, 6, 0]} />
+                <Legend verticalAlign="top" height={36} />
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+
         </div>
 
         {/* Distribusi Status Surat */}
@@ -103,25 +119,29 @@ export default function CrossSectorAnalytics({ data }) {
           <p className="text-xs font-medium text-muted-foreground mb-2">
             Distribusi Status Layanan Surat Bulan Berjalan
           </p>
-          <ResponsiveContainer width="100%" height={300}>
-            <PieChart>
-              <Pie 
-                data={suratStatusChart} 
-                dataKey="value" 
-                nameKey="name" 
-                cx="50%" 
-                cy="50%" 
-                outerRadius={70} 
-                paddingAngle={2}
-              >
-                {suratStatusChart.map((entry, i) => (
-                  <Cell key={i} fill={STATUS_COLORS[entry.name] || `hsl(${30 + i * 30} 70% 50%)`} />
-                ))}
-              </Pie>
-              <Tooltip formatter={(v) => `${v} surat`} />
-              <Legend wrapperStyle={{ fontSize: 11 }} />
-            </PieChart>
-          </ResponsiveContainer>
+          {suratStatusChart.length === 0 ? (
+            <EmptyState icon={FileText} title="Belum ada data Surat" message="Belum ada layanan surat bulan ini" />
+          ) : (
+            <ResponsiveContainer width="100%" height={300}>
+              <PieChart>
+                <Pie 
+                  data={suratStatusChart} 
+                  dataKey="value" 
+                  nameKey="name" 
+                  cx="50%" 
+                  cy="50%" 
+                  outerRadius={70} 
+                  paddingAngle={2}
+                >
+                  {suratStatusChart.map((entry, i) => (
+                    <Cell key={i} fill={STATUS_COLORS[entry.name] || `hsl(${30 + i * 30} 70% 50%)`} />
+                  ))}
+                </Pie>
+                <Tooltip formatter={(v) => `${v} surat`} />
+                <Legend wrapperStyle={{ fontSize: 11 }} />
+              </PieChart>
+            </ResponsiveContainer>
+          )}
         </div>
       </div>
     </div>

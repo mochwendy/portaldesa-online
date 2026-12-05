@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ClipboardList } from 'lucide-react';
 
 const CHART_COLORS = [
   'hsl(160 58% 32%)', 'hsl(38 75% 50%)', 'hsl(200 55% 45%)',
@@ -18,6 +18,16 @@ const STATUS_COLORS = {
   'Direalisasi': 'hsl(25 70% 55%)',
   'Selesai': 'hsl(100 50% 40%)',
 };
+
+function EmptyState({ icon: Icon, title, message }) {
+  return (
+    <div className="h-full flex flex-col items-center justify-center text-muted-foreground p-8">
+      <Icon className="w-12 h-12 opacity-40 mb-3" />
+      <p className="font-medium text-sm">{title}</p>
+      <p className="text-xs text-center mt-1">{message}</p>
+    </div>
+  );
+}
 
 export default function DashboardUsulanCharts({ usulan }) {
   const total = usulan.length;
@@ -42,35 +52,39 @@ export default function DashboardUsulanCharts({ usulan }) {
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div>
-          <p className="text-xs font-medium text-muted-foreground mb-2">Per Kategori</p>
-          <ResponsiveContainer width="100%" height={200}>
-            <BarChart data={kategoriChart} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
-              <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
-              <XAxis dataKey="name" tick={{ fontSize: 10 }} angle={-25} textAnchor="end" height={60} interval={0} />
-              <YAxis tick={{ fontSize: 11 }} allowDecimals={false} />
-              <Tooltip />
-              <Bar dataKey="value" fill="hsl(160 58% 32%)" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
+      {total === 0 ? (
+        <EmptyState icon={ClipboardList} title="Belum ada Usulan Pembangunan" message="Belum ada data usulan pembangunan yang diinput" />
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div>
+            <p className="text-xs font-medium text-muted-foreground mb-2">Per Kategori</p>
+            <ResponsiveContainer width="100%" height={200}>
+              <BarChart data={kategoriChart} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
+                <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
+                <XAxis dataKey="name" tick={{ fontSize: 10 }} angle={-25} textAnchor="end" height={60} interval={0} />
+                <YAxis tick={{ fontSize: 11 }} allowDecimals={false} />
+                <Tooltip />
+                <Bar dataKey="value" fill="hsl(160 58% 32%)" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
 
-        <div>
-          <p className="text-xs font-medium text-muted-foreground mb-2">Per Status</p>
-          <ResponsiveContainer width="100%" height={200}>
-            <PieChart>
-              <Pie data={statusChart} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={70} paddingAngle={2}>
-                {statusChart.map((entry, i) => (
-                  <Cell key={i} fill={STATUS_COLORS[entry.name] || CHART_COLORS[i % CHART_COLORS.length]} />
-                ))}
-              </Pie>
-              <Tooltip />
-              <Legend wrapperStyle={{ fontSize: 11 }} />
-            </PieChart>
-          </ResponsiveContainer>
+          <div>
+            <p className="text-xs font-medium text-muted-foreground mb-2">Per Status</p>
+            <ResponsiveContainer width="100%" height={200}>
+              <PieChart>
+                <Pie data={statusChart} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={70} paddingAngle={2}>
+                  {statusChart.map((entry, i) => (
+                    <Cell key={i} fill={STATUS_COLORS[entry.name] || CHART_COLORS[i % CHART_COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip />
+                <Legend wrapperStyle={{ fontSize: 11 }} />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

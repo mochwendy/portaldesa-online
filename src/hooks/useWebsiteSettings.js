@@ -5,29 +5,26 @@ import {
   getSettingsCache,
   subscribeSettings,
   resolveNamaDesa,
+  getLogoUrl,
 } from '@/lib/websiteSettings';
+import { resolveTenantFromHost } from '@/lib/tenantConfig';
 
-function updateFavicon(logoUrl) {
-  const isValidLogo = logoUrl && 
-    typeof logoUrl === 'string' && 
-    logoUrl.trim() !== '' && 
-    !logoUrl.includes('base44.app');
+function updateFavicon(logoUrl, isSuperUserMode = false) {
+  const faviconLinks = document.querySelectorAll("link[rel*='icon']");
+  const faviconHref = isSuperUserMode ? '/favicon-simdesta.png?v=simdesta' : (logoUrl && typeof logoUrl === 'string' && logoUrl.trim() !== '' && !logoUrl.includes('base44.app') ? logoUrl : '/favicon-simdesta.png');
   
-  const faviconUrl = isValidLogo ? logoUrl : '/favicon-simdesta.png';
-  
-  const iconLink = document.querySelector("link[rel~='icon']");
-  if (iconLink) {
-    iconLink.href = faviconUrl;
-  }
-  
-  const appleTouchIcon = document.querySelector("link[rel='apple-touch-icon']");
-  if (appleTouchIcon) {
-    appleTouchIcon.href = faviconUrl;
-  }
+  faviconLinks.forEach((link) => {
+    link.href = faviconHref;
+  });
 }
 
 
-function updateDocumentTitle(settings) {
+function updateDocumentTitle(settings, isSuperUserMode = false) {
+  if (isSuperUserMode) {
+    document.title = 'SIMDESTA — Kendali Pusat Super User';
+    return;
+  }
+  
   const namaDesa = resolveNamaDesa(settings?.nama_desa);
   const kecamatan = settings?.kecamatan || '';
   const kabupaten = settings?.kabupaten || '';
@@ -64,8 +61,12 @@ export default function useWebsiteSettings() {
 
   useEffect(() => {
     if (!loading && settings) {
-      updateFavicon(settings.logo_url);
-      updateDocumentTitle(settings);
+      // Detect Super User mode
+      const tenantResolution = resolveTenantFromHost();
+      const isSuperUserMode = tenantResolution.mode === 'SAAS_MARKETING';
+      
+      updateFavicon(getLogoUrl(settings), isSuperUserMode);
+      updateDocumentTitle(settings, isSuperUserMode);
     }
   }, [settings, loading]);
 

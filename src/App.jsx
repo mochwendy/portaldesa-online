@@ -54,6 +54,8 @@ const detectSubdomainAndRedirect = ({ isAuthenticated, user }) => {
 
 // Public website pages
 import Beranda from '@/pages/public/Beranda';
+import SaasLandingPage from '@/pages/SaasLandingPage';
+import { resolveTenantFromHost } from '@/lib/tenantConfig';
 import BeritaPublik from '@/pages/public/BeritaPublik';
 import BeritaDetail from '@/pages/public/BeritaDetail';
 import ProfilDesaPublik from '@/pages/public/ProfilDesaPublik';
@@ -89,16 +91,26 @@ import RealisasiPembangunanAdmin from '@/pages/admin/RealisasiPembangunanAdmin';
 import AspirasiAdmin from '@/pages/admin/AspirasiAdmin';
 import KontakDaruratAdmin from '@/pages/admin/KontakDaruratAdmin';
 import ManajemenModulAdmin from '@/pages/admin/ManajemenModulAdmin';
+import PermohonanSaasAdmin from '@/pages/admin/PermohonanSaasAdmin';
+import SaasCmsAdmin from '@/pages/admin/SaasCmsAdmin';
+import TagihanLisensiAdmin from '@/pages/admin/TagihanLisensiAdmin';
+import MitraWilayahAdmin from '@/pages/admin/MitraWilayahAdmin';
+import AkunLintasKlienAdmin from '@/pages/admin/AkunLintasKlienAdmin';
+import HelpdeskKlienAdmin from '@/pages/admin/HelpdeskKlienAdmin';
+import HelpdeskPusatAdmin from '@/pages/admin/HelpdeskPusatAdmin';
+import SaasOfficialDashboard from '@/pages/admin/SaasOfficialDashboard';
+import ProposalGeneratorAdmin from '@/pages/admin/ProposalGeneratorAdmin';
+import LogAktivitasPusatAdmin from '@/pages/admin/LogAktivitasPusatAdmin';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, isAuthenticated, user } = useAuth();
 
   if (isLoadingPublicSettings || isLoadingAuth) {
     return (
-      <div className="fixed inset-0 flex items-center justify-center z-50" style={{ background: 'linear-gradient(135deg, #064e3b 0%, #065f46 50%, #047857 100%)' }}>
+      <div className="fixed inset-0 flex items-center justify-center z-50" style={{ background: 'linear-gradient(135deg, #1e3a8a 0%, #1e40af 50%, #2563eb 100%)' }}>
         <div className="flex flex-col items-center gap-4 text-center">
-          <img src="/favicon-simdesta.png" alt="SIMDESTA" className="w-28 h-28 animate-spin" style={{ animationDuration: '2s', animationTimingFunction: 'linear', filter: 'drop-shadow(0 4px 12px rgba(0,0,0,0.3))' }} />
-          <p className="text-white font-medium text-base" style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif", opacity: 0.9 }}>SIMDESTA — Memuat Portal Desa...</p>
+          <img src="/logo-kelola-desa.png" alt="KELOLA DESA" className="w-28 h-28 rounded-full object-contain animate-spin bg-white/10 p-2" style={{ animationDuration: '2s', animationTimingFunction: 'linear', filter: 'drop-shadow(0 4px 12px rgba(0,0,0,0.3))' }} />
+          <p className="text-white font-medium text-base" style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif", opacity: 0.9 }}>KELOLA DESA — Memuat Portal Desa...</p>
         </div>
       </div>
     );
@@ -127,10 +139,17 @@ const AuthenticatedApp = () => {
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/mfa" element={<Mfa />} />
 
+      {/* SaaS Marketing Root Route */}
+      {resolveTenantFromHost().mode === 'SAAS_MARKETING' && (
+        <Route path="/" element={<SaasLandingPage />} />
+      )}
+
       {/* Public website routes */}
       <Route element={<PublicLayout />}>
         <Route element={<PublicProtectedRoute />}>
-          <Route path="/" element={<Beranda />} />
+          {resolveTenantFromHost().mode !== 'SAAS_MARKETING' && (
+            <Route path="/" element={<Beranda />} />
+          )}
           <Route path="/berita" element={<BeritaPublik />} />
           <Route path="/berita/:id" element={<BeritaDetail />} />
           <Route path="/pengumuman" element={<PengumumanPublik />} />
@@ -152,8 +171,8 @@ const AuthenticatedApp = () => {
       {/* Admin/CMS routes */}
       <Route element={<ProtectedRoute unauthenticatedElement={<ToLogin />} />}>
         <Route element={<Layout />}>
-          <Route path="/admin" element={<Dashboard />} />
-          <Route path="/admin/dashboard" element={<Dashboard />} />
+          <Route path="/admin" element={resolveTenantFromHost().mode === 'SAAS_MARKETING' ? <SaasOfficialDashboard /> : <Dashboard />} />
+          <Route path="/admin/dashboard" element={resolveTenantFromHost().mode === 'SAAS_MARKETING' ? <SaasOfficialDashboard /> : <Dashboard />} />
           <Route path="/admin/penduduk" element={<Penduduk />} />
           <Route path="/admin/surat" element={<LayananSurat />} />
           <Route path="/admin/apbdes" element={<TransparansiAPBDes />} />
@@ -173,6 +192,15 @@ const AuthenticatedApp = () => {
           <Route path="/admin/aspirasi" element={<AspirasiAdmin />} />
           <Route path="/admin/kontak-darurat" element={<KontakDaruratAdmin />} />
           <Route path="/admin/manajemen-modul" element={<ManajemenModulAdmin />} />
+          <Route path="/admin/permohonan-saas" element={<PermohonanSaasAdmin />} />
+          <Route path="/admin/cms-saas" element={<SaasCmsAdmin />} />
+          <Route path="/admin/tagihan-lisensi" element={<TagihanLisensiAdmin />} />
+          <Route path="/admin/proposal-generator" element={<ProposalGeneratorAdmin />} />
+          <Route path="/admin/log-aktivitas" element={<LogAktivitasPusatAdmin />} />
+          <Route path="/admin/mitra-wilayah" element={<MitraWilayahAdmin />} />
+          <Route path="/admin/akun-lintas-klien" element={<AkunLintasKlienAdmin />} />
+          <Route path="/admin/helpdesk-klien" element={<HelpdeskKlienAdmin />} />
+          <Route path="/admin/helpdesk-pusat" element={<HelpdeskPusatAdmin />} />
         </Route>
       </Route>
 

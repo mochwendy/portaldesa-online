@@ -5,7 +5,7 @@ import { Image } from '@/components/ui/image';
 import { useToast } from '@/components/ui/use-toast';
 import { ImageIcon } from 'lucide-react';
 import { FileUpload } from '@/components/ui/file-upload';
-import { getValidNamaDesa, uploadLogo } from '@/lib/websiteSettings';
+import { getValidNamaDesa, uploadLogo, getLogoUrl } from '@/lib/websiteSettings';
 
 export default function IdentitasTab({ form, onChange }) {
   const inputRef = useRef(null);
@@ -28,6 +28,7 @@ export default function IdentitasTab({ form, onChange }) {
     try {
       const logoUrl = await uploadLogo(file);
       onChange('logo_url', logoUrl);
+      onChange('logo_desa', logoUrl);
       toast({ title: 'Logo berhasil diunggah' });
     } catch (err) {
       toast({ title: 'Gagal mengunggah logo', description: err.message, variant: 'destructive' });
@@ -88,8 +89,8 @@ export default function IdentitasTab({ form, onChange }) {
         <Label>Logo Pemerintah Desa</Label>
         <div className="mt-3 flex flex-wrap items-center gap-5">
           <div className="w-24 h-24 rounded-2xl border border-border bg-muted flex items-center justify-center overflow-hidden">
-            {form.logo_url ? (
-              <Image src={form.logo_url} alt="Logo website" className="w-full h-full" fittingType="fit" />
+            {getLogoUrl(form) ? (
+              <Image src={getLogoUrl(form)} alt="Logo website" className="w-full h-full" fittingType="fit" />
             ) : (
               <ImageIcon className="w-8 h-8 text-muted-foreground/40" />
             )}
@@ -99,11 +100,11 @@ export default function IdentitasTab({ form, onChange }) {
               label=""
               accept="image/*"
               onChange={handleUpload}
-              value={form.logo_url ? { name: 'logo' } : null}
+              value={getLogoUrl(form) ? { name: 'logo' } : null}
               disabled={uploading}
               uploading={uploading}
-              preview={form.logo_url ? form.logo_url : null}
-              onRemove={() => onChange('logo_url', '')}
+              preview={getLogoUrl(form) ? getLogoUrl(form) : null}
+              onRemove={() => { onChange('logo_url', ''); onChange('logo_desa', ''); }}
               buttonText="Unggah Logo"
               showFileName={true}
             />
@@ -120,8 +121,8 @@ export default function IdentitasTab({ form, onChange }) {
           id="logo-url"
           className="mt-2"
           placeholder="https://..."
-          value={form.logo_url || ''}
-          onChange={(e) => onChange('logo_url', e.target.value)}
+          value={getLogoUrl(form) || ''}
+          onChange={(e) => { onChange('logo_url', e.target.value); onChange('logo_desa', e.target.value); }}
         />
         <p className="text-xs text-muted-foreground mt-2">Kosongkan untuk memakai ikon bawaan.</p>
       </div>

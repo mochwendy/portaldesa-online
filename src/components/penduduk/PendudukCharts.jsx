@@ -12,8 +12,19 @@ const PIE_COLORS = [
 
 const tooltipStyle = { borderRadius: 12, border: '1px solid hsl(var(--border))', fontSize: 12 };
 
-function PieBlock({ data, height = 220 }) {
+function PieBlock({ data, height = 220, emptyTitle = "Data tidak tersedia", emptyMessage = "Belum ada data untuk visualisasi ini" }) {
   const total = data.reduce((sum, d) => sum + (d.value || 0), 0);
+  
+  if (!data.length || total === 0) {
+    return (
+      <div className="h-full flex flex-col items-center justify-center text-muted-foreground p-8">
+        <div className="w-12 h-12 opacity-40 mb-3" style={{ background: 'currentColor', mask: 'url(#chart-pie-icon)' }} />
+        <p className="font-medium text-sm">{emptyTitle}</p>
+        <p className="text-xs text-center mt-1">{emptyMessage}</p>
+      </div>
+    );
+  }
+  
   return (
     <ResponsiveContainer width="100%" height={height}>
       <PieChart>
@@ -32,6 +43,17 @@ function PieBlock({ data, height = 220 }) {
 
 function VerticalBars({ data, color = 'hsl(var(--chart-1))', height = 220 }) {
   const total = data.reduce((sum, d) => sum + (d.value || 0), 0);
+  
+  if (!data.length || total === 0) {
+    return (
+      <div className="h-full flex flex-col items-center justify-center text-muted-foreground p-8">
+        <div className="w-12 h-12 opacity-40 mb-3" style={{ background: 'currentColor', mask: 'url(#chart-bar-icon)' }} />
+        <p className="font-medium text-sm">Data tidak tersedia</p>
+        <p className="text-xs text-center mt-1">Belum ada data untuk visualisasi ini</p>
+      </div>
+    );
+  }
+  
   return (
     <ResponsiveContainer width="100%" height={height}>
       <BarChart data={data} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
@@ -59,6 +81,17 @@ function VerticalBars({ data, color = 'hsl(var(--chart-1))', height = 220 }) {
 
 function HorizontalBars({ data, color = 'hsl(var(--chart-2))', height = 260 }) {
   const total = data.reduce((sum, d) => sum + (d.value || 0), 0);
+  
+  if (!data.length || total === 0) {
+    return (
+      <div className="h-full flex flex-col items-center justify-center text-muted-foreground p-8">
+        <div className="w-12 h-12 opacity-40 mb-3" style={{ background: 'currentColor', mask: 'url(#chart-bar-icon)' }} />
+        <p className="font-medium text-sm">Data tidak tersedia</p>
+        <p className="text-xs text-center mt-1">Belum ada data untuk visualisasi ini</p>
+      </div>
+    );
+  }
+  
   return (
     <ResponsiveContainer width="100%" height={height}>
       <BarChart data={data} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 0 }}>
@@ -78,8 +111,10 @@ function HorizontalBars({ data, color = 'hsl(var(--chart-2))', height = 260 }) {
 function RwBars({ data, height = 260 }) {
   if (!data.length) {
     return (
-      <div className="h-full flex items-center justify-center text-sm text-muted-foreground">
-        Belum ada data wilayah RW
+      <div className="h-full flex flex-col items-center justify-center text-muted-foreground p-8">
+        <div className="w-12 h-12 opacity-40 mb-3" style={{ background: 'currentColor', mask: 'url(#chart-bar-icon)' }} />
+        <p className="font-medium text-sm">Belum ada data Sebaran RW</p>
+        <p className="text-xs text-center mt-1">Belum ada data wilayah RW yang diinput</p>
       </div>
     );
   }
@@ -149,14 +184,16 @@ function HorizontalBarsStacked({ data, colors, height = 260 }) {
   );
 }
 
-function DonutChart({ data, height = 220 }) {
+function DonutChart({ data, height = 220, emptyTitle = "Data tidak tersedia", emptyMessage = "Belum ada data untuk visualisasi ini" }) {
   const total = data.reduce((sum, d) => sum + (d.value || 0), 0);
   
   // If no data or all zeros, show empty state
   if (!data.length || total === 0) {
     return (
-      <div className="h-full flex items-center justify-center text-sm text-muted-foreground">
-        Data tidak tersedia
+      <div className="h-full flex flex-col items-center justify-center text-muted-foreground p-8">
+        <div className="w-12 h-12 opacity-40 mb-3" style={{ background: 'currentColor', mask: 'url(#chart-pie-icon)' }} />
+        <p className="font-medium text-sm">{emptyTitle}</p>
+        <p className="text-xs text-center mt-1">{emptyMessage}</p>
       </div>
     );
   }
@@ -220,7 +257,7 @@ export default function PendudukCharts({ stats }) {
     <div className="demografi-responsive-grid">
       {/* Existing charts (6 charts) */}
       <ChartCard title="Komposisi Jenis Kelamin" subtitle="Jumlah penduduk terdata" style={{ width: '100%', minWidth: 0 }}>
-        <PieBlock data={s.gender || []} />
+        <PieBlock data={s.gender || []} emptyTitle="Belum ada data Jenis Kelamin" emptyMessage="Belum ada data jenis kelamin warga yang diinput" />
       </ChartCard>
       <ChartCard title="Kelompok Usia" subtitle="Struktur umur penduduk" style={{ width: '100%', minWidth: 0 }}>
         <VerticalBars data={(s.usia || []).filter((r) => r.value > 0)} />
@@ -235,7 +272,7 @@ export default function PendudukCharts({ stats }) {
         <RwBars data={s.wilayah || []} height={260} />
       </ChartCard>
       <ChartCard title="Status Perkawinan" subtitle="Komposisi status kawin warga" style={{ width: '100%', minWidth: 0 }}>
-        <PieBlock data={s.perkawinan || []} />
+        <PieBlock data={s.perkawinan || []} emptyTitle="Belum ada data Status Perkawinan" emptyMessage="Belum ada data status perkawinan warga yang diinput" />
       </ChartCard>
       
       {/* New charts (3 charts) */}
@@ -243,10 +280,10 @@ export default function PendudukCharts({ stats }) {
         <HorizontalBars data={policySegments} color="hsl(var(--chart-4))" />
       </ChartCard>
       <ChartCard title="Distribusi Golongan Darah" subtitle="Pengelompokan golongan darah" height={220} style={{ width: '100%', minWidth: 0 }}>
-        <DonutChart data={bloodTypes} />
+        <DonutChart data={bloodTypes} emptyTitle="Belum ada data Golongan Darah" emptyMessage="Belum ada data golongan darah warga yang diinput" />
       </ChartCard>
       <ChartCard title="Komposisi Agama" subtitle="Pengelompokan berdasarkan agama" height={220} style={{ width: '100%', minWidth: 0 }}>
-        <DonutChart data={s.agama || []} />
+        <DonutChart data={s.agama || []} emptyTitle="Belum ada data Agama" emptyMessage="Belum ada data agama warga yang diinput" />
       </ChartCard>
     </div>
   );
