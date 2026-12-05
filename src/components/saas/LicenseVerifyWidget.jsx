@@ -54,7 +54,7 @@ export default function LicenseVerifyWidget() {
         </div>
         <div>
           <h3 className="font-bold text-slate-900 text-sm">Verifikasi Keaslian Lisensi Desa & Mitra Resmi</h3>
-          <p className="text-[11px] text-slate-500">Masukkan Nomor Lisensi, Kode Desa Kemendagri 10 Digit, atau Kode Referral Mitra Wilayah.</p>
+          <p className="text-[11px] text-slate-500">Masukkan Nomor Lisensi, Kode Desa Kemendagri, atau Kode Referral Mitra Wilayah.</p>
         </div>
       </div>
       <form onSubmit={handleCheck} className="mt-3 flex flex-col sm:flex-row gap-2">

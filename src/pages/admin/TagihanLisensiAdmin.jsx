@@ -34,6 +34,7 @@ const PACKAGE_MODULE_DETAILS = {
     '10. Rekap Usulan Musdus & Realisasi Pembangunan',
     '11. Aspirasi & Pengaduan Warga Berfoto',
     '12. Etalase UMKM, BUMDes & Kontak Darurat Desa',
+    '13. Manajemen Bansos & Notifikasi WhatsApp Gateway',
   ],
   Premium: [
     '1. Seluruh 12 Modul Paket Medium',
@@ -47,7 +48,7 @@ const PACKAGE_MODULE_DETAILS = {
   'On-Premise': [
     '1. Lisensi Penuh 18 Modul KELOLA DESA (Back Office & Portal Warga)',
     '2. Instalasi & Konfigurasi Server Mandiri Instansi',
-    '3. Integrasi Kode Wilayah Kemendagri 10 Digit & Domain Resmi',
+    '3. Integrasi Kode Wilayah Kemendagri & Domain Resmi',
     '4. Bimbingan Teknis (Bimtek) Perangkat Desa & Transfer Pengetahuan',
   ],
 };
@@ -292,7 +293,7 @@ export default function TagihanLisensiAdmin() {
           <div className="font-bold text-sm text-slate-900">{editingId ? 'Edit Kontrak, Transaksi & Dokumen' : 'Catat Kontrak & Transaksi Baru'}</div>
           <div className="grid md:grid-cols-3 gap-3">
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">Kode Kemendagri (10 Digit / Kab) *</label>
+              <label className="block font-semibold text-slate-700 mb-1">Kode Kemendagri / Kab *</label>
               <input required type="text" value={form.kode_wilayah} onChange={(e) => setForm({ ...form, kode_wilayah: e.target.value })} placeholder="3217082005" className="w-full px-3 py-2 border border-slate-200 rounded-xl font-mono" />
             </div>
             <div>
@@ -319,14 +320,14 @@ export default function TagihanLisensiAdmin() {
               <label className="block font-semibold text-slate-700 mb-1">Paket Layanan</label>
               <select value={form.paket} onChange={(e) => setForm({ ...form, paket: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white">
                 <option value="Basic">Paket Basic (7 Modul)</option>
-                <option value="Medium">Paket Medium (12 Modul)</option>
+                <option value="Medium">Paket Reguler (13 Modul)</option>
                 <option value="Premium">Paket Premium (18 Modul)</option>
                 <option value="On-Premise">Lisensi On-Premise Lengkap</option>
               </select>
             </div>
             <div>
               <label className="block font-semibold text-slate-700 mb-1">Nilai Kontrak / Transaksi</label>
-              <input type="text" value={form.nilai_kontrak} onChange={(e) => setForm({ ...form, nilai_kontrak: e.target.value })} placeholder="Rp 35.000.000" className="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+              <input type="text" value={form.nilai_kontrak} onChange={(e) => setForm({ ...form, nilai_kontrak: e.target.value })} placeholder="Rp 14.500.000" className="w-full px-3 py-2 border border-slate-200 rounded-xl" />
             </div>
             <div>
               <label className="block font-semibold text-slate-700 mb-1">Metode & Tanggal Bayar</label>

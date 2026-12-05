@@ -75,24 +75,24 @@ const moduleDescriptions = {
 
 const PACKAGE_PRESETS = {
   basic: {
-    name: 'Paket Basic',
-    description: 'Modul dasar untuk kelolaan desa',
-    modules: ['dashboard', 'penduduk', 'surat', 'berita', 'profil', 'pengguna_akun', 'website'],
+    name: 'Starter',
+    description: '7 Modul Inti',
+    modules: ['dashboard', 'penduduk', 'berita', 'pengumuman', 'perangkat', 'profil', 'website'],
     icon: Package,
-    badge: 'Basic',
+    badge: 'Starter',
     badgeColor: 'bg-blue-100 text-blue-800',
   },
   medium: {
-    name: 'Paket Medium',
-    description: 'Modul dasar + pembangunan & ekonomi',
-    modules: ['dashboard', 'penduduk', 'surat', 'apbdes', 'pembangunan', 'umkm', 'berita', 'aspirasi', 'kontak_darurat', 'profil', 'pengguna_akun', 'website'],
+    name: 'Reguler',
+    description: '13 Modul Terpadu',
+    modules: ['dashboard', 'penduduk', 'berita', 'pengumuman', 'perangkat', 'profil', 'website', 'surat', 'apbdes', 'aspirasi', 'integrasi', 'pengguna_grup', 'pengguna_akun'],
     icon: Crown,
-    badge: 'Medium',
+    badge: 'Reguler',
     badgeColor: 'bg-purple-100 text-purple-800',
   },
   premium: {
-    name: 'Paket Premium',
-    description: 'Semua 18 modul (100% aktif)',
+    name: 'Premium',
+    description: '18 Modul Lengkap',
     modules: Object.keys(ALL_MODULES),
     icon: Sparkles,
     badge: 'Premium',
@@ -1026,13 +1026,13 @@ const [isGeneratingCredential, setIsGeneratingCredential] = useState(false);
           <DialogHeader>
             <DialogTitle>Tambah App ID Klien Baru</DialogTitle>
             <DialogDescription>
-              Buat konfigurasi baru untuk klien desa. Gunakan tombol referensi di bawah untuk memilih dari Master Data Kemendagri 10 digit.
+              Buat konfigurasi baru untuk klien desa. Gunakan tombol referensi di bawah untuk memilih dari Master Data Kemendagri resmi.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
               <div className="flex items-center justify-between">
-                <Label htmlFor="app_id">App ID / Kode Desa 10 Digit *</Label>
+                <Label htmlFor="app_id">App ID / Kode Desa Kemendagri *</Label>
                 <Button
                   type="button"
                   variant="link"
@@ -1055,7 +1055,7 @@ const [isGeneratingCredential, setIsGeneratingCredential] = useState(false);
                 disabled={isCreatingClient}
               />
               <p className="text-xs text-muted-foreground">
-                Kode 10 digit resmi Kemendagri (misal: 3217082005) atau huruf kecil berselancar (-).
+                Kode resmi Kemendagri (misal: 3217082005) atau huruf kecil berselancar (-).
               </p>
             </div>
             <div className="grid gap-2">

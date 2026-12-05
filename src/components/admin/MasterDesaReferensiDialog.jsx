@@ -274,10 +274,10 @@ export default function MasterDesaReferensiDialog({ open, onOpenChange, onSelect
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-xl">
               <BookOpen className="w-6 h-6 text-primary" />
-              Referensi Kode Desa Kemendagri (10 Digit)
+              Referensi Kode Desa Kemendagri
             </DialogTitle>
             <DialogDescription>
-              Cari, salin, atau gunakan ID resmi 10 digit Kemendagri untuk konfigurasi klien desa baru. Didukung sinkronisasi Super Admin (SU).
+              Cari, salin, atau gunakan ID resmi Kemendagri untuk konfigurasi klien desa baru. Didukung sinkronisasi Super Admin (SU).
             </DialogDescription>
           </DialogHeader>
 
@@ -288,7 +288,7 @@ export default function MasterDesaReferensiDialog({ open, onOpenChange, onSelect
                 <div className="relative flex-1">
                   <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                   <Input
-                    placeholder="Cari kode 10 digit, nama desa, kecamatan, kabupaten..."
+                    placeholder="Cari kode, nama desa, kecamatan, kabupaten..."
                     value={searchQuery}
                     onChange={(e) => {
                       setSearchQuery(e.target.value);
@@ -387,7 +387,7 @@ export default function MasterDesaReferensiDialog({ open, onOpenChange, onSelect
             <Table>
               <TableHeader className="sticky top-0 bg-muted z-10">
                 <TableRow>
-                  <TableHead className="w-32">Kode 10 Digit</TableHead>
+                  <TableHead className="w-32">Kode</TableHead>
                   <TableHead className="w-36">Format Resmi</TableHead>
                   <TableHead>Nama Desa</TableHead>
                   <TableHead>Kecamatan</TableHead>
@@ -429,7 +429,7 @@ export default function MasterDesaReferensiDialog({ open, onOpenChange, onSelect
                           variant="ghost"
                           size="sm"
                           onClick={() => handleCopy(desa.kode_desa)}
-                          title="Salin ID 10 Digit"
+                          title="Salin ID"
                         >
                           {copiedCode === desa.kode_desa ? (
                             <Check className="w-4 h-4 text-green-600" />
