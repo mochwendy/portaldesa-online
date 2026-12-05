@@ -1,7 +1,7 @@
 # GEMINI.md — Memori Arsitektur & Status Proyek SIMDESTA
 
 **Pemilik Proyek:** Juan  
-**Direktori Kerja Utama:** `/Users/macpro-2014/Documents/simdesta_portaldesa_online_v2/Code`  
+**Direktori Kerja Utama:** `/Users/macpro-2014/Documents/kelola_desa_id/Code`  
 **Status Lingkungan Aktif:** `LOKAL ONLY` (`http://localhost:5173`)  
 
 ---
@@ -112,6 +112,11 @@
   - **Portal Desa Kertamulya (`3217082001`):** `https://kelola-desa.id`
 
 ---
+
+## 11. MILESTONE LOKAL — OFFICIAL LANDING PAGE & KENDALI PUSAT BACK-OFFICE (12 MEI 2026)
+- **Direktori proyek:** telah dipindah menjadi `/Users/macpro-2014/Documents/kelola_desa_id/Code`.
+- **Halaman Official `kelola-desa.id`:** tayang live di lokal, staging (`simdesta-premium`), dan production (`kelola-desa-official`) dengan logo bulat baru, 4 tab ekosistem (Warga, Desa, Kabupaten, Mitra), Helpdesk 24/7, dan tanpa penyebutan kode 10 digit.
+- **Fokus saat ini:** pengembangan Back-Office Kendali Pusat Super User, dimulai dari pembersihan data klien desa agar hanya menghitung klien aktif real (1 desa: Desa Tagog Apu).
 
 ## 10. MILESTONE FINAL PRODUKSI — REBRANDING `KELOLA DESA` (`KELOLA-DESA.ID`) & LIVE DESA TAGOG APU (05 DES 2026)
 - **Identitas & Infrastruktur Produksi Resmi:**

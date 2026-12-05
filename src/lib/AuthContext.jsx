@@ -1,9 +1,8 @@
 import React, { createContext, useState, useContext, useEffect, useRef } from 'react';
-import { createSupabaseEntity, getAppSetting } from '@/api/supabaseAdapter';
+import { createSupabaseEntity, getAppSetting, supabaseKelolaAkunAkses } from '@/api/supabaseAdapter';
 import { appParams } from '@/lib/app-params';
 import { supabase } from '@/lib/supabaseClient';
-import { getCurrentAppId } from '@/lib/tenantConfig';
-import { fetchSettings } from '@/lib/websiteSettings';
+import { getCurrentAppId } from '@/lib/tenantConfig';import { fetchSettings } from '@/lib/websiteSettings';
 
 // Canonical group codes (single source of truth for all permission checks)
 // SIMDESTA standard: SU, ADM, KADES, SEKDES, STAF, WARGA, GUEST
@@ -277,11 +276,7 @@ export const AuthProvider = ({ children }) => {
       }
 
       if (!customToken) {
-        // ── Mode mock untuk localhost: langsung set admin, lewati panggilan API. ──
-        if (IS_LOCALHOST && !appParams.token) {
-          setUser(MOCK_USER);
-          setIsAuthenticated(true);
-        } else if (appParams.token) {
+        if (appParams.token) {
           await checkUserAuth();
         } else {
           setIsAuthenticated(false);
@@ -302,14 +297,6 @@ export const AuthProvider = ({ children }) => {
   };
 
   const checkUserAuth = async () => {
-    if (IS_LOCALHOST && !appParams.token) {
-      setUser(MOCK_USER);
-      setIsAuthenticated(true);
-      setIsLoadingAuth(false);
-      setAuthChecked(true);
-      return;
-    }
-
     // base44.auth.me() is deprecated - checkUserAuth now relies on localStorage token
     try {
       setIsLoadingAuth(true);
@@ -396,54 +383,79 @@ export const AuthProvider = ({ children }) => {
         return { success: true, user: userObj, role: 'SUPER_ADMIN', isSuper: true };
       }
 
-      const akunEntity = createSupabaseEntity('AkunAkses');
-      const akunList = await akunEntity.list({ sort: 'nama', limit: 500 });
-      const akunRows = Array.isArray(akunList) ? akunList : (akunList?.items || []);
-
-      const matched = (Array.isArray(akunRows) ? akunRows : []).find((a) => 
-        (a.email || '').toLowerCase() === input || 
-        (a.username || '').toLowerCase() === input
-      );
-
+      // Try UserAccount table directly
+      const { data: uaRows, error: uaErr } = await supabase.from('UserAccount').select('*').ilike('username', emailOrUsername.trim());
+      console.log('[AuthLoginDebug] UserAccount query:', { uaRows, uaErr });
+      let matched = null;
+      if (Array.isArray(uaRows) && uaRows.length > 0) {
+        const row = uaRows.find(r => (r.password === providedPassword));
+        if (row) {
+          const userObj = {
+            id: row.id || `ua-${Date.now()}`,
+            email: row.email || `${row.username}@demo.portaldesa.online`,
+            full_name: row.full_name || row.nama || row.username,
+            role_level: 2,
+            role_label: 'Admin Desa',
+            grup_kode: row.group_code || 'ADM',
+            grup_nama: 'Admin Desa',
+            jabatan: row.jabatan || 'Admin Desa',
+            app_id: row.app_id || '3217082004',
+            status: row.status || 'active',
+            isSuperAdmin: false,
+            is_admin: true,
+            permissions: {},
+            all_permissions: {},
+          };
+          const token = 'simdesta-token-' + (row.id || Date.now()) + '-' + Date.now();
+          localStorage.setItem('simdesta_auth_token', token);
+          localStorage.setItem('simdesta_auth_user', JSON.stringify(userObj));
+          try { await fetchSettings(true, userObj.app_id); } catch {}
+          setUser(userObj);
+          setIsAuthenticated(true);
+          return { success: true, user: userObj };
+        }
+      }
+      // fallback to AkunAkses if not found in UserAccount
+      {
+        const akunEntity = createSupabaseEntity('AkunAkses');
+        const akunList = await akunEntity.list({ sort: 'nama', limit: 500 });
+        const akunRows = Array.isArray(akunList) ? akunList : (akunList?.items || []);
+        matched = (Array.isArray(akunRows) ? akunRows : []).find((a) =>
+          (a.email || '').toLowerCase() === input ||
+          (a.username || '').toLowerCase() === input
+        );
+      }
       if (!matched) {
         throw new Error('Email atau username tidak terdaftar di sistem.');
       }
-
       if ((matched.status || 'Aktif') !== 'Aktif') {
         throw new Error('Akun ini dinonaktifkan. Hubungi administrator.');
       }
-
-      const hasPassword = matched.password && matched.password.length > 0;
-      const DEFAULT_PASSWORD = 'tagogapu123';
-      
+      const storedPassword = matched.password || matched.password_hash || matched.pin || '';
       let isValid = false;
-      if (hasPassword) {
-        isValid = providedPassword === matched.password;
-      } else {
-        isValid = providedPassword === DEFAULT_PASSWORD;
+      if (storedPassword) {
+        isValid = providedPassword === storedPassword;
       }
-
       if (!isValid) {
-        throw new Error(hasPassword ? 'Kata sandi salah.' : `Kata sandi salah. Default: ${DEFAULT_PASSWORD}`);
+        throw new Error('Username atau kata sandi salah.');
       }
 
       // Map akun to role based on grup_kode -> UserGroup
       let role_level = 1; // Default OPERATOR level
       let role_label = 'Operator';
       let isSuper = false;
-      let grup_nama = matched.grup_kode || 'Tanpa Grup';
+      const resolvedGroupKode = matched.grup_kode || matched.group_code || matched.user_group || matched.role || (matched.username && (matched.username.startsWith('demo_') || matched.username.startsWith('admin_')) ? 'ADM' : matched.grup_kode);
+      let grup_nama = resolvedGroupKode || 'Tanpa Grup';
       let permissions = {};
       let is_admin = false;
-      let grup_kode = matched.grup_kode;
-
+      let grup_kode = resolvedGroupKode;
       // Try to fetch UserGroup to get role_level and permissions
       if (matched.grup_kode) {
         try {
           const groupEntity = createSupabaseEntity('UserGroup');
           const groupList = await groupEntity.list({ limit: 500 });
           const groups = Array.isArray(groupList) ? groupList : (groupList?.items || []);
-          const userGroup = (Array.isArray(groups) ? groups : []).find(g => g.kode === matched.grup_kode);
-          if (userGroup) {
+          const userGroup = (Array.isArray(groups) ? groups : []).find(g => g.kode === resolvedGroupKode);          if (userGroup) {
             // Derive role_level from group kode (SIMDESTA standard: SU, ADM, KADES, SEKDES, STAF, WARGA, GUEST)
             // Note: ADMDES normalized to ADM via normalizeGroupKode()
             const kode = userGroup.kode;

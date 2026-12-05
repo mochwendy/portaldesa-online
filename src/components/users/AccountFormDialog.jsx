@@ -388,7 +388,7 @@ export default function AccountFormDialog({ open, onOpenChange, account, onSaved
               {!form.password && !account && (
                 <p className="text-xs text-muted-foreground flex items-center gap-1">
                   <Key className="w-3 h-3" />
-                  Kosongkan untuk menggunakan default: <code className="bg-muted px-1.5 py-0.5 rounded text-primary font-mono text-xs">tagogapu123</code>
+                  Kata sandi wajib diisi untuk membuat akun baru.
                 </p>
               )}
             </div>

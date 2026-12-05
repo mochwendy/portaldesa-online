@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { LifeBuoy, RefreshCw, ExternalLink, Send, CheckCircle2, Clock, AlertCircle } from 'lucide-react';
 import { listHelpdeskTickets, replyHelpdeskTicket } from '@/lib/saasHelpdesk';
+import { supabase } from '@/lib/supabaseClient';
 
 export default function HelpdeskPusatAdmin() {
   const [tickets, setTickets] = useState([]);
@@ -24,12 +25,18 @@ export default function HelpdeskPusatAdmin() {
 
   useEffect(() => {
     loadData();
+    const channel = supabase.channel('helpdesk_pusat').on('postgres_changes', { event: '*', schema: 'public', table: 'WebsiteSetting' }, () => loadData()).subscribe();
+    const iv = setInterval(() => loadData(), 5000);
+    return () => { supabase.removeChannel(channel); clearInterval(iv); };
   }, []);
 
   const handleSaveReply = async (ticket) => {
-    await replyHelpdeskTicket(ticket.id, ticket, replyDrafts[ticket.id] || '', statusDrafts[ticket.id] || 'Diproses');
+    let status = statusDrafts[ticket.id] || 'Terbuka';
+    if ((replyDrafts[ticket.id] || '').trim() && status === 'Terbuka') status = 'Selesai';
+    setStatusDrafts({ ...statusDrafts, [ticket.id]: status });
+    await replyHelpdeskTicket(ticket.id, ticket, replyDrafts[ticket.id] || '', status);
     loadData();
-    alert('Tanggapan & status tiket berhasil diperbarui ke dashboard desa.');
+    alert('Balasan tiket berhasil dikirim & status diperbarui');
   };
 
   const filtered = tickets.filter((t) => filterStatus === 'Semua' || (t.status || 'Terbuka') === filterStatus);
@@ -92,11 +99,14 @@ export default function HelpdeskPusatAdmin() {
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold">{t.kategori}</span>
-                    {waClean && (
-                      <a href={`https://wa.me{waClean}?text=${waText}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-semibold hover:bg-emerald-700">
-                        Chat WA <ExternalLink className="w-3 h-3" />
-                      </a>
-                    )}
+                    <button type="button" onClick={() => {
+                      const raw = String(t.pelapor_wa || '').trim();
+                      const clean = raw.replace(/^0/, '62').replace(/\D/g, '');
+                      if (!clean) { alert('Nomor WhatsApp pelapor belum tersedia.'); return; }
+                      window.open(`https://wa.me/${clean}?text=${waText}`, '_blank', 'noopener,noreferrer');
+                    }} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-semibold hover:bg-emerald-700">
+                      Chat WA <ExternalLink className="w-3 h-3" />
+                    </button>
                   </div>
                 </div>
                 <div>

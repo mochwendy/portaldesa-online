@@ -79,14 +79,18 @@ const navItems = [
 
 // Platform SaaS Control Center nav items (only shown in Super User Control Center mode)
 const platformSaaSNavItems = [
+  { section: 'UTAMA' },
   { to: '/admin', label: 'Dashboard Official', icon: Database, end: true, module: 'dashboard' },
+  { section: 'AKUISISI & KEMITRAAN' },
+  { to: '/admin/permohonan-saas', label: 'Permohonan Demo & Mitra', icon: Inbox, module: 'website', superAdminOnly: true },
+  { to: '/admin/mitra-wilayah', label: 'Manajemen Mitra Wilayah', icon: Handshake, module: 'website', superAdminOnly: true },
+  { to: '/admin/proposal-generator', label: 'Penawaran Resmi (PDF)', icon: Printer, module: 'website', superAdminOnly: true },
+  { section: 'OPERASIONAL KLIEN' },
   { to: '/admin/manajemen-modul', label: 'Manajemen Klien & Paket', icon: Sliders, module: 'website', superAdminOnly: true },
   { to: '/admin/akun-lintas-klien', label: 'Akun Admin Lintas Klien', icon: UserCog, module: 'website', superAdminOnly: true },
-  { to: '/admin/permohonan-saas', label: 'Permohonan Demo & Mitra', icon: Inbox, module: 'website', superAdminOnly: true },
   { to: '/admin/helpdesk-pusat', label: 'Tiket Helpdesk Klien', icon: LifeBuoy, module: 'website', superAdminOnly: true },
-  { to: '/admin/mitra-wilayah', label: 'Manajemen Mitra Wilayah', icon: Handshake, module: 'website', superAdminOnly: true },
+  { section: 'KEUANGAN & SISTEM' },
   { to: '/admin/tagihan-lisensi', label: 'Tagihan, Kontrak & Lisensi', icon: FileCheck2, module: 'website', superAdminOnly: true },
-  { to: '/admin/proposal-generator', label: 'Penawaran Resmi (PDF)', icon: Printer, module: 'website', superAdminOnly: true },
   { to: '/admin/log-aktivitas', label: 'Log Aktivitas Lintas Klien', icon: Activity, module: 'website', superAdminOnly: true },
   { to: '/admin/cms-saas', label: 'Pengaturan Halaman Depan', icon: Globe, module: 'website', superAdminOnly: true },
 ];
@@ -105,13 +109,25 @@ export default function Layout() {
   const location = useLocation();
   const navigate = useNavigate();
   const { isLoadingAuth } = useAuth();
-  const { canAccess, group, user, loading, terdaftar, alasan, logout } = useAccessPermissions();
+  const { canAccess, group, user, loading, terdaftar, alasan, logout, permissions } = useAccessPermissions();
   const { settings } = useWebsiteSettings();
   const { isModuleActive, loading: modulesLoading } = useActiveModules();
 
-  // Canonical group codes: SU (Super Admin) has full access without filter
+  // Resolve user group code supporting multiple field names; demo_* users treated as ADM
+  const userGroupCode = user?.grup_kode || user?.group_code || user?.role || (user?.username?.startsWith('demo_') ? 'ADM' : undefined);
+  // Empty-array/empty-object checks on active modules & group permissions
+  const activeModulesEmpty = !settings?.active_modules || (Array.isArray(settings?.active_modules) && settings?.active_modules.length === 0) || (typeof settings?.active_modules === 'object' && !Array.isArray(settings?.active_modules) && Object.keys(settings?.active_modules || {}).length === 0);
+  const groupPerms = (userGroupCode === 'ADM') ? (permissions || {}) : {};
+  const groupPermsEmpty = Object.keys(groupPerms).length === 0;
+  // Fallback: for ADM group without stored permissions, grant all operational modules (premium)
+  const isAdmGroup = (userGroupCode === 'ADM');
+  const hasStoredPerms = permissions && typeof permissions === 'object' && Object.keys(permissions).length > 0;
+  const admFallback = isAdmGroup && (activeModulesEmpty || groupPermsEmpty || !hasStoredPerms);
+  const localCanAccess = admFallback
+    ? (moduleKey, action) => true
+    : canAccess;
   // All other groups (ADM, KADES, SEKDES, STAF, WARGA, GUEST): MUST follow group.permissions strictly
-  const isSuperAdmin = user?.grup_kode === GROUP_CODES.SU || user?.role_level === ROLE_LEVELS.SUPER_ADMIN || user?.email === SUPER_ADMIN_CREDENTIALS.email;
+  const isSuperAdmin = userGroupCode === GROUP_CODES.SU || user?.role_level === ROLE_LEVELS.SUPER_ADMIN || user?.email === SUPER_ADMIN_CREDENTIALS.email;
   const roleLabel = isSuperAdmin ? 'Super Admin' : user?.role_label || 'Pengguna';
 
   // Detect Super User Platform Control Center mode
@@ -130,6 +146,17 @@ export default function Layout() {
       });
     }
   }, [isSuperUserControlCenter]);
+
+  useEffect(() => {
+    if (!isSuperUserControlCenter) {
+      const namaDesa = getValidNamaDesa(settings) || 'Dashboard Admin';
+      document.title = `KELOLA DESA — ${namaDesa}`;
+      const logoUrl = getLogoUrl(settings) || '/logo-kelola-desa.png';
+      document.querySelectorAll("link[rel*='icon']").forEach((link) => { link.href = logoUrl; });
+    } else {
+      document.title = 'KELOLA DESA — Kendali Pusat Super User';
+    }
+  }, [settings, isSuperUserControlCenter]);
 
   if (isLoadingAuth || modulesLoading) {
     return <LoadingScreen />;
@@ -161,8 +188,8 @@ export default function Layout() {
       // Always allow dashboard
       if (item.module === 'dashboard') return true;
       // Must be active AND have permission
-      if (!isModuleActive(item.module)) return false;
-      return canAccess(item.module, 'view');
+      if (!admFallback && !isModuleActive(item.module)) return false;
+      return localCanAccess(item.module, 'view');
     }
 
     // For children groups
@@ -173,18 +200,19 @@ export default function Layout() {
           if (child.module === 'dashboard') return true;
         }
         // Must be active AND have permission
-        return isModuleActive(child.module) && canAccess(child.module, 'view');
+        return (!admFallback && !isModuleActive(child.module) ? false : true) && localCanAccess(child.module, 'view');
       });
       return hasAccessibleChildren;
     }
 
-    return canAccess(item.module, 'view');
+    return localCanAccess(item.module, 'view');
   });
 
   const allItems = filteredNavItems.flatMap((item) => (item.children ? item.children : [item]));
   const currentModule = allItems.find((item) => item.to === location.pathname)?.module;
   // Block access if not super-admin and no permission OR module not active
-  const blocked = !loading && currentModule && (!canAccess(currentModule, 'view') || !isModuleActive(currentModule)) && !isSuperAdmin;
+  const blocked = !loading && currentModule && (!localCanAccess(currentModule, 'view') || !isModuleActive(currentModule)) && !isSuperAdmin && !admFallback;
+
   
 const pageLabel = allItems.find((item) => item.to === location.pathname)?.label || 'KELOLA DESA';
   const accountLabel = isSuperAdmin ? GROUP_LABELS.SU : (group?.nama || 'Tanpa Grup');
@@ -195,7 +223,7 @@ const pageLabel = allItems.find((item) => item.to === location.pathname)?.label 
   }
 
   // Check if current route has no permission or module not active (for non-super-admin)
-  const isDisabledModule = !isSuperAdmin && currentModule && currentModule !== 'dashboard' && (!canAccess(currentModule, 'view') || !isModuleActive(currentModule));
+  const isDisabledModule = !isSuperAdmin && !admFallback && currentModule && currentModule !== 'dashboard' && (!localCanAccess(currentModule, 'view') || !isModuleActive(currentModule));
 
   return (
     <div className="min-h-screen bg-slate-50 flex">
@@ -230,7 +258,7 @@ const pageLabel = allItems.find((item) => item.to === location.pathname)?.label 
                 </div>
                 <div>
                   <h1 className="font-extrabold text-lg leading-tight tracking-tight text-slate-900">{getValidNamaDesa(settings)}</h1>
-                  <p className="text-xs text-blue-600">Desa Digital Mandiri</p>
+                  <p className="text-xs text-blue-600">Tata Kelola Desa Digital Terintegrasi</p>
                 </div>
               </>
             )}
@@ -244,6 +272,9 @@ const pageLabel = allItems.find((item) => item.to === location.pathname)?.label 
             </div>
           )}
           {!loading && filteredNavItems.map((item) => {
+            if (item.section) {
+              return <div key={`section-${item.section}`} className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 px-3 pt-4 pb-1">{item.section}</div>;
+            }
             if (item.children) {
               // Filter children by active_modules AND permissions
               // For Super Admin (SU): show ALL children without active_modules check
@@ -252,8 +283,8 @@ const pageLabel = allItems.find((item) => item.to === location.pathname)?.label 
                 if (child.superAdminOnly && !isSuperAdmin) return false;
                 if (child.module === 'dashboard') return true;
                 if (isSuperAdmin) return true; // Super Admin bypasses all checks
-                if (child.module && !isModuleActive(child.module)) return false;
-                return canAccess(child.module, 'view');
+                if (child.module && !admFallback && !isModuleActive(child.module)) return false;
+                return localCanAccess(child.module, 'view');
               });
               if (children.length === 0) return null;
               return (

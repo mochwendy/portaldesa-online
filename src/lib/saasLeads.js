@@ -23,6 +23,7 @@ export async function createSaasLead(payload) {
     .single();
 
   if (!error) {
+    console.log('[LeadsSync] saved', data?.id || 'ok');
     window.dispatchEvent(new Event('simdesta_saas_leads_updated'));
   }
   return { data, error };

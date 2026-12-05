@@ -18,6 +18,28 @@ export async function listSaasPartners() {
   };
 }
 
+export async function findSaasPartnerByLead(leadId) {
+  const { data, error } = await supabase
+    .from('WebsiteSetting')
+    .select('*')
+    .eq('data->>app_id', 'saas_partners')
+    .eq('data->>source_lead_id', leadId);
+  if (error) return { data: null, error };
+  if (data && data.length) return { data: { id: data[0].id, ...(data[0].data || {}) }, error: null };
+  return { data: null, error: null };
+}
+
+export async function findSaasPartnerByEmailOrWa(email, whatsapp) {
+  const { data, error } = await supabase
+    .from('WebsiteSetting')
+    .select('*')
+    .eq('data->>app_id', 'saas_partners');
+  if (error) return { data: null, error };
+  const list = (data || []).map((r) => ({ id: r.id, ...(r.data || {}) }));
+  const match = list.find((p) => (email && p.email === email) || (whatsapp && p.whatsapp === whatsapp));
+  return { data: match || null, error: null };
+}
+
 export async function saveSaasPartner(payload, existingId = null) {
   const record = {
     app_id: 'saas_partners',

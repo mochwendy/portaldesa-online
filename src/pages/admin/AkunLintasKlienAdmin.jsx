@@ -35,14 +35,14 @@ export default function AkunLintasKlienAdmin() {
       app_id: r.app_id || r.data?.app_id || 'default',
       email: r.email || r.data?.email || '',
       full_name: r.full_name || r.data?.full_name || '',
-      grup_kode: r.grup_kode || r.data?.grup_kode || 'STAF',
+      grup_kode: r.group_code || r.grup_kode || r.data?.group_code || r.data?.grup_kode || 'ADM',
     }));
 
     const clientMap = new Map();
     (clientRes.data || []).forEach((c) => {
       const id = c.app_id || c.data?.app_id;
       const nama = c.nama_desa || c.data?.nama_desa || id;
-      if (id && !clientMap.has(id)) clientMap.set(id, { app_id: id, nama_desa: nama });
+      if (id && !id.startsWith('saas_') && !clientMap.has(id)) clientMap.set(id, { app_id: id, nama_desa: nama });
     });
 
     setAccounts(parsedAcc);
@@ -227,8 +227,9 @@ export default function AkunLintasKlienAdmin() {
                   return (
                     <tr key={acc.id} className="hover:bg-slate-50/80">
                       <td className="py-3.5 px-4">
-                        <div className="font-bold text-slate-900">{acc.full_name}</div>
-                        <div className="font-mono text-[11px] text-slate-500">{acc.email}</div>
+                        <div className="font-bold text-slate-900">{String(acc.full_name || '').replace(/Desa Desa/gi, 'Desa')}</div>
+                        <div className="font-mono text-[11px] text-slate-500">@{acc.email?.split('@')?.[0] || acc.username || '-'}</div>
+                        <span className={`inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${acc.is_demo ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'}`}>{acc.is_demo ? 'Akun Demo' : 'Aktif Live'}</span>
                       </td>
                       <td className="py-3.5 px-4">
                         <div className="font-semibold text-slate-800">{clientObj?.nama_desa || acc.app_id}</div>

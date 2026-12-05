@@ -145,8 +145,8 @@ export default function Beranda() {
             <div className={`max-w-3xl mx-auto text-center ${settings.gaya_hero === 'kiri' ? 'mx-0 text-left' : ''}`}>
               <span className={`inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider mb-4 shadow-sm ${
                 hasHeaderImage
-                  ? 'bg-emerald-950/75 text-emerald-200 border border-emerald-400/30 backdrop-blur-sm'
-                  : 'bg-teal-100 text-teal-800'
+                  ? 'bg-blue-950/75 text-blue-200 border border-blue-400/30 backdrop-blur-sm'
+                  : 'bg-blue-100 text-blue-800'
               }`}>
                 PORTAL DIGITAL RESMI DESA
               </span>
@@ -169,8 +169,7 @@ export default function Beranda() {
                 </p>
               )}
               <div className={`flex flex-wrap gap-3 ${settings.gaya_hero === 'kiri' ? 'justify-start' : 'justify-center'}`}>
-                <Link to="/layanan-surat" className="inline-flex items-center gap-2 bg-teal-600 text-white px-4 py-2 text-xs sm:text-sm font-semibold shadow-md shadow-teal-600/30 hover:bg-teal-700 transition-all">
-                  <FileText className="w-4 h-4" /> Ajukan SUKET Online
+                <Link to="/layanan-surat" className="inline-flex items-center gap-2 bg-blue-600 text-white px-4 py-2 text-xs sm:text-sm font-semibold shadow-md shadow-blue-600/30 hover:bg-blue-700 transition-all">                  <FileText className="w-4 h-4" /> Ajukan SUKET Online
                 </Link>
                 <Link to="/marketplace-umkm" className="inline-flex items-center gap-2 bg-white text-slate-700 border border-slate-200 px-4 py-2 text-xs sm:text-sm font-semibold shadow-sm hover:bg-slate-50 transition-all">
                   <Store className="w-4 h-4 text-teal-600" /> Daftar UMKM

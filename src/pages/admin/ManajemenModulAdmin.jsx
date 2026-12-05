@@ -1,3 +1,4 @@
+import { supabase } from '@/lib/supabaseClient';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useAuth, ROLE_LEVELS, SUPER_ADMIN_CREDENTIALS, GROUP_CODES } from '@/lib/AuthContext';
 import useAccessPermissions from '@/hooks/useAccessPermissions';
@@ -6,7 +7,7 @@ import { Table, TableHeader, TableRow, TableCell, TableBody, TableHead } from '@
 import { Switch } from '@/components/ui/switch';
 import { toast } from '@/components/ui/use-toast';
 import { Loader2, Save, AlertCircle, CheckCircle2, Package, Plus, Settings, Crown, Sparkles, BookOpen, Search, Globe, Link2, ExternalLink, Crown as CrownIcon } from 'lucide-react';
-import { createSupabaseEntity } from '@/api/supabaseAdapter';
+import { createSupabaseEntity, supabaseKelolaAkunAkses } from '@/api/supabaseAdapter';
 import { getCurrentAppId, generateSubdomain, getSaasUrl, getCustomDomainUrl, resolveTenantFromHost } from '@/lib/tenantConfig';
 import { fetchSettings, setSettingsCache } from '@/lib/websiteSettings';
 import MasterDesaReferensiDialog from '@/components/admin/MasterDesaReferensiDialog';
@@ -140,6 +141,9 @@ export default function ManajemenModulAdmin() {
   const [selectedAppId, setSelectedAppId] = useState(null);
   const [isLoadingClients, setIsLoadingClients] = useState(true);
   const [showAddClientDialog, setShowAddClientDialog] = useState(false);
+const [showCredentialModal, setShowCredentialModal] = useState(false);
+const [credentialData, setCredentialData] = useState(null);
+const [isGeneratingCredential, setIsGeneratingCredential] = useState(false);
   const [saasLeads, setSaasLeads] = useState([]);
   useEffect(() => { listSaasLeads().then((r) => setSaasLeads(r.data || [])); }, []);
   const [newClientAppId, setNewClientAppId] = useState('');
@@ -189,6 +193,8 @@ export default function ManajemenModulAdmin() {
             // Read subdomain and custom_domain from root column first, then from data JSONB
             const subdomain = item.subdomain || rawData.subdomain || '';
             const customDomain = item.custom_domain || rawData.custom_domain || '';
+            const defaultActive = appId === '3217082005' || appId === 'tagogapu';
+            const isActive = item.is_active !== undefined ? item.is_active : (rawData.is_active !== undefined ? rawData.is_active : defaultActive);
             return {
               app_id: appId,
               nama_desa: namaDesa,
@@ -197,6 +203,7 @@ export default function ManajemenModulAdmin() {
               id: item.id,
               subdomain: subdomain,
               custom_domain: customDomain,
+              is_active: isActive,
             };
           });
         
@@ -291,6 +298,93 @@ export default function ManajemenModulAdmin() {
     }
   }, []);
 
+  // Generate random 8-char alphanumeric password
+  const generatePassword = () => {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+    let password = '';
+    for (let i = 0; i < 8; i++) {
+      password += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return password;
+  };
+
+  // Generate slug from nama_desa
+  const generateSlug = (namaDesa) => {
+    return namaDesa
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_|_$/g, '');
+  };
+
+  // Generate admin/demo username
+  const generateUsername = (namaDesa, isActive) => {
+    const slug = generateSlug(namaDesa);
+    return isActive ? `admin_${slug}` : `demo_${slug}`;
+  };
+
+  // Check if admin account exists for app_id
+  const checkAdminAccountExists = async (appId) => {
+    try {
+      // Look for admin account with this app_id and ADM group
+      const { data, error } = await supabaseKelolaAkunAkses({
+        action: 'list',
+        filters: { app_id: appId, grup_kode: 'ADM' }
+      });
+      return data && data.length > 0 ? data[0] : null;
+    } catch (e) {
+      console.error('Failed to check admin account:', e);
+      return null;
+    }
+  };
+
+  // Generate/save admin account credentials
+  const generateAdminCredentials = async (client) => {
+    setIsGeneratingCredential(true);
+    try {
+      const isActive = !!client.is_active;
+      const username = generateUsername(client.nama_desa, isActive);
+      const password = generatePassword();
+      const nama = `Admin Desa ${client.nama_desa}`;
+      
+      // Save directly to UserAccount table
+      const { error } = await supabase.from('UserAccount').upsert({
+        app_id: client.app_id,
+        username,
+        password,
+        full_name: nama,
+        group_code: 'ADM',
+        status: 'active'
+      }, { onConflict: 'app_id,username' });
+
+      if (error) throw error;
+
+      const loginOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://kelola-desa.id';
+      const fullLoginUrl = `${loginOrigin}/login?app_id=${client.app_id}`;
+      
+      
+      setCredentialData({
+        namaDesa: client.nama_desa,
+        status: isActive ? 'Aktif (Live)' : 'Demo',
+        username,
+        password,
+        appId: client.app_id,
+        loginUrl: fullLoginUrl,
+        isExisting: false
+      });
+
+      setShowCredentialModal(true);
+    } catch (e) {
+      console.error('Failed to generate admin credentials:', e);
+      toast({
+        title: 'Gagal Membuat Akun',
+        description: e?.message || 'Terjadi kesalahan saat membuat akun admin.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsGeneratingCredential(false);
+    }
+  };
+
   useEffect(() => {
     loadClients(selectedAppId);
   }, [loadClients]);
@@ -345,6 +439,7 @@ export default function ManajemenModulAdmin() {
           paket: activePackage,
           subdomain: subdomain,
           custom_domain: custom_domain,
+          is_active: selectedClient?.is_active ?? true,
         };
         
         console.log('[SimpanKlien] Payload:', payload);
@@ -602,21 +697,21 @@ export default function ManajemenModulAdmin() {
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div className="flex items-center gap-4">
             <div className="w-14 h-14 rounded-xl bg-white/15 flex items-center justify-center backdrop-blur-sm border border-white/20">
-              <Image src="/favicon-simdesta.png" alt="SIMDESTA Logo" className="w-10 h-10 object-contain" />
+              <Image src="/logo-kelola-desa.png" alt="KELOLA DESA Logo" className="w-10 h-10 object-contain rounded-full" />
             </div>
             <div>
-              <h1 className="text-xl md:text-2xl font-extrabold tracking-tight text-white">SIMDESTA</h1>
-              <p className="text-white/80 text-sm md:text-base font-medium">Platform Control Center — Manajemen Klien & Paket SaaS</p>
+              <h1 className="text-xl md:text-2xl font-extrabold tracking-tight text-white">KELOLA DESA</h1>
+              <p className="text-white/80 text-sm md:text-base font-medium">Platform Control Center — Manajemen Klien & Paket</p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <Button 
+            <Button
               variant="default"
               className="gap-2 bg-white text-slate-900 hover:bg-blue-50 font-medium"
-              onClick={() => setShowReferensiDialog(true)}
+              onClick={() => { /* Panduan Kendali Pusat */ }}
             >
               <BookOpen className="w-4 h-4" />
-              Referensi Kode Desa Kemendagri
+              Panduan Kendali Pusat
             </Button>
             {selectedClient && (
               <a
@@ -654,7 +749,7 @@ export default function ManajemenModulAdmin() {
         </h3>
         <div className="space-y-3">
           {clients
-            .filter(c => c.app_id !== 'default')
+            .filter(c => c.app_id !== 'default' && !String(c.app_id || '').startsWith('saas_'))
             .map(client => {
               const saasUrl = client.subdomain ? getSaasUrl(client.subdomain) : null;
               const customUrl = client.custom_domain ? getCustomDomainUrl(client.custom_domain) : null;
@@ -674,10 +769,10 @@ export default function ManajemenModulAdmin() {
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       {saasUrl && (
-                        <a href={saasUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-2 py-1 text-xs bg-green-100 text-green-800 rounded hover:bg-green-200 transition-colors">
+                        <span className="flex items-center gap-1 px-2 py-1 text-xs bg-blue-100 text-blue-800 rounded">
                           <ExternalLink className="w-3 h-3" />
                           SaaS
-                        </a>
+                        </span>
                       )}
                       {customUrl && (
                         <a href={customUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-2 py-1 text-xs bg-blue-100 text-blue-800 rounded hover:bg-blue-200 transition-colors">
@@ -685,10 +780,28 @@ export default function ManajemenModulAdmin() {
                           Custom
                         </a>
                       )}
+                      {client.is_active ? (
+                        <span className="text-xs px-2 py-1 rounded bg-green-100 text-green-800 font-semibold">Aktif (Live)</span>
+                      ) : (
+                        <span className="text-xs px-2 py-1 rounded bg-gray-200 text-gray-700 font-semibold">Non-Aktif (Demo)</span>
+                      )}
+                      <Switch
+                        checked={!!client.is_active}
+                        onCheckedChange={async (v) => {
+                          setClients(prev => prev.map(c => c.app_id === client.app_id ? { ...c, is_active: v } : c));
+                          try {
+                            const entity = createSupabaseEntity('WebsiteSetting');
+                            if (client.id) await entity.update(client.id, { is_active: v, data: { ...(client.data || {}), is_active: v } });
+                          } catch (e) { console.error(e); }
+                        }}
+                      />
                       <a href={simulationUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-2 py-1 text-xs bg-amber-100 text-amber-800 rounded hover:bg-amber-200 transition-colors">
                         <Link2 className="w-3 h-3" />
-                        Simulasi (?app_id=)
+                        Buka Simulasi
                       </a>
+                      <button onClick={() => generateAdminCredentials(client)} disabled={isGeneratingCredential} className="flex items-center gap-1 px-2 py-1 text-xs bg-blue-100 text-blue-800 rounded hover:bg-blue-200 transition-colors">
+                        {isGeneratingCredential ? 'Membuat...' : 'Akun Demo'}
+                      </button>
                       {client.subdomain && (
                         <span className="text-xs text-muted-foreground font-mono">{client.subdomain}.portaldesa.online</span>
                       )}
@@ -1010,6 +1123,126 @@ export default function ManajemenModulAdmin() {
         onOpenChange={setShowReferensiDialog}
         onSelectDesa={handleSelectDesaFromReferensi}
       />
+
+      {/* Credential Modal */}
+      <Dialog open={showCredentialModal} onOpenChange={setShowCredentialModal}>
+        <DialogContent className="sm:max-w-[480px]">
+          <DialogHeader>
+            <DialogTitle>Kredensial Akun Admin Desa</DialogTitle>
+            <DialogDescription>
+              Simpan kredensial ini dengan aman. Password hanya ditampilkan sekali.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="credential_nama">Nama Desa</Label>
+              <p className="text-lg font-medium">{credentialData?.namaDesa}</p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="credential_status">Status</Label>
+              <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                credentialData?.status === 'Aktif (Live)' ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'
+              }`}>
+                {credentialData?.status}
+              </span>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="credential_login">URL Login Back-Office</Label>
+              <div className="flex items-center gap-2">
+                <Input
+                  id="credential_login"
+                  value={credentialData?.loginUrl || ''}
+                  readOnly
+                  className="flex-1"
+                />
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    navigator.clipboard.writeText(credentialData?.loginUrl || '');
+                    toast({
+                      title: 'URL Disalin',
+                      description: 'URL login berhasil disalin ke clipboard.',
+                      variant: 'default',
+                    });
+                  }}
+                >
+                  Salin
+                </Button>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="credential_username">Username</Label>
+              <div className="flex items-center gap-2">
+                <Input
+                  id="credential_username"
+                  value={credentialData?.username || ''}
+                  readOnly
+                  className="flex-1"
+                />
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    navigator.clipboard.writeText(credentialData?.username || '');
+                    toast({
+                      title: 'Username Disalin',
+                      description: 'Username berhasil disalin ke clipboard.',
+                      variant: 'default',
+                    });
+                  }}
+                >
+                  Salin
+                </Button>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="credential_password">Kata Sandi</Label>
+              <div className="flex items-center gap-2">
+                <Input
+                  id="credential_password"
+                  value={credentialData?.password || ''}
+                  type="text"
+                  readOnly
+                  className="flex-1"
+                />
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    navigator.clipboard.writeText(credentialData?.password || '');
+                    toast({
+                      title: 'Password Disalin',
+                      description: 'Password berhasil disalin ke clipboard.',
+                      variant: 'default',
+                    });
+                  }}
+                >
+                  Salin
+                </Button>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  const text = `Halo, berikut kredensial akses admin desa ${credentialData?.namaDesa}:\n\n📍 URL Login: ${credentialData?.loginUrl}\n👤 Username: ${credentialData?.username}\n🔑 Password: ${credentialData?.password}\n\nSilakan simpan dengan aman.`;
+                  const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
+                  window.open(url, '_blank');
+                }}
+              >
+                Kirim ke WhatsApp
+              </Button>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setShowCredentialModal(false)}>
+              Tutup
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

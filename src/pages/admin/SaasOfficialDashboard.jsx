@@ -31,9 +31,12 @@ export default function SaasOfficialDashboard() {
     const cMap = new Map();
     (cRes.data || []).forEach((row) => {
       const id = row.app_id || row.data?.app_id;
+      if (!id || id.startsWith('saas_')) return;
       const nama = row.nama_desa || row.data?.nama_desa || id;
       const paket = row.paket || row.data?.paket || 'premium';
-      if (id && !cMap.has(id)) cMap.set(id, { app_id: id, nama_desa: nama, paket });
+      const isActive = row.is_active !== undefined ? !!row.is_active : (row.data?.is_active !== undefined ? !!row.data.is_active : (id === '3217082005' || id === 'tagogapu'));
+      const status = isActive ? 'Aktif' : 'Non-Aktif';
+      if (!cMap.has(id)) cMap.set(id, { app_id: id, nama_desa: nama, paket, status, is_active: isActive });
     });
 
     setClients(Array.from(cMap.values()));
@@ -74,7 +77,7 @@ export default function SaasOfficialDashboard() {
 
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
         {[
-          { label: 'Total Klien Desa Aktif', val: clients.length, sub: 'Tenant terisolasi', to: '/admin/manajemen-modul', icon: Building2, color: 'text-blue-600 bg-blue-50' },
+          { label: 'Total Klien Desa Aktif', val: clients.filter((c) => c.status === 'Aktif').length, sub: 'Desa aktif terisolasi', to: '/admin/manajemen-modul', icon: Building2, color: 'text-blue-600 bg-blue-50' },
           { label: 'Permohonan Demo Baru', val: newLeads.length, sub: `Dari ${leads.length} total pengajuan`, to: '/admin/permohonan-saas', icon: Inbox, color: 'text-rose-600 bg-rose-50' },
           { label: 'Tiket Helpdesk Aktif', val: openTickets.length, sub: 'Menunggu penyelesaian', to: '/admin/helpdesk-pusat', icon: LifeBuoy, color: 'text-amber-600 bg-amber-50' },
           { label: 'Mitra Wilayah Aktif', val: partners.filter((p) => p.status === 'Aktif').length, sub: `${partners.length} mitra terdaftar`, to: '/admin/mitra-wilayah', icon: Handshake, color: 'text-emerald-600 bg-emerald-50' },

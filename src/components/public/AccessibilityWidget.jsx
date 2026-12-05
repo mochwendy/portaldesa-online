@@ -48,7 +48,7 @@ const AccessibilityWidget = () => {
     <div className="fixed right-4 bottom-24 md:bottom-6 z-50">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="p-3.5 bg-teal-600 text-white rounded-full shadow-lg hover:bg-teal-700 transition-all"
+        className="p-3.5 bg-blue-600 text-white rounded-full shadow-lg hover:bg-blue-700 transition-all"
       >
         {isOpen ? <X className="w-6 h-6 text-white" /> : <Accessibility className="w-6 h-6 text-white" />}
       </button>

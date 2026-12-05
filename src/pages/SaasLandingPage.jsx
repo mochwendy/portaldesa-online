@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   Building2, Users, Globe2, CheckCircle2, ArrowRight,
   MessageSquare, ShieldCheck, Layers, Sparkles, PhoneCall,
-  LayoutDashboard, ExternalLink, Check, X
+  LayoutDashboard, ExternalLink, Check, X, Home, LayoutGrid, Package, Handshake
 } from 'lucide-react';
 import LicenseVerifyWidget from '../components/saas/LicenseVerifyWidget';
 import { DesktopBackofficePreview, MobilePortalPreview, KabupatenControlPreview, MitraStrategisPreview } from '../components/saas/SaasRolePreviews';
@@ -28,6 +28,7 @@ export default function SaasLandingPage() {
   const [formData, setFormData] = useState({ nama: '', whatsapp: '', wilayah: '', paket: 'medium', catatan: '' });
   const [submitting, setSubmitting] = useState(false);
   const [submittedSuccess, setSubmittedSuccess] = useState(false);
+  const [submittedSummary, setSubmittedSummary] = useState(null);
 
   const filteredDesa = searchDesa.trim().length >= 2
     ? MASTER_DESA_KEMENDAGRI.filter(
@@ -53,26 +54,24 @@ export default function SaasLandingPage() {
     });
     setSubmitting(false);
     setSubmittedSuccess(true);
-
-    const pesan =
-      formMode === 'demo'
-        ? `Halo Tim KELOLA DESA, saya ${formData.nama} ingin mengajukan Demo Desa:\n- Desa: ${wilayahText}\n- Paket: ${formData.paket.toUpperCase()}\n- WhatsApp: ${formData.whatsapp}\n- Catatan: ${formData.catatan || '-'}`
-        : `Halo Tim KELOLA DESA, saya ${formData.nama} tertarik menjadi Mitra Wilayah:\n- Cakupan: ${wilayahText}\n- WhatsApp: ${formData.whatsapp}\n- Catatan: ${formData.catatan || '-'}`;
-    window.open(`https://wa.me{cms.whatsapp_number}{encodeURIComponent(pesan)}`, '_blank');
+    setSubmittedSummary({ nama: formData.nama, jenis: formMode === 'demo' ? 'Demo Desa' : 'Mitra Wilayah', wilayah: formData.wilayah, status: 'Menunggu Verifikasi' });
+    setFormData({ nama: '', whatsapp: '', wilayah: '', paket: 'medium', catatan: '' });
+    setSelectedDesa(null);
+    setSearchDesa('');
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-800" style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" }}>
+    <div className="min-h-screen bg-[#F8FAFC] text-slate-800 pb-24 md:pb-0" style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" }}>
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <img src="/logo-kelola-desa.png" alt="KELOLA DESA" className="w-9 h-9 rounded-full object-contain bg-white border border-blue-200/70" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
-            <div>
+          <div className="flex items-center gap-3 shrink-0">
+            <img src="/logo-kelola-desa.png" alt="KELOLA DESA" className="w-9 h-9 rounded-full object-contain bg-white border border-blue-200/70 shrink-0" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="font-bold text-slate-900 tracking-tight text-base">KELOLA DESA</span>
-                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">Official Platform</span>
+                <span className="font-bold text-slate-900 tracking-tight text-base whitespace-nowrap">KELOLA DESA</span>
+                <span className="hidden md:inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">Official Platform</span>
               </div>
-              <span className="text-[11px] text-slate-500 block">Sistem Operasi Desa Digital Mandiri</span>
+              <span className="text-[11px] text-slate-500 block whitespace-nowrap">Sistem Operasi Desa Digital Mandiri</span>
             </div>
           </div>
           <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
@@ -82,13 +81,16 @@ export default function SaasLandingPage() {
             <a href="#paket" className="hover:text-blue-600 transition-colors">Paket Layanan</a>
             <a href="#daftar" className="hover:text-blue-600 transition-colors">Demo & Mitra</a>
           </nav>
-          <div className="flex items-center gap-2.5">
-            <Link to="/login" className="px-3.5 py-2 text-sm font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors">
+          <div className="flex items-center gap-2.5 md:flex">
+            <Link to="/login" className="md:block hidden px-3.5 py-2 text-sm font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors">
               Masuk Backoffice
             </Link>
-            <a href="#daftar" className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold bg-blue-600 text-white rounded-xl hover:bg-blue-700 shadow-sm transition-colors">
+            <a href="#daftar" className="hidden md:inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold bg-blue-600 text-white rounded-xl hover:bg-blue-700 shadow-sm transition-colors">
               Ajukan Demo
             </a>
+            <Link to="/login" className="md:hidden px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl">
+              Masuk
+            </Link>
           </div>
         </div>
       </header>
@@ -331,7 +333,7 @@ export default function SaasLandingPage() {
             <input required type="text" value={formData.nama} onChange={(e) => setFormData({ ...formData, nama: e.target.value })} placeholder="Nama Lengkap & Jabatan (Contoh: Sekdes / Staf Pemkab)" className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl" />
             {formMode === 'demo' ? (
               <div>
-                <input type="text" value={searchDesa} onChange={(e) => { setSearchDesa(e.target.value); setSelectedDesa(null); setFormData({ ...formData, wilayah: e.target.value }); }} placeholder="Cari Kode / Nama Desa Kemendagri..." className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl" />
+                <input type="text" value={searchDesa} onChange={(e) => { setSearchDesa(e.target.value); setSelectedDesa(null); setFormData({ ...formData, wilayah: e.target.value }); }} placeholder="Nama Desa & Kabupaten (Contoh: Desa Tagog Apu, Kab. Bandung Barat)" className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl" />
                 {filteredDesa.length > 0 && !selectedDesa && (
                   <div className="mt-1.5 border border-slate-200 rounded-xl divide-y bg-white text-xs">
                     {filteredDesa.map((d) => (
@@ -381,13 +383,9 @@ export default function SaasLandingPage() {
               <label className="block text-xs font-semibold text-slate-700 mb-1">Catatan Tambahan</label>
               <textarea rows={3} value={formData.catatan} onChange={(e) => setFormData({ ...formData, catatan: e.target.value })} placeholder="Tuliskan kebutuhan khusus desa/kabupaten, jumlah desa binaan, atau jadwal demo yang diharapkan..." className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500" />
             </div>
-            {submittedSuccess && (
-              <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-800 font-medium">
-                Pengajuan Anda telah tercatat di Kendali Pusat KELOLA DESA dan siap ditindaklanjuti tim kami.
-              </div>
-            )}
+            {' '}
             <p className="text-[11px] text-slate-500">Tautan & kredensial demo eksklusif hanya dikirimkan setelah verifikasi identitas instansi.</p>
-            <button type="submit" className="w-full py-3 rounded-xl bg-blue-600 text-white font-semibold text-sm hover:bg-blue-700">{submitting ? 'Mengirim Pengajuan...' : 'Kirim Pengajuan & Hubungi WhatsApp'}</button>
+            <button type="submit" className="w-full py-3 rounded-xl bg-blue-600 text-white font-semibold text-sm hover:bg-blue-700">{submitting ? 'Mengirim Pengajuan...' : 'Kirim Pengajuan'}</button>
           </form>
         </div>
       </section>
@@ -397,6 +395,41 @@ export default function SaasLandingPage() {
         <p className="font-bold text-slate-800">KELOLA DESA — Sistem Operasi Desa Digital Mandiri</p>
         <p className="mt-1">PT Cinta Karya Kita • Transformasi Digital Desa & Kabupaten di Indonesia</p>
       </footer>
+      {submittedSuccess && submittedSummary && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 text-center space-y-3">
+            <div className="w-14 h-14 rounded-full bg-blue-600 text-white flex items-center justify-center mx-auto text-2xl">✓</div>
+            <h2 className="text-lg font-bold text-slate-900">Pengajuan Berhasil Terkirim!</h2>
+            <p className="text-sm text-slate-600">Halo {submittedSummary.nama}, pengajuan {submittedSummary.jenis} untuk {submittedSummary.wilayah} status {submittedSummary.status}.</p>
+            <div className="flex flex-col gap-2 pt-2">
+              <a href={`https://wa.me/${String(cms.whatsapp_number || '').replace(/^0/, '62').replace(/\\D/g, '')}?text=${encodeURIComponent('Halo Admin KELOLA DESA, saya ingin konfirmasi pengajuan demo/kemitraan.')}`} target="_blank" rel="noopener noreferrer" className="px-4 py-2.5 rounded-xl bg-blue-50 text-blue-700 font-semibold text-sm border border-blue-200">Chat Admin via WhatsApp</a>
+              <button type="button" onClick={() => { setSubmittedSuccess(false); setSubmittedSummary(null); }} className="px-4 py-2.5 rounded-xl bg-blue-600 text-white font-semibold text-sm">Selesai / Input Pengajuan Baru</button>
+            </div>
+          </div>
+        </div>
+      )}
+      <nav className="fixed bottom-3 left-3 right-3 z-40 md:hidden grid grid-cols-5 items-center gap-1 px-1.5 py-1.5 bg-white/95 backdrop-blur-md border border-slate-200 shadow-xl rounded-2xl">
+        <button onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className="flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-slate-600">
+          <Home className="w-5 h-5" />
+          <span className="text-[10px] leading-tight truncate">Beranda</span>
+        </button>
+        <button onClick={() => document.getElementById('modul')?.scrollIntoView({ behavior: 'smooth' })} className="flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-slate-600">
+          <LayoutGrid className="w-5 h-5" />
+          <span className="text-[10px] leading-tight truncate">Fitur</span>
+        </button>
+        <button onClick={() => { setFormMode('demo'); document.getElementById('daftar')?.scrollIntoView({ behavior: 'smooth' }); }} className="flex flex-col items-center gap-0.5 py-1.5 bg-blue-600 text-white rounded-xl shadow-sm">
+          <Building2 className="w-5 h-5" />
+          <span className="text-[10px] leading-tight truncate">Demo</span>
+        </button>
+        <button onClick={() => document.getElementById('paket')?.scrollIntoView({ behavior: 'smooth' })} className="flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-slate-600">
+          <Package className="w-5 h-5" />
+          <span className="text-[10px] leading-tight truncate">Paket</span>
+        </button>
+        <button onClick={() => { setFormMode('mitra'); document.getElementById('daftar')?.scrollIntoView({ behavior: 'smooth' }); }} className="flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-slate-600">
+          <Handshake className="w-5 h-5" />
+          <span className="text-[10px] leading-tight truncate">Mitra</span>
+        </button>
+      </nav>
     </div>
   );
 }

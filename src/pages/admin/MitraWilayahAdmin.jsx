@@ -183,17 +183,24 @@ export default function MitraWilayahAdmin() {
                   return (
                     <tr key={item.id} className="hover:bg-slate-50/80">
                       <td className="py-3.5 px-4">
-                        <div className="font-bold text-slate-900">{item.nama_mitra}</div>
-                        <div className="text-slate-600">{item.pic_nama} • <span className="font-mono">{item.whatsapp}</span></div>
+                        <div className="font-bold text-slate-900">{item.nama_mitra || item.pic_nama || item.whatsapp}</div>
+                        {item.kategori_mitra && <span className="inline-block mt-1 mb-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">{item.kategori_mitra}</span>}
+                        <div className="text-slate-600">{item.pic_nama}</div>
+                        <div className="text-[11px] text-slate-500 font-mono">{item.whatsapp}{item.email ? ` • ${item.email}` : ''}</div>
                       </td>
-                      <td className="py-3.5 px-4 font-semibold text-slate-800">{item.wilayah_cakupan}</td>
+                      <td className="py-3.5 px-4">
+                        <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">{item.wilayah_cakupan || '-'}</span>
+                        <div className="text-slate-600 mt-1">{item.kabupaten}{item.provinsi ? `, ${item.provinsi}` : ''}</div>
+                      </td>
                       <td className="py-3.5 px-4">
                         <span className="font-mono font-bold text-blue-600 block">{item.kode_referral || '-'}</span>
-                        <span className="text-slate-500 flex items-center gap-1"><Percent className="w-3 h-3" /> Komisi {item.persen_komisi || 0}%</span>
+                        <button type="button" onClick={() => navigator.clipboard?.writeText(`https://kelola-desa.id/?ref=${item.kode_referral}`)} className="mt-1 text-[10px] px-2 py-0.5 rounded border border-slate-200 text-slate-600 hover:bg-slate-50">Salin Link Referral</button>
+                        <span className="text-slate-500 flex items-center gap-1 mt-1"><Percent className="w-3 h-3" /> Komisi {item.persen_komisi || 0}%</span>
                       </td>
                       <td className="py-3.5 px-4">
                         <div className="font-bold text-slate-900">{item.desa_binaan || 0} Desa</div>
-                        <span className={`inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${item.status === 'Aktif' ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-600'}`}>
+                        {item.desa_binaan_list && <div className="text-[11px] text-slate-500">{item.desa_binaan_list}</div>}
+                        <span className={`inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${item.status === 'Aktif' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
                           {item.status}
                         </span>
                       </td>

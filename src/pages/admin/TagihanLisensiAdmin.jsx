@@ -4,6 +4,7 @@ import {
   AlertTriangle, Server, Building2, Printer, FileText
 } from 'lucide-react';
 import { listSaasLicenses, saveSaasLicense, deleteSaasLicense } from '@/lib/saasLicenses';
+import { supabase } from '@/lib/supabaseClient';
 
 const DEFAULT_PAID_INFRA_ITEMS = (item) => [
   item.model === 'On-Premise (Server Mandiri Instansi)'
@@ -77,10 +78,16 @@ export default function TagihanLisensiAdmin() {
   const [editingId, setEditingId] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [invoiceItem, setInvoiceItem] = useState(null);
+  const [tenants, setTenants] = useState([]);
 
   const loadData = async () => {
     const res = await listSaasLicenses();
     setItems(res.data || []);
+    const { data } = await supabase.from('WebsiteSetting').select('*').eq('data->>app_id', 'tenant_settings');
+    // fallback: all settings to find by app_id
+    const { data: all } = await supabase.from('WebsiteSetting').select('*');
+    const list = (all || []).map((r) => ({ app_id: r.app_id || r.data?.app_id, ...(r.data || {}) }));
+    setTenants(list);
   };
 
   useEffect(() => {
@@ -399,8 +406,10 @@ export default function TagihanLisensiAdmin() {
               </thead>
               <tbody className="divide-y divide-slate-100 align-top">
                 {items.map((item) => {
-                  const waClean = String(item.pic_whatsapp || '').replace(/^0/, '62').replace(/\D/g, '');
-                  const reminderMsg = encodeURIComponent(`Halo Bapak/Ibu ${item.pic_nama || item.nama_instansi}, informasi kontrak KELOLA DESA (${item.paket} - ${item.model}) No. Invoice ${item.nomor_invoice || '-'}.`);
+                  const fallbackTenant = tenants.find((t) => t.app_id === item.app_id);
+                  const rawPhone = item.no_wa || item.phone || item.telepon || item.pic_phone || item.pic_whatsapp || fallbackTenant?.no_wa || fallbackTenant?.phone || fallbackTenant?.whatsapp || fallbackTenant?.pic_whatsapp || '';
+                  const waClean = String(rawPhone).replace(/^0/, '62').replace(/\D/g, '');
+                  const reminderMsg = encodeURIComponent(`Halo Bapak/Ibu ${item.pic_nama || item.nama_instansi}, informasi kontrak KELOLA DESA (${item.paket} - ${item.model}) No. Invoice ${item.nomor_invoice || '-'}, Nominal ${item.nilai_kontrak || '-'}, Status ${item.status_bayar || '-'}. Nama Desa: ${item.nama_instansi}.`);
                   return (
                     <tr key={item.id} className="hover:bg-slate-50/80">
                       <td className="py-3.5 px-4">
@@ -432,9 +441,10 @@ export default function TagihanLisensiAdmin() {
                         <button type="button" onClick={() => setInvoiceItem(item)} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-900 text-white font-semibold hover:bg-slate-800"><Printer className="w-3 h-3" /> Invoice</button>
                         <button type="button" onClick={() => handleCreateRenewal(item)} className="px-2.5 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 font-semibold hover:bg-amber-100" title="Terbitkan Tagihan Tahun Berikutnya">+ Tagihan Thn Berikutnya</button>
                         <button type="button" onClick={() => handleEdit(item)} className="px-2.5 py-1.5 rounded-xl border border-slate-200 font-semibold text-slate-700 hover:bg-slate-50">Edit</button>
-                        {waClean && (
-                          <a href={`https://wa.me{waClean}?text=${reminderMsg}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700">WA <ExternalLink className="w-3 h-3" /></a>
-                        )}
+                        <button type="button" onClick={() => {
+                          if (!waClean) { alert('Nomor WhatsApp belum tersedia. Lengkapi lewat tombol Edit.'); return; }
+                          window.open(`https://wa.me/${waClean}?text=${reminderMsg}`, '_blank', 'noopener,noreferrer');
+                        }} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700">WA <ExternalLink className="w-3 h-3" /></button>
                         <button type="button" onClick={() => handleDelete(item.id)} className="p-1.5 rounded-xl border border-slate-200 text-slate-500 hover:text-rose-600"><Trash2 className="w-3.5 h-3.5" /></button>
                       </td>
                     </tr>

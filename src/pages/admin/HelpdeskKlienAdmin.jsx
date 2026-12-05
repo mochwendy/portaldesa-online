@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import HelpdeskKnowledgeBase from '@/components/admin/HelpdeskKnowledgeBase';
 import { LifeBuoy, Send, RefreshCw, CheckCircle2, Clock, MessageSquare } from 'lucide-react';
 import { createHelpdeskTicket, listHelpdeskTickets } from '@/lib/saasHelpdesk';
+import { supabase } from '@/lib/supabaseClient';
 import { getCurrentAppId } from '@/lib/tenantConfig';
 import useWebsiteSettings from '@/hooks/useWebsiteSettings';
 import { getValidNamaDesa } from '@/lib/websiteSettings';
@@ -32,6 +33,9 @@ export default function HelpdeskKlienAdmin() {
 
   useEffect(() => {
     loadTickets();
+    const channel = supabase.channel('helpdesk_klien_' + appId).on('postgres_changes', { event: '*', schema: 'public', table: 'WebsiteSetting' }, () => loadTickets()).subscribe();
+    const iv = setInterval(() => loadTickets(), 5000);
+    return () => { supabase.removeChannel(channel); clearInterval(iv); };
   }, [appId]);
 
   const handleSubmit = async (e) => {

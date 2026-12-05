@@ -1,22 +1,29 @@
 import React, { useState, useEffect } from 'react';
 import {
   Inbox, RefreshCw, Search, ExternalLink, Trash2,
-  CheckCircle2, Clock, Sparkles, PhoneCall
+  CheckCircle2, Clock, Sparkles, PhoneCall, UserPlus, Handshake
 } from 'lucide-react';
 import { listSaasLeads, updateSaasLeadStatus } from '@/lib/saasLeads';
+import { saveSaasPartner, findSaasPartnerByLead, findSaasPartnerByEmailOrWa } from '@/lib/saasPartners';
 import { supabase } from '@/lib/supabaseClient';
 
-const STATUS_OPTIONS = ['Baru', 'Dihubungi', 'Demo Aktif', 'Selesai'];
+const STATUS_OPTIONS = ['Baru', 'Dijadwalkan', 'Disetujui', 'Ditolak'];
+const TYPE_TABS = ['Semua', 'Demo Desa', 'Mitra Wilayah'];
 
 export default function PermohonanSaasAdmin() {
   const [leads, setLeads] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState('Semua');
+  const [filterType, setFilterType] = useState('Semua');
   const [searchQuery, setSearchQuery] = useState('');
+  const [converting, setConverting] = useState(null);
+  const [activatingLeadId, setActivatingLeadId] = useState(null);
+  const [successModal, setSuccessModal] = useState(null);
 
   const fetchLeads = async () => {
     setLoading(true);
     const res = await listSaasLeads();
+    console.log('[LeadsSync] fetched', res.data?.length || 0);
     setLeads(res.data || []);
     setLoading(false);
   };
@@ -39,8 +46,75 @@ export default function PermohonanSaasAdmin() {
     fetchLeads();
   };
 
+  const handleConvertDemo = (lead) => {
+    const draft = {
+      nama_desa: lead.nama_desa || lead.wilayah,
+      kode_desa: lead.kode_desa || '',
+      status: 'Non-Aktif',
+      source: 'saas_lead',
+      lead_id: lead.id,
+    };
+    localStorage.setItem('simdesta_draft_client', JSON.stringify(draft));
+    window.location.href = '/admin/manajemen-modul?draft=1';
+  };
+
+  const generateKodeReferral = (lead) => {
+    const source = lead.kabupaten || lead.wilayah || lead.nama || 'MITRA';
+    const slug = source.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 4) || 'MITR';
+    const digit = String(Math.floor(100 + Math.random() * 900));
+    return `MITRA-${slug}-${digit}`;
+  };
+
+  const handleConvertPartner = async (lead) => {
+    if (activatingLeadId) return;
+    setActivatingLeadId(lead.id);
+    try {
+      let existing = await findSaasPartnerByLead(lead.id);
+      if (!existing.data) existing = await findSaasPartnerByEmailOrWa(lead.email, lead.whatsapp);
+      const kodeReferral = existing.data?.kode_referral || generateKodeReferral(lead);
+      const namaMitra = lead.instansi || lead.nama_desa || lead.nama || '';
+      const namaPic = lead.nama_pic || lead.nama || '';
+      const noWa = lead.no_wa || lead.whatsapp || '';
+      const email = lead.email || '';
+      const kategori = lead.kategori_mitra || lead.paket || '';
+      const kabupaten = lead.kabupaten || '';
+      const provinsi = lead.provinsi || '';
+      const wilayahCakupan = [kabupaten, provinsi].filter(Boolean).join(', ') || lead.wilayah || '';
+      const saved = await saveSaasPartner({
+        nama_mitra: namaMitra,
+        pic_nama: namaPic,
+        whatsapp: noWa,
+        email: email,
+        kategori_mitra: kategori,
+        kabupaten: kabupaten,
+        provinsi: provinsi,
+        wilayah_cakupan: wilayahCakupan,
+        wilayah: lead.wilayah || wilayahCakupan,
+        kategori: kategori,
+        persen_komisi: existing.data?.persen_komisi || '10',
+        status: 'Aktif',
+        source_lead_id: lead.id,
+        is_converted: true,
+        kode_referral: kodeReferral,
+      }, existing.data?.id || null);
+      await updateSaasLeadStatus(lead.id, { ...lead, is_converted: true }, 'Aktif Mitra');
+      const partner = saved?.data ? (saved.data.data || saved.data) : null;
+      setSuccessModal({
+        nama: lead.nama || lead.wilayah,
+        wilayah: lead.wilayah,
+        kodeReferral: (partner && partner.kode_referral) || kodeReferral,
+      });
+      fetchLeads();
+    } finally {
+      setActivatingLeadId(null);
+    }
+  };
+
+  const typeOf = (l) => (l.jenis === 'demo' ? 'Demo Desa' : 'Mitra Wilayah');
+
   const filteredLeads = leads.filter((l) => {
     const matchStatus = filterStatus === 'Semua' || (l.status || 'Baru') === filterStatus;
+    const matchType = filterType === 'Semua' || typeOf(l) === filterType;
     const q = searchQuery.toLowerCase();
     const matchSearch =
       !q ||
@@ -48,14 +122,14 @@ export default function PermohonanSaasAdmin() {
       (l.wilayah || '').toLowerCase().includes(q) ||
       (l.whatsapp || '').toLowerCase().includes(q) ||
       (l.catatan || '').toLowerCase().includes(q);
-    return matchStatus && matchSearch;
+    return matchStatus && matchType && matchSearch;
   });
 
   const stats = {
     total: leads.length,
     baru: leads.filter((l) => (l.status || 'Baru') === 'Baru').length,
-    dihubungi: leads.filter((l) => l.status === 'Dihubungi').length,
-    aktif: leads.filter((l) => l.status === 'Demo Aktif' || l.status === 'Selesai').length,
+    dijadwalkan: leads.filter((l) => l.status === 'Dijadwalkan').length,
+    disetujui: leads.filter((l) => l.status === 'Disetujui').length,
   };
 
   return (
@@ -63,7 +137,7 @@ export default function PermohonanSaasAdmin() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Permohonan Demo & Mitra Wilayah</h1>
-          <p className="text-sm text-slate-500 mt-0.5">Kelola pengajuan dari Halaman Depan Official SIMDESTA.</p>
+          <p className="text-sm text-slate-500 mt-0.5">Kelola pengajuan dari Halaman Depan Official KELOLA DESA.</p>
         </div>
         <button type="button" onClick={fetchLeads} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 shadow-sm">
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> Segarkan Data
@@ -74,8 +148,8 @@ export default function PermohonanSaasAdmin() {
         {[
           { label: 'Total Pengajuan', val: stats.total, icon: Inbox, color: 'text-slate-700 bg-slate-100' },
           { label: 'Baru (Perlu Tindakan)', val: stats.baru, icon: Clock, color: 'text-rose-600 bg-rose-50' },
-          { label: 'Sedang Dihubungi', val: stats.dihubungi, icon: PhoneCall, color: 'text-amber-600 bg-amber-50' },
-          { label: 'Demo Aktif / Selesai', val: stats.aktif, icon: CheckCircle2, color: 'text-blue-600 bg-blue-50' },
+          { label: 'Dijadwalkan', val: stats.dijadwalkan, icon: PhoneCall, color: 'text-amber-600 bg-amber-50' },
+          { label: 'Disetujui', val: stats.disetujui, icon: CheckCircle2, color: 'text-blue-600 bg-blue-50' },
         ].map((item) => {
           const Icon = item.icon;
           return (
@@ -89,11 +163,19 @@ export default function PermohonanSaasAdmin() {
           );
         })}
       </div>
+
       <div className="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
         <div className="p-4 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-slate-50/50">
           <div className="flex flex-wrap gap-1.5">
+            {TYPE_TABS.map((t) => (
+              <button key={t} type="button" onClick={() => setFilterType(t)} className={`px-3 py-1.5 rounded-xl text-xs font-semibold ${filterType === t ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}`}>
+                {t}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-1.5">
             {['Semua', ...STATUS_OPTIONS].map((st) => (
-              <button key={st} type="button" onClick={() => setFilterStatus(st)} className={`px-3 py-1.5 rounded-xl text-xs font-semibold ${filterStatus === st ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}`}>
+              <button key={st} type="button" onClick={() => setFilterStatus(st)} className={`px-3 py-1.5 rounded-xl text-xs font-semibold ${filterStatus === st ? 'bg-slate-700 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}`}>
                 {st}
               </button>
             ))}
@@ -113,7 +195,7 @@ export default function PermohonanSaasAdmin() {
                 <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-bold uppercase text-slate-500">
                   <th className="py-3 px-4">Waktu & Pemohon</th>
                   <th className="py-3 px-4">Jenis & Wilayah</th>
-                  <th className="py-3 px-4">Paket</th>
+                  <th className="py-3 px-4">Paket / Kategori</th>
                   <th className="py-3 px-4">Catatan Tambahan</th>
                   <th className="py-3 px-4">Status</th>
                   <th className="py-3 px-4 text-right">Aksi</th>
@@ -122,7 +204,8 @@ export default function PermohonanSaasAdmin() {
               <tbody className="divide-y divide-slate-100 text-xs">
                 {filteredLeads.map((lead) => {
                   const waClean = String(lead.whatsapp || '').replace(/^0/, '62').replace(/\D/g, '');
-                  const replyText = encodeURIComponent(`Halo Bapak/Ibu ${lead.nama}, terima kasih telah mengajukan ${lead.jenis === 'demo' ? 'Demo SIMDESTA' : 'Kemitraan Wilayah SIMDESTA'} untuk ${lead.wilayah}.`);
+                  const isDemo = lead.jenis === 'demo';
+                  const replyText = encodeURIComponent(`Halo Bapak/Ibu ${lead.nama}, terima kasih telah mengajukan ${isDemo ? 'Demo KELOLA DESA' : 'Kemitraan Wilayah KELOLA DESA'} untuk ${lead.wilayah}. Berikut jadwal konfirmasi kami.`);
                   return (
                     <tr key={lead.id} className="hover:bg-slate-50/80 align-top">
                       <td className="py-3.5 px-4">
@@ -132,11 +215,13 @@ export default function PermohonanSaasAdmin() {
                       </td>
                       <td className="py-3.5 px-4">
                         <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200/70">
-                          <Sparkles className="w-3 h-3" /> {lead.jenis === 'demo' ? 'Demo Desa' : 'Mitra Wilayah'}
+                          <Sparkles className="w-3 h-3" /> {typeOf(lead)}
                         </span>
                         <div className="font-semibold text-slate-800 mt-1">{lead.wilayah}</div>
                       </td>
-                      <td className="py-3.5 px-4 font-bold uppercase text-slate-800">{lead.paket || '-'}</td>
+                      <td className="py-3.5 px-4 font-bold uppercase text-slate-800">
+                        {isDemo ? (lead.paket || '-') : (lead.paket || 'Kategori Instansi')}
+                      </td>
                       <td className="py-3.5 px-4 text-slate-600 max-w-xs whitespace-pre-wrap">{lead.catatan || '-'}</td>
                       <td className="py-3.5 px-4">
                         <select value={lead.status || 'Baru'} onChange={(e) => handleStatusChange(lead, e.target.value)} className="text-xs font-semibold px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white">
@@ -144,9 +229,23 @@ export default function PermohonanSaasAdmin() {
                         </select>
                       </td>
                       <td className="py-3.5 px-4 text-right space-x-2 whitespace-nowrap">
-                        <a href={`https://wa.me{waClean}?text=${replyText}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700">
-                          Balas WA <ExternalLink className="w-3 h-3" />
+                        <a href={`https://wa.me/${waClean}?text=${replyText}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700">
+                          Hubungi WA <ExternalLink className="w-3 h-3" />
                         </a>
+                        {lead.status === 'Disetujui' && isDemo && (
+                          <button type="button" onClick={() => handleConvertDemo(lead)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700">
+                            <UserPlus className="w-3 h-3" /> Buat Draft Klien Desa
+                          </button>
+                        )}
+                        {lead.is_converted || lead.status === 'Aktif Mitra' ? (
+                          <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">
+                            <CheckCircle2 className="w-3 h-3" /> Sudah Aktif sebagai Mitra
+                          </span>
+                        ) : lead.status === 'Disetujui' && !isDemo && (
+                          <button type="button" onClick={() => handleConvertPartner(lead)} disabled={activatingLeadId === lead.id} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700 disabled:opacity-60">
+                            <Handshake className="w-3 h-3" /> {activatingLeadId === lead.id ? 'Mengaktifkan...' : 'Aktifkan Mitra Wilayah'}
+                          </button>
+                        )}
                         <button type="button" onClick={() => handleDelete(lead.id)} className="p-1.5 rounded-xl border border-slate-200 text-slate-500 hover:text-rose-600 hover:bg-rose-50" title="Hapus">
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -159,6 +258,28 @@ export default function PermohonanSaasAdmin() {
           </div>
         )}
       </div>
+
+      {successModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center">
+                <CheckCircle2 className="w-6 h-6 text-emerald-600" />
+              </div>
+              <h2 className="text-lg font-bold text-slate-900">Mitra Wilayah Berhasil Diaktifkan</h2>
+            </div>
+            <div className="text-sm text-slate-600 space-y-1">
+              <div><b>Nama Mitra / Organisasi:</b> {successModal.nama}</div>
+              <div><b>Wilayah Binaan:</b> {successModal.wilayah}</div>
+              <div><b>Kode Referral:</b> {successModal.kodeReferral}</div>
+            </div>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setSuccessModal(null)} className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 font-semibold hover:bg-slate-50">Tutup</button>
+              <button type="button" onClick={() => { window.location.href = '/admin/mitra-wilayah'; }} className="px-4 py-2 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700">Buka Manajemen Mitra Wilayah</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

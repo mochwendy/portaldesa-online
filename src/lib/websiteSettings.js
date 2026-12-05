@@ -13,8 +13,7 @@ export const HERO_OPTIONS = [
 ];
 
 export function resolveNamaDesa(raw) {
-  if (!raw || typeof raw !== 'string') return 'SIMDESTA';
-  
+  if (!raw || typeof raw !== 'string') return 'KELOLA DESA';  
   let cleaned = raw.trim();
   
   // Remove "Pemerintah Desa " or "Desa " prefix (case-insensitive)
@@ -22,9 +21,8 @@ export function resolveNamaDesa(raw) {
   
   // If result is empty, only "Desa", or "default", use fallback
   if (!cleaned || cleaned.toLowerCase() === 'desa' || cleaned.toLowerCase() === 'default') {
-    return 'SIMDESTA';
-  }
-  
+    return 'KELOLA DESA';
+  }  
   return cleaned;
 }
 
@@ -78,11 +76,10 @@ export const DEFAULT_SETTINGS = {
   footer_copyright: '',
   footer_copyright_url: '',
   app_id: 'default',
-  nama_desa: 'SIMDESTA',
+  nama_desa: 'KELOLA DESA',
   active_modules: [],
   paket: 'premium',
 };
-
 // Warna bawaan tema (dipakai sebagai nilai awal pada pemilih warna)
 export const DEFAULT_PRIMARY_HEX = '#028374';
 export const DEFAULT_ACCENT_HEX = '#df9920';

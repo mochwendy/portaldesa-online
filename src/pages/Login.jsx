@@ -39,7 +39,7 @@ export default function Login() {
       } else {
         localStorage.removeItem('simdesta_tenant_override');
         sessionStorage.removeItem('simdesta_tenant_override');
-        window.location.href = '/admin?app_id=reset';
+        window.location.href = '/admin/dashboard';
       }
       return;
     }
