@@ -135,6 +135,48 @@ export function MobilePortalPreview() {
   );
 }
 
+export function MitraStrategisPreview() {
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white shadow-md overflow-hidden text-xs">
+      <div className="bg-slate-900 text-white px-4 py-2.5 flex items-center justify-between">
+        <span className="font-bold flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-blue-400" /> Dashboard Mitra Strategis Wilayah</span>
+        <span className="text-[10px] px-2 py-0.5 rounded bg-blue-600 font-semibold">Partner Portal • Co-Branding</span>
+      </div>
+      <div className="p-4 bg-[#F8FAFC] space-y-3">
+        <div className="grid grid-cols-3 gap-2 text-center">
+          <div className="bg-white p-2.5 rounded-xl border border-slate-200/80">
+            <span className="text-[10px] text-slate-500 block">Desa Binaan Aktif</span>
+            <span className="font-bold text-blue-600">24 Desa</span>
+            <span className="text-[10px] text-blue-600 font-medium block">+6 Bulan Ini</span>
+          </div>
+          <div className="bg-white p-2.5 rounded-xl border border-slate-200/80">
+            <span className="text-[10px] text-slate-500 block">Skema Lisensi</span>
+            <span className="font-bold text-slate-900">SaaS & On-Premise</span>
+            <span className="text-[10px] text-blue-600 font-medium block">Opsi White-Label</span>
+          </div>
+          <div className="bg-white p-2.5 rounded-xl border border-slate-200/80">
+            <span className="text-[10px] text-slate-500 block">Dukungan Mitra</span>
+            <span className="font-bold text-slate-900">Dedicated PIC</span>
+            <span className="text-[10px] text-blue-600 font-medium block">Kit & Helpdesk 24/7</span>
+          </div>
+        </div>
+        <div className="bg-white rounded-xl border border-slate-200/80 divide-y text-[11px]">
+          {[
+            { nama: 'Kab. Bandung Barat — Desa Tagog Apu', badge: 'Live • 18 Modul' },
+            { nama: 'Kab. Bandung Barat — Desa Kertamulya', badge: 'Aktif • 12 Modul' },
+            { nama: 'Kab. Cianjur — Klaster 5 Desa Binaan', badge: 'Tahap Onboarding' },
+          ].map((row) => (
+            <div key={row.nama} className="px-3 py-2 flex items-center justify-between">
+              <span className="font-semibold text-slate-800">{row.nama}</span>
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-semibold">{row.badge}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function KabupatenControlPreview() {
   return (
     <div className="rounded-2xl border border-slate-200 bg-white shadow-md overflow-hidden text-xs">
@@ -145,8 +187,8 @@ export function KabupatenControlPreview() {
       <div className="p-4 bg-[#F8FAFC] space-y-3">
         <div className="grid grid-cols-3 gap-2 text-center">
           <div className="bg-white p-2.5 rounded-xl border border-slate-200/80">
-            <span className="text-[10px] text-slate-500 block">Standar Wilayah</span>
-            <span className="font-bold text-slate-900">Kemendagri 10D</span>
+            <span className="text-[10px] text-slate-500 block">Standar Tata Kelola</span>
+            <span className="font-bold text-slate-900">Patuh Regulasi</span>
           </div>
           <div className="bg-white p-2.5 rounded-xl border border-slate-200/80">
             <span className="text-[10px] text-slate-500 block">Isolasi Data</span>
@@ -159,15 +201,12 @@ export function KabupatenControlPreview() {
         </div>
         <div className="bg-white rounded-xl border border-slate-200/80 divide-y text-[11px]">
           {[
-            { kode: '3217082005', nama: 'Desa Tagog Apu', paket: 'Premium (18 Modul)', status: 'Aktif' },
-            { kode: '3217082001', nama: 'Desa Kertamulya', paket: 'Medium (12 Modul)', status: 'Aktif' },
-            { kode: '3217082002', nama: 'Desa Cempakamekar', paket: 'Siap Aktivasi', status: 'Standby' },
+            { nama: 'Desa Tagog Apu', paket: 'Premium (18 Modul)', status: 'Aktif' },
+            { nama: 'Desa Kertamulya', paket: 'Medium (12 Modul)', status: 'Aktif' },
+            { nama: 'Desa Cempakamekar', paket: 'Siap Aktivasi', status: 'Standby' },
           ].map((row) => (
-            <div key={row.kode} className="px-3 py-2 flex items-center justify-between">
-              <div>
-                <span className="font-mono font-bold text-blue-600 mr-2">{row.kode}</span>
-                <span className="font-semibold text-slate-800">{row.nama}</span>
-              </div>
+            <div key={row.nama} className="px-3 py-2 flex items-center justify-between">
+              <span className="font-semibold text-slate-800">{row.nama}</span>
               <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-semibold">{row.paket}</span>
             </div>
           ))}

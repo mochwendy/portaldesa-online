@@ -6,7 +6,7 @@ import {
   LayoutDashboard, ExternalLink, Check, X
 } from 'lucide-react';
 import LicenseVerifyWidget from '../components/saas/LicenseVerifyWidget';
-import { DesktopBackofficePreview, MobilePortalPreview, KabupatenControlPreview } from '../components/saas/SaasRolePreviews';
+import { DesktopBackofficePreview, MobilePortalPreview, KabupatenControlPreview, MitraStrategisPreview } from '../components/saas/SaasRolePreviews';
 import { createSaasLead } from '../lib/saasLeads';
 import { DEFAULT_SAAS_CMS, getSaasCmsConfig } from '../lib/saasCmsConfig';
 import { SAAS_MODULE_GROUPS } from '../data/saasLandingData';
@@ -210,12 +210,12 @@ export default function SaasLandingPage() {
                 <h3 className="text-xl font-bold text-slate-900 mt-3">Kolaborasi Digitalisasi Desa di Seluruh Indonesia</h3>
                 <p className="text-slate-600 mt-2 leading-relaxed">Mitra Strategis & Implementator dapat memperluas cakupan digitalisasi desa melalui skema kemitraan pemasaran dan pendampingan di berbagai wilayah.</p>
                 <ul className="mt-4 space-y-2">
-                  <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0" /> Skema kemitraan penjualan & pendampingan di berbagai daerah</li>
+                  <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0" /> Skema kemitraan pengadaan & pendampingan di berbagai daerah</li>
                   <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0" /> Paket on-premise & lisensi resmi untuk kabupaten/kota</li>
                   <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0" /> Dukungan materi onboarding & dokumentasi implementasi</li>
                 </ul>
               </div>
-              <KabupatenControlPreview />
+              <MitraStrategisPreview />
             </div>
           )}
         </div>
