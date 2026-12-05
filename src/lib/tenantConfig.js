@@ -200,7 +200,8 @@ export function resolveTenantFromHost() {
   }
 
   // PRIORITY 1.5: Root Official Domain (kelola-desa.id / kelola-desa.test) without explicit ?app_id= ALWAYS shows Official Portal
-  const isRootOfficialHost = ALL_BASE_DOMAINS.some((b) => hostname === b || hostname === `www.${b}`);
+  const officialHosts = ['kelola-desa.id', 'www.kelola-desa.id', 'kelola-desa.test', 'www.kelola-desa.test', 'simdesta-premium.wendy-virgana.workers.dev', 'localhost', '127.0.0.1'];
+  const isRootOfficialHost = officialHosts.some((h) => hostname === h);
   if (isRootOfficialHost && (!paramAppId || paramAppId === 'reset')) {
     clearTenantOverride();
     const officialResult = {
@@ -267,10 +268,11 @@ export function resolveTenantFromHost() {
     // Known worker mappings
     const workerMappings = {
       'portal-tagogapu': 'tagogapu',
-      'simdesta-premium': '3217082005', // SaaS marketing / client selection mode
     };
     
-    if (workerHost === 'kelola-desa-official') {
+    // Official Landing Page KELOLA DESA workers (staging/production)
+    if (workerHost === 'kelola-desa-official' || hostname.includes('simdesta-premium')) {
+      clearTenantOverride();
       return { ...result, appId: null, mode: 'SAAS_MARKETING', source: 'worker_official_landing' };
     }
     const mappedAppId = workerMappings[workerHost] || workerHost;
