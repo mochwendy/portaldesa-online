@@ -384,7 +384,7 @@ export const AuthProvider = ({ children }) => {
       }
 
       // Try UserAccount table directly
-      const { data: uaRows, error: uaErr } = await supabase.from('UserAccount').select('*').ilike('username', emailOrUsername.trim());
+      const { data: uaRows, error: uaErr } = await supabase.from('UserAccount').select('*').or(`username.ilike.${emailOrUsername.trim()},email.ilike.${emailOrUsername.trim()}`);
       console.log('[AuthLoginDebug] UserAccount query:', { uaRows, uaErr });
       let matched = null;
       if (Array.isArray(uaRows) && uaRows.length > 0) {
@@ -417,13 +417,22 @@ export const AuthProvider = ({ children }) => {
       }
       // fallback to AkunAkses if not found in UserAccount
       {
-        const akunEntity = createSupabaseEntity('AkunAkses');
-        const akunList = await akunEntity.list({ sort: 'nama', limit: 500 });
-        const akunRows = Array.isArray(akunList) ? akunList : (akunList?.items || []);
-        matched = (Array.isArray(akunRows) ? akunRows : []).find((a) =>
-          (a.email || '').toLowerCase() === input ||
-          (a.username || '').toLowerCase() === input
+        const { data: rawAkun } = await supabase.from('AkunAkses').select('*').limit(1000);
+        const normalized = (Array.isArray(rawAkun) ? rawAkun : []).map(r => ({ id: r.id, ...(r.data || {}), ...r }));
+        matched = normalized.find((item) =>
+          (item.username || '').trim().toLowerCase() === input ||
+          (item.email || '').trim().toLowerCase() === input
         );
+        if (matched) {
+          const storedPassword = matched.password || matched.kata_sandi || matched.password_hash || '';
+          let isValid = false;
+          if (storedPassword) {
+            isValid = providedPassword === storedPassword;
+          }
+          if (!isValid) {
+            matched = null;
+          }
+        }
       }
       if (!matched) {
         throw new Error('Email atau username tidak terdaftar di sistem.');
@@ -506,7 +515,7 @@ export const AuthProvider = ({ children }) => {
         grup_kode: grup_kode,
         grup_nama: grup_nama,
         jabatan: matched.jabatan,
-        app_id: matched.app_id || 'default',
+        app_id: matched.app_id || '3217082005',
         isSuperAdmin: isSuper,
         is_admin: is_admin,
         permissions: permissions,
@@ -518,6 +527,8 @@ export const AuthProvider = ({ children }) => {
       localStorage.setItem('simdesta_auth_user', JSON.stringify(userObj));
       // NOTE: We use custom app auth state (localStorage) instead of Supabase Auth.
       // Supabase RLS should use service_role or anon key with proper policies, not user session.
+      const appId = matched.app_id || '3217082005';
+      try { await fetchSettings(true, appId); } catch {}
 
       setUser(userObj);
       setIsAuthenticated(true);

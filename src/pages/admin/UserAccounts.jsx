@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState, useMemo } from 'react';
 import { createSupabaseEntity, supabaseKelolaAkunAkses } from '@/api/supabaseAdapter';
+import { supabase } from '@/lib/supabaseClient';
 import PageHeader from '@/components/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -12,12 +13,17 @@ import {
 } from 'lucide-react';
 import { ROLE_LEVELS, ROLE_LABELS } from '@/lib/AuthContext';
 import { useAuth } from '@/lib/AuthContext';
+import { getCurrentAppId } from '@/lib/tenantConfig';
 import { ROLE_STYLES } from '@/lib/userRoles';
 
 export default function UserAccounts() {
   const { user } = useAuth();
   const [rows, setRows] = useState([]);
   const [groups, setGroups] = useState([]);
+  const [tenants, setTenants] = useState([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterTenant, setFilterTenant] = useState('all');
+  const [filterGroup, setFilterGroup] = useState('all');
   const [me, setMe] = useState(null);
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -118,22 +124,21 @@ export default function UserAccounts() {
 
   const load = useCallback(async () => {
     try {
-      const [akunRes, groupRes, meRes] = await Promise.allSettled([
+      const [akunRes, groupRes, tenantRes] = await Promise.allSettled([
         supabaseKelolaAkunAkses({ action: 'list' }),
         createSupabaseEntity('UserGroup').list({ sort: 'urutan', limit: 100 }),
-        Promise.resolve(null), // base44.auth.me() is no longer used
+        supabase.from('tenant_settings').select('app_id, nama_desa'),
       ]);
 
       const akunData = akunRes.status === 'fulfilled' ? (akunRes.value || {}) : {};
       let akunItems = Array.isArray(akunData?.items) ? akunData.items : [];
       const groupItems = groupRes.status === 'fulfilled' ? (Array.isArray(groupRes.value) ? groupRes.value : []) : [];
-      const currentUser = meRes.status === 'fulfilled' ? meRes.value : null;
+      const tenantItems = tenantRes.status === 'fulfilled' && tenantRes.value?.data ? tenantRes.value.data : [];
 
-      // akunItems already comes from localStorage (persisted) via the updated invokeKelolaAkunAkses
       setRows(akunItems);
       setGroups(groupItems);
+      setTenants(tenantItems);
       setIsSuperAdmin(Boolean(akunData.is_super_admin));
-      setMe(currentUser);
     } finally {
       setLoading(false);
     }
@@ -239,14 +244,19 @@ export default function UserAccounts() {
     _isSystemAccount: true,
   };
 
+  const currentAppId = getCurrentAppId();
+  // Super Admin: no filtering. Admin Desa: only own app_id, excluding SU
+  const rowsForDisplay = isCurrentUserSuperAdmin
+    ? rows
+    : rows.filter((r) => (r.app_id || '').toString().trim().toLowerCase() === (user?.app_id || currentAppId || '').toString().trim().toLowerCase() && r.grup_kode !== 'SU');
   // Display rows: super admin account at top if current user is super_admin
-  const displayRows = isCurrentUserSuperAdmin ? [superAdminAccount, ...rows] : rows;
+  const displayRows = isCurrentUserSuperAdmin ? [superAdminAccount, ...rowsForDisplay] : rowsForDisplay;
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Pengaturan Akun Pengguna"
-        subtitle="Daftarkan username, email, dan grup pengguna SIMDESTA"
+        subtitle="Daftarkan username, email, dan grup pengguna KELOLA DESA"
       >
         <Button onClick={() => { setEditing(null); setFormOpen(true); }}>
           <UserPlus className="w-4 h-4" /> Tambah Akun
@@ -276,6 +286,19 @@ export default function UserAccounts() {
         ))}
       </div>
 
+      <div className="flex flex-col md:flex-row gap-3 items-center mb-3">
+        <input type="text" name="filter_akun_search" autoComplete="new-password" placeholder="Cari Nama / Username / Email / App ID" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="border rounded px-3 py-2 text-sm flex-1 w-full" />
+        {isCurrentUserSuperAdmin && (
+        <select className="border rounded px-3 py-2 text-sm" value={filterTenant} onChange={(e) => setFilterTenant(e.target.value)}>
+          <option value="all">Semua Klien Desa</option>
+          {tenants.map(t => <option key={t.app_id} value={t.app_id}>{t.nama_desa || t.app_id} ({t.app_id})</option>)}
+        </select>
+        )}
+        <select className="border rounded px-3 py-2 text-sm" value={filterGroup} onChange={(e) => setFilterGroup(e.target.value)}>
+          <option value="all">Semua Grup</option>
+          {['SU','ADM','KADES','SEKDES','STAF','WARGA','GUEST'].map(k => <option key={k} value={k}>{k}</option>)}
+        </select>
+      </div>
       <div className="bg-card rounded-2xl border border-border overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -284,6 +307,7 @@ export default function UserAccounts() {
                 <th className="text-left font-semibold px-4 py-3">Pengguna</th>
                 <th className="text-left font-semibold px-4 py-3">Email</th>
                 <th className="text-left font-semibold px-4 py-3">Username</th>
+                {isCurrentUserSuperAdmin && <th className="text-left font-semibold px-4 py-3">Desa / App ID</th>}
                 <th className="text-left font-semibold px-4 py-3">Grup Pengguna</th>
                 <th className="text-left font-semibold px-4 py-3">Kewenangan</th>
                 <th className="text-left font-semibold px-4 py-3">Status</th>
@@ -347,6 +371,16 @@ export default function UserAccounts() {
                         {row.akun_login ? 'Sudah aktivasi' : 'Belum aktivasi'}
                       </p>
                     </td>
+                    {isCurrentUserSuperAdmin && <td className="px-4 py-3">
+                      {isSystemAccount ? (
+                        <span className="text-xs text-muted-foreground">Pusat / Sistem</span>
+                      ) : (
+                        <span>
+                          {tenants.find(t => t.app_id === row.app_id)?.nama_desa || '—'}{' '}
+                          <Badge variant="outline" className="text-[10px]">{row.app_id || '—'}</Badge>
+                        </span>
+                      )}
+                    </td>}
                     <td className="px-4 py-3">
                       {isSystemAccount ? (
                         <span className="text-sm text-muted-foreground">{displayGrupNama}</span>
@@ -461,9 +495,9 @@ export default function UserAccounts() {
           <Info className="w-4 h-4 text-primary" /> Catatan Akses
         </h3>
         <p className="text-sm text-muted-foreground">
-          Hanya akun yang terdaftar pada daftar ini yang dapat masuk ke area admin SIMDESTA, baik melalui
+          Hanya akun yang terdaftar pada daftar ini yang dapat masuk ke area admin KELOLA DESA, baik melalui
           username, email, maupun Google. Hak akses modul dan menu sepenuhnya mengikuti grup pengguna yang
-          dipilih, dan hanya grup Super Admin yang memiliki akses ke seluruh modul serta menu SIMDESTA.
+          dipilih, dan hanya grup Super Admin yang memiliki akses ke seluruh modul serta menu KELOLA DESA.
           Kepala Desa, Sekretaris, dan Staf mengikuti hak akses grupnya masing-masing. Akun bergrup Super
           Admin tidak ditampilkan dan hanya dapat dikelola oleh Super Admin.
         </p>

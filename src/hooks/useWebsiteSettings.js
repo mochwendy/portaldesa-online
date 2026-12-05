@@ -21,7 +21,7 @@ function updateFavicon(logoUrl, isSuperUserMode = false) {
 
 function updateDocumentTitle(settings, isSuperUserMode = false) {
   if (isSuperUserMode) {
-    document.title = 'SIMDESTA — Kendali Pusat Super User';
+    document.title = 'KELOLA DESA — Kendali Pusat Super User';
     return;
   }
   

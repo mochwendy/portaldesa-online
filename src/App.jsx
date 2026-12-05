@@ -1,3 +1,5 @@
+import BansosAdmin from '@/pages/admin/BansosAdmin';
+import AsetDesaAdmin from '@/pages/admin/AsetDesaAdmin';
 import ErrorBoundary from '@/lib/ErrorBoundary';
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider, useQueryClient } from '@tanstack/react-query'
@@ -5,7 +7,7 @@ import { queryClientInstance } from '@/lib/query-client'
 import { SupabaseRealtimeSync } from '@/hooks/useSupabaseRealtime'
 import { BrowserRouter as Router, Route, Routes, Navigate } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
-import { AuthProvider, useAuth } from '@/lib/AuthContext';
+import { SUPER_ADMIN_CREDENTIALS, AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ScrollToTop from './components/ScrollToTop';
 import ProtectedRoute from '@/components/ProtectedRoute';
@@ -171,8 +173,8 @@ const AuthenticatedApp = () => {
       {/* Admin/CMS routes */}
       <Route element={<ProtectedRoute unauthenticatedElement={<ToLogin />} />}>
         <Route element={<Layout />}>
-          <Route path="/admin" element={resolveTenantFromHost().mode === 'SAAS_MARKETING' ? <SaasOfficialDashboard /> : <Dashboard />} />
-          <Route path="/admin/dashboard" element={resolveTenantFromHost().mode === 'SAAS_MARKETING' ? <SaasOfficialDashboard /> : <Dashboard />} />
+          <Route path="/admin" element={(resolveTenantFromHost().mode === 'SAAS_MARKETING' && ((user?.group_code || user?.grup_kode || "").toUpperCase() === 'SU' || (!(user?.group_code || user?.grup_kode) && user?.email === SUPER_ADMIN_CREDENTIALS.email))) ? <SaasOfficialDashboard /> : <Dashboard />} />
+          <Route path="/admin/dashboard" element={(resolveTenantFromHost().mode === 'SAAS_MARKETING' && ((user?.group_code || user?.grup_kode || "").toUpperCase() === 'SU' || (!(user?.group_code || user?.grup_kode) && user?.email === SUPER_ADMIN_CREDENTIALS.email))) ? <SaasOfficialDashboard /> : <Dashboard />} />
           <Route path="/admin/penduduk" element={<Penduduk />} />
           <Route path="/admin/surat" element={<LayananSurat />} />
           <Route path="/admin/apbdes" element={<TransparansiAPBDes />} />
@@ -181,16 +183,20 @@ const AuthenticatedApp = () => {
           <Route path="/admin/pengumuman" element={<Pengumuman />} />
           <Route path="/admin/profil-desa" element={<ProfilDesa />} />
           <Route path="/admin/berita" element={<BeritaAdmin />} />
+          <Route path="/admin/perangkat" element={<PerangkatDesaAdmin />} />
           <Route path="/admin/perangkat-desa" element={<PerangkatDesaAdmin />} />
           <Route path="/admin/integrasi" element={<IntegrasiSistem />} />
-          <Route path="/admin/pengguna" element={<Navigate to="/admin/pengguna/grup" replace />} />
-          <Route path="/admin/pengguna/grup" element={<UserGroups />} />
+          <Route path="/admin/pengguna" element={<UserAccounts />} />
           <Route path="/admin/pengguna/akun" element={<UserAccounts />} />
+          <Route path="/admin/users" element={<UserAccounts />} />
+          <Route path="/admin/pengguna/grup" element={<UserGroups />} />
           <Route path="/admin/menu-portal" element={<MenuPortalAdmin />} />
           <Route path="/admin/pengaturan-website" element={<PengaturanWebsite />} />
           <Route path="/admin/realisasi" element={<RealisasiPembangunanAdmin />} />
           <Route path="/admin/aspirasi" element={<AspirasiAdmin />} />
           <Route path="/admin/kontak-darurat" element={<KontakDaruratAdmin />} />
+          <Route path="/admin/bansos" element={<BansosAdmin />} />
+          <Route path="/admin/aset-desa" element={<AsetDesaAdmin />} />
           <Route path="/admin/manajemen-modul" element={<ManajemenModulAdmin />} />
           <Route path="/admin/permohonan-saas" element={<PermohonanSaasAdmin />} />
           <Route path="/admin/cms-saas" element={<SaasCmsAdmin />} />

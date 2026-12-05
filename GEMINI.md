@@ -130,3 +130,13 @@
   - `syncWithWebsiteSetting` telah disinkronkan penuh ke skema kolom JSONB `data` pada `WebsiteSetting` (`data->>app_id`), memastikan seluruh pengaturan **Footer, Kontak, Tautan & Hak Cipta** tersimpan utuh dan tampil di portal publik.
   - **Favicon & Judul Tab Admin Dinamis (`Layout.jsx`):** Halaman admin/backoffice desa otomatis memuat logo desa masing-masing sebagai favicon browser (`Admin Desa <Nama> — KELOLA DESA`).
 - **Status Live Production Desa Tagog Apu:** Aman dan siap ditinjau secara live di `https://kelola-desa.id` dan `https://kelola-desa.id`.
+
+## Update Checkpoint (5 Desember 2026)
+- **Identitas & UI:** Full rebranding ke **KELOLA DESA** (`kelola-desa.id`), aksen biru standar, serta *floating bottom navbar* 5 tombol proporsional pada versi *mobile web* halaman *official*.
+- **Struktur Paket & Harga:**
+  - **Starter (7 Modul):** Rp 291.000/bulan (ditagih Rp 3.500.000/tahun).
+  - **Reguler (13 Modul):** Rp 625.000/bulan (ditagih Rp 7.500.000/tahun).
+  - **Premium (18 Modul):** Rp 1.200.000/bulan (ditagih Rp 14.500.000/tahun).
+  - **On-Premise:** Penyesuaian khusus tanpa pencantuman harga/jumlah modul publik, bersih dari referensi 10 digit desa.
+- **Alur Demo & Pusat:** Auto-generate akun demo tersinkronisasi ke `UserAccount`, *real-time* antrean demo/mitra & tiket helpdesk, generator penawaran PDF (Implementasi Desa & Kemitraan Wilayah), serta integrasi langsung `https://wa.me...`.
+- **Agenda Pembangunan Berikutnya:** Sinkronisasi *single source of truth* preset paket (`7/13/18 modul`) dengan pembangunan 2 modul baru di tenant desa: **Manajemen Bantuan Sosial (`BansosPenerima`)** dan **Inventarisasi Aset & Tanah Kas Desa (`AsetDesa`)**.

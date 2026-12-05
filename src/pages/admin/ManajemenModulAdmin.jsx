@@ -29,6 +29,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { listSaasLeads, updateSaasLeadStatus } from '@/lib/saasLeads';
+import PACKAGE_PRESETS from '@/config/packagePresets';
 import { Image } from '@/components/ui/image';
 
 const ALL_MODULES = {
@@ -39,6 +40,8 @@ const ALL_MODULES = {
   realisasi: 'Realisasi Pembangunan',
   apbdes: 'Transparansi APBDes',
   umkm: 'UMKM & BUMDes',
+  bansos: 'Manajemen Bantuan Sosial (Bansos)',
+  aset_desa: 'Inventarisasi Aset & Tanah Kas Desa',
   berita: 'Berita Desa',
   perangkat: 'Perangkat Desa',
   pengumuman: 'Pengumuman',
@@ -60,6 +63,8 @@ const moduleDescriptions = {
   realisasi: 'Realisasi dan monitoring pembangunan desa',
   apbdes: 'Anggaran Pendapatan dan Belanja Desa',
   umkm: 'Usaha Kecil Menengah Desa',
+  bansos: 'Bantuan Sosial dan penerima',
+  aset_desa: 'Aset Desa dan Tanah Kas Desa',
   berita: 'Berita dan info terkini desa',
   perangkat: 'Data perangkat dan staf desa',
   pengumuman: 'Pengumuman dan informasi resmi desa',
@@ -73,48 +78,22 @@ const moduleDescriptions = {
   kontak_darurat: 'Nomor darurat desa (Ambulans, Bhabinkamtibmas, ds.)',
 };
 
-const PACKAGE_PRESETS = {
-  basic: {
-    name: 'Starter',
-    description: '7 Modul Inti',
-    modules: ['dashboard', 'penduduk', 'berita', 'pengumuman', 'perangkat', 'profil', 'website'],
-    icon: Package,
-    badge: 'Starter',
-    badgeColor: 'bg-blue-100 text-blue-800',
-  },
-  medium: {
-    name: 'Reguler',
-    description: '13 Modul Terpadu',
-    modules: ['dashboard', 'penduduk', 'berita', 'pengumuman', 'perangkat', 'profil', 'website', 'surat', 'apbdes', 'aspirasi', 'integrasi', 'pengguna_grup', 'pengguna_akun'],
-    icon: Crown,
-    badge: 'Reguler',
-    badgeColor: 'bg-purple-100 text-purple-800',
-  },
-  premium: {
-    name: 'Premium',
-    description: '18 Modul Lengkap',
-    modules: Object.keys(ALL_MODULES),
-    icon: Sparkles,
-    badge: 'Premium',
-    badgeColor: 'bg-amber-100 text-amber-800',
-  },
-};
 
 function getActivePackage(enabledModules) {
   const enabledSet = new Set(enabledModules);
   
-  const isBasic = PACKAGE_PRESETS.basic.modules.every(m => enabledSet.has(m)) && 
-                  enabledModules.length === PACKAGE_PRESETS.basic.modules.length;
+  const isBasic = (PACKAGE_PRESETS.starter?.modules || []).every(m => enabledSet.has(m)) && 
+                  enabledModules.length === (PACKAGE_PRESETS.starter?.modules || []).length;
   
-  const isMedium = PACKAGE_PRESETS.medium.modules.every(m => enabledSet.has(m)) && 
-                   enabledModules.length === PACKAGE_PRESETS.medium.modules.length;
+  const isMedium = (PACKAGE_PRESETS.reguler?.modules || []).every(m => enabledSet.has(m)) && 
+                   enabledModules.length === (PACKAGE_PRESETS.reguler?.modules || []).length;
   
-  const isPremium = PACKAGE_PRESETS.premium.modules.every(m => enabledSet.has(m)) && 
-                    enabledModules.length === PACKAGE_PRESETS.premium.modules.length;
+  const isPremium = (PACKAGE_PRESETS.premium?.modules || []).every(m => enabledSet.has(m)) && 
+                    enabledModules.length === (PACKAGE_PRESETS.premium?.modules || []).length;
   
   if (isPremium) return 'premium';
-  if (isMedium) return 'medium';
-  if (isBasic) return 'basic';
+  if (isMedium) return 'reguler';
+  if (isBasic) return 'starter';
   return 'custom';
 }
 
@@ -124,8 +103,8 @@ function getPackageBadge(enabledModules) {
     return { label: 'Mode Custom', color: 'bg-slate-100 text-slate-800' };
   }
   return { 
-    label: PACKAGE_PRESETS[activePackage].badge, 
-    color: PACKAGE_PRESETS[activePackage].badgeColor 
+    label: (PACKAGE_PRESETS[activePackage]?.badge || PACKAGE_PRESETS[activePackage]?.label || activePackage), 
+    color: (PACKAGE_PRESETS[activePackage]?.badgeColor || 'bg-blue-100 text-blue-800') 
   };
 }
 

@@ -1,10 +1,11 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Outlet, NavLink, useLocation, Link, useNavigate } from 'react-router-dom';
-import {
+import { LayoutGrid,
   LayoutDashboard, Users, FileText, Wallet, Store,
   Building2, Menu, ShieldCheck,
   Newspaper, UserCog, Globe, ClipboardList, HardHat,
-  ShieldAlert, Loader2, UserRound, MessagesSquare, LogOut, Phone, Sliders, Crown, Database, Inbox, FileCheck2, Handshake, LifeBuoy, Printer, Activity
+  ShieldAlert, Loader2, UserRound, MessagesSquare, LogOut, Phone, Sliders, Crown, Database, Inbox, FileCheck2, Handshake, LifeBuoy, Printer, Activity,
+  HeartHandshake, Landmark
 } from 'lucide-react';
 import { useAuth, SUPER_ADMIN_CREDENTIALS, ROLE_LEVELS, GROUP_CODES, GROUP_LABELS } from '@/lib/AuthContext';
 import useAccessPermissions from '@/hooks/useAccessPermissions';
@@ -46,6 +47,8 @@ const ALL_MODULES = {
   website: 'Pengaturan Aplikasi',
   pengguna_grup: 'Grup Pengguna',
   pengguna_akun: 'Akun Pengguna',
+  bansos: 'Manajemen Bantuan Sosial (Bansos)',
+  aset_desa: 'Inventarisasi Aset & Tanah Kas Desa',
 };
 
 const navItems = [
@@ -56,6 +59,8 @@ const navItems = [
   { to: '/admin/realisasi', label: 'Realisasi Pembangunan', icon: HardHat, module: 'realisasi' },
   { to: '/admin/apbdes', label: 'Transparansi APBDes', icon: Wallet, module: 'apbdes' },
   { to: '/admin/umkm', label: 'UMKM & BUMDes', icon: Store, module: 'umkm' },
+  { to: '/admin/bansos', label: 'Bantuan Sosial', icon: HeartHandshake, module: 'bansos' },
+  { to: '/admin/aset-desa', label: 'Aset & Tanah Kas Desa', icon: Landmark, module: 'aset_desa' },
   { to: '/admin/berita', label: 'Berita Desa', icon: Newspaper, module: 'berita' },
   { to: '/admin/perangkat', label: 'Perangkat Desa', icon: Building2, module: 'perangkat' },
   { to: '/admin/pengumuman', label: 'Pengumuman', icon: Newspaper, module: 'pengumuman' },
@@ -69,7 +74,7 @@ const navItems = [
     label: 'Pengaturan Pengguna',
     icon: ShieldCheck,
     children: [
-      { to: '/admin/pengguna/grup', label: 'Grup Pengguna', icon: ShieldCheck, module: 'pengguna_grup' },
+      { to: '/admin/pengguna/grup', label: 'Grup & Hak Akses', icon: ShieldCheck, module: 'pengguna_grup' },
       { to: '/admin/pengguna/akun', label: 'Akun Pengguna', icon: UserCog, module: 'pengguna_akun' },
     ],
   },
@@ -88,6 +93,8 @@ const platformSaaSNavItems = [
   { section: 'OPERASIONAL KLIEN' },
   { to: '/admin/manajemen-modul', label: 'Manajemen Klien & Paket', icon: Sliders, module: 'website', superAdminOnly: true },
   { to: '/admin/akun-lintas-klien', label: 'Akun Admin Lintas Klien', icon: UserCog, module: 'website', superAdminOnly: true },
+  { to: '/admin/pengguna/grup', label: 'Grup & Hak Akses', icon: ShieldCheck, module: 'website', superAdminOnly: true },
+  { to: '/admin/pengguna', label: 'Seluruh Pengguna Desa', icon: Users, module: 'website', superAdminOnly: true },
   { to: '/admin/helpdesk-pusat', label: 'Tiket Helpdesk Klien', icon: LifeBuoy, module: 'website', superAdminOnly: true },
   { section: 'KEUANGAN & SISTEM' },
   { to: '/admin/tagihan-lisensi', label: 'Tagihan, Kontrak & Lisensi', icon: FileCheck2, module: 'website', superAdminOnly: true },
@@ -127,14 +134,15 @@ export default function Layout() {
     ? (moduleKey, action) => true
     : canAccess;
   // All other groups (ADM, KADES, SEKDES, STAF, WARGA, GUEST): MUST follow group.permissions strictly
-  const isSuperAdmin = userGroupCode === GROUP_CODES.SU || user?.role_level === ROLE_LEVELS.SUPER_ADMIN || user?.email === SUPER_ADMIN_CREDENTIALS.email;
+  const effectiveGroup = (user?.group_code || user?.grup_kode || "").toUpperCase();
+  const isSuperAdmin = effectiveGroup === GROUP_CODES.SU || (effectiveGroup === "" && user?.email === SUPER_ADMIN_CREDENTIALS.email);
   const roleLabel = isSuperAdmin ? 'Super Admin' : user?.role_label || 'Pengguna';
 
   // Detect Super User Platform Control Center mode
   // True when: on /admin/manajemen-modul route OR in SAAS_MARKETING mode (no tenant context)
   const tenantResolution = useMemo(() => resolveTenantFromHost(), [location.href]);
   const isSaasMarketingMode = tenantResolution.mode === 'SAAS_MARKETING';
-  const isManajemenModulRoute = location.pathname === '/admin/manajemen-modul' || location.pathname === '/admin/permohonan-saas' || location.pathname === '/admin/cms-saas' || location.pathname === '/admin/tagihan-lisensi' || location.pathname === '/admin/mitra-wilayah' || location.pathname === '/admin/akun-lintas-klien' || location.pathname === '/admin/helpdesk-pusat' || location.pathname === '/admin/proposal-generator' || location.pathname === '/admin/log-aktivitas';
+  const isManajemenModulRoute = location.pathname === '/admin/manajemen-modul' || location.pathname === '/admin/permohonan-saas' || location.pathname === '/admin/cms-saas' || location.pathname === '/admin/tagihan-lisensi' || location.pathname === '/admin/mitra-wilayah' || location.pathname === '/admin/akun-lintas-klien' || location.pathname === '/admin/helpdesk-pusat' || location.pathname === '/admin/proposal-generator' || location.pathname === '/admin/log-aktivitas' || location.pathname === '/admin/pengguna' || location.pathname === '/admin/pengguna/grup';
   const isSuperUserControlCenter = isSuperAdmin && (isManajemenModulRoute || isSaasMarketingMode);
 
   // Update favicon in Super User Control Center mode

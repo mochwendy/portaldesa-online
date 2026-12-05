@@ -20,8 +20,9 @@ const DEFAULT_MODULES = [
   'website',
   'pengguna_grup',
   'pengguna_akun',
+  'bansos',
+  'aset_desa',
 ];
-
 export const MODULE_ROUTE_MAP = {
   dashboard: '/admin',
   penduduk: '/admin/penduduk',
@@ -41,8 +42,9 @@ export const MODULE_ROUTE_MAP = {
   website: '/admin/pengaturan-website',
   pengguna_grup: '/admin/pengguna/grup',
   pengguna_akun: '/admin/pengguna/akun',
+  bansos: '/admin/bansos',
+  aset_desa: '/admin/aset-desa',
 };
-
 export const PUBLIC_MODULE_ROUTE_MAP = {
   apbdes: '/transparansi-apbdes',
   umkm: '/marketplace-umkm',

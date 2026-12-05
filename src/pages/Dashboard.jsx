@@ -63,7 +63,8 @@ export default function Dashboard() {
   // Role-based access control: SU (Super Admin), ADM, KADES, SEKDES, STAF can see dashboard
   // WARGA (warga) and GUEST cannot see executive dashboard
   // Check for Super Admin (SU) first - full access
-  const isSuperAdmin = user?.grup_kode === GROUP_CODES.SU || user?.role_level === ROLE_LEVELS.SUPER_ADMIN || user?.email === SUPER_ADMIN_CREDENTIALS.email;
+  const effectiveGroup = (user?.group_code || user?.grup_kode || "").toUpperCase();
+  const isSuperAdmin = effectiveGroup === GROUP_CODES.SU || (effectiveGroup === "" && user?.email === SUPER_ADMIN_CREDENTIALS.email);
   // Always call hooks at top level (React hooks rules)
   const roleAccess = useRoleAccess('ADMIN_DESA');
   const hasAccess = isSuperAdmin || roleAccess || user?.role_level >= 1; // SUPER_ADMIN, ADMIN_DESA, OPERATOR

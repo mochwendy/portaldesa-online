@@ -229,7 +229,7 @@ export default function UserGroups() {
     <div className="space-y-6">
       <PageHeader
         title="Pengaturan Grup Pengguna"
-        subtitle="Kelola grup pengguna beserta matriks hak akses modul SIMDESTA"
+        subtitle="Kelola grup pengguna beserta matriks hak akses modul KELOLA DESA"
       >
         <div className="flex items-center gap-2">
           {recoveryMode && <Loader2 className="w-4 h-4 text-primary animate-spin" />}

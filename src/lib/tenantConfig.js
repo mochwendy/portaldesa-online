@@ -407,6 +407,13 @@ export function resolveTenantFromHost() {
  * Uses resolveTenantFromHost internally
  */
 export function getCurrentAppId() {
+  // Prioritize logged-in admin desa's app_id (non-Super-User) over host/default fallback
+  try {
+    const u = JSON.parse(localStorage.getItem('simdesta_auth_user') || 'null');
+    if (u && !u.isSuperAdmin && u.app_id) {
+      return String(u.app_id).trim().toLowerCase();
+    }
+  } catch {}
   const resolved = resolveTenantFromHost();
   // For SAAS_MARKETING mode, return '3217082005' so data filtering includes all Tagog Apu historical data
   if (resolved.mode === 'SAAS_MARKETING') {
