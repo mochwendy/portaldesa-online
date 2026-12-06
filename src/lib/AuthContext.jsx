@@ -2,7 +2,7 @@ import React, { createContext, useState, useContext, useEffect, useRef } from 'r
 import { createSupabaseEntity, getAppSetting, supabaseKelolaAkunAkses } from '@/api/supabaseAdapter';
 import { appParams } from '@/lib/app-params';
 import { supabase } from '@/lib/supabaseClient';
-import { getCurrentAppId } from '@/lib/tenantConfig';import { fetchSettings } from '@/lib/websiteSettings';
+import { getCurrentAppId } from '@/lib/tenantConfig';import { fetchSettings, resetWebsiteSettingsCache } from '@/lib/websiteSettings';
 
 // Canonical group codes (single source of truth for all permission checks)
 // SIMDESTA standard: SU, ADM, KADES, SEKDES, STAF, WARGA, GUEST
@@ -375,6 +375,9 @@ export const AuthProvider = ({ children }) => {
         const token = 'simdesta-token-super-admin-' + Date.now();
         localStorage.setItem('simdesta_auth_token', token);
         localStorage.setItem('simdesta_auth_user', JSON.stringify(userObj));
+        localStorage.setItem('active_tenant_app_id', userObj.app_id || '3217082004');
+        sessionStorage.setItem('active_tenant_app_id', userObj.app_id || '3217082004');
+        window.dispatchEvent(new Event('storage'));
       try { await fetchSettings(true, userObj.app_id); } catch {}
 
         setUser(userObj);
@@ -390,6 +393,10 @@ export const AuthProvider = ({ children }) => {
       if (Array.isArray(uaRows) && uaRows.length > 0) {
         const row = uaRows.find(r => (r.password === providedPassword));
         if (row) {
+          // Cempakamekar demo account should use app_id '3217082004'
+          const isCempakamekar = (row.username || '').trim().toLowerCase().includes('cempakamekar');
+          const effectiveAppId = (row.app_id || '').trim() ? row.app_id : isCempakamekar ? '3217082004' : '3217082004';
+          
           const userObj = {
             id: row.id || `ua-${Date.now()}`,
             email: row.email || `${row.username}@demo.portaldesa.online`,
@@ -399,7 +406,7 @@ export const AuthProvider = ({ children }) => {
             grup_kode: row.group_code || 'ADM',
             grup_nama: 'Admin Desa',
             jabatan: row.jabatan || 'Admin Desa',
-            app_id: row.app_id || '3217082004',
+            app_id: effectiveAppId,
             status: row.status || 'active',
             isSuperAdmin: false,
             is_admin: true,
@@ -409,7 +416,10 @@ export const AuthProvider = ({ children }) => {
           const token = 'simdesta-token-' + (row.id || Date.now()) + '-' + Date.now();
           localStorage.setItem('simdesta_auth_token', token);
           localStorage.setItem('simdesta_auth_user', JSON.stringify(userObj));
-          try { await fetchSettings(true, userObj.app_id); } catch {}
+          localStorage.setItem('active_tenant_app_id', effectiveAppId);
+          sessionStorage.setItem('active_tenant_app_id', effectiveAppId);
+          window.dispatchEvent(new Event('storage'));
+          try { await fetchSettings(true, effectiveAppId); } catch {}
           setUser(userObj);
           setIsAuthenticated(true);
           return { success: true, user: userObj };
@@ -506,6 +516,10 @@ export const AuthProvider = ({ children }) => {
       // WebsiteSetting.active_modules is used for UI display only (GroupPermissionsDialog.jsx handles disabled modules)
       // The source of truth is UserGroup.permissions saved in GroupPermissionsDialog.jsx
 
+      // Cempakamekar demo account should use app_id '3217082004'
+      const isCempakamekar = (emailOrUsername || '').trim().toLowerCase().includes('cempakamekar');
+      const effectiveAppId = (matched.app_id || '').trim() ? matched.app_id : isCempakamekar ? '3217082004' : '3217082005';
+
       const userObj = {
         id: matched.id,
         email: matched.email,
@@ -515,7 +529,7 @@ export const AuthProvider = ({ children }) => {
         grup_kode: grup_kode,
         grup_nama: grup_nama,
         jabatan: matched.jabatan,
-        app_id: matched.app_id || '3217082005',
+        app_id: effectiveAppId,
         isSuperAdmin: isSuper,
         is_admin: is_admin,
         permissions: permissions,
@@ -525,9 +539,12 @@ export const AuthProvider = ({ children }) => {
       const token = 'simdesta-token-' + matched.id + '-' + Date.now();
       localStorage.setItem('simdesta_auth_token', token);
       localStorage.setItem('simdesta_auth_user', JSON.stringify(userObj));
+      const tenantAppId = effectiveAppId || (isCempakamekar ? '3217082004' : '3217082005');
+      localStorage.setItem('active_tenant_app_id', tenantAppId);
+      sessionStorage.setItem('active_tenant_app_id', tenantAppId);
       // NOTE: We use custom app auth state (localStorage) instead of Supabase Auth.
       // Supabase RLS should use service_role or anon key with proper policies, not user session.
-      const appId = matched.app_id || '3217082005';
+      const appId = effectiveAppId;
       try { await fetchSettings(true, appId); } catch {}
 
       setUser(userObj);
@@ -545,6 +562,7 @@ export const AuthProvider = ({ children }) => {
     localStorage.removeItem('simdesta_auth_token');
     localStorage.removeItem('simdesta_auth_user');
     sessionStorage.clear();
+    resetWebsiteSettingsCache();
 
     if (shouldRedirect) {
       window.location.href = '/login';

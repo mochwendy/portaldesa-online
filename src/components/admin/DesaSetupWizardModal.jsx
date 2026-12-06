@@ -48,9 +48,12 @@ export default function DesaSetupWizardModal({ open, onClose, initialSettings = 
       .maybeSingle();
 
     if (existing?.id) {
+      // Preserve existing active_modules during wizard setup
+      const existingData = existing.data || {};
+      const mergedData = { ...existingData, ...merged };
       await supabase
         .from('WebsiteSetting')
-        .update({ data: { ...(existing.data || {}), ...merged } })
+        .update({ data: mergedData })
         .eq('id', existing.id);
     } else {
       await supabase

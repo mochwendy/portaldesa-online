@@ -1,74 +1,13 @@
-import { Package, Layers, Crown } from 'lucide-react';
+// Package presets re-export backed by src/config/moduleRegistry.js (single source of truth)
+// Keys are normalized to moduleRegistry canonical keys:
+//  perangkat_desa -> perangkat
+//  usulan_pembangunan -> pembangunan
+//  realisasi_pembangunan -> realisasi
+//  layanan_surat -> surat
+//  pengguna_akun stays pengguna_akun
 
-export const PACKAGE_PRESETS = {
-  starter: {
-    name: 'Starter',
-    label: 'Starter',
-    icon: Package,
-    badge: '7 Modul',
-    badgeColor: 'bg-sky-100 text-sky-800',
-    modules: [
-      'dashboard',
-      'penduduk',
-      'berita',
-      'pengumuman',
-      'perangkat_desa',
-      'profil',
-      'website',
-    ],
-  },
-  reguler: {
-    name: 'Reguler',
-    label: 'Reguler',
-    icon: Layers,
-    badge: '13 Modul',
-    badgeColor: 'bg-blue-100 text-blue-800',
-    modules: [
-      'dashboard',
-      'penduduk',
-      'berita',
-      'pengumuman',
-      'perangkat_desa',
-      'profil',
-      'website',
-      'layanan_surat',
-      'bansos',
-      'aspirasi',
-      'apbdes',
-      'menu_portal',
-      'pengguna_akun',
-      'pengguna_grup',
-    ],
-  },
-  premium: {
-    name: 'Premium',
-    label: 'Premium',
-    icon: Crown,
-    badge: '18 Modul',
-    badgeColor: 'bg-indigo-100 text-indigo-800',
-    modules: [
-      'dashboard',
-      'penduduk',
-      'berita',
-      'pengumuman',
-      'perangkat_desa',
-      'profil',
-      'website',
-      'layanan_surat',
-      'bansos',
-      'aspirasi',
-      'apbdes',
-      'menu_portal',
-      'pengguna_akun',
-      'usulan_pembangunan',
-      'realisasi_pembangunan',
-      'aset_desa',
-      'umkm',
-      'pengguna_grup',
-      'integrasi',
-      'kontak_darurat',
-    ],
-  },
-};
+import { MODULE_PRESETS } from '@/config/moduleRegistry';
+
+export const PACKAGE_PRESETS = MODULE_PRESETS;
 
 export default PACKAGE_PRESETS;

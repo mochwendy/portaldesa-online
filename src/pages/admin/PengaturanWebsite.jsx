@@ -7,6 +7,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { Loader2, Save } from 'lucide-react';
 import { DEFAULT_SETTINGS, setSettingsCache, syncWithWebsiteSetting, fetchSettings } from '@/lib/websiteSettings';
 import { getCurrentAppId } from '@/lib/tenantConfig';
+import { supabase } from '@/lib/supabaseClient';
 import IdentitasTab from '@/components/website/IdentitasTab';
 import TampilanTab from '@/components/website/TampilanTab';
 import HeaderTab from '@/components/website/HeaderTab';
@@ -18,25 +19,29 @@ export default function PengaturanWebsite() {
   const [recordId, setRecordId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const currentAppId = String(getCurrentAppId() || '').trim();
 
   useEffect(() => {
     (async () => {
       try {
-        const targetAppId = getCurrentAppId();
+        const targetAppId = String(getCurrentAppId() || '').trim();
         const entity = createSupabaseEntity('WebsiteSetting');
-        // Filter by app_id to get the correct tenant settings
-        const list = await entity.filter({ app_id: targetAppId }, { limit: 1 });
-        if (list.items.length > 0) {
-          const setting = list.items[0];
+        // Load ALL rows for this tenant, pick the most recently updated one
+        const res = await entity.filter({ app_id: targetAppId }, { limit: 100 });
+        const rows = (Array.isArray(res) ? res : (res?.items || []))
+          .filter((r) => String(r?.app_id || r?.data?.app_id || '').trim() === targetAppId)
+          .sort((a, b) => new Date(b.updated_at || 0) - new Date(a.updated_at || 0));
+        if (rows.length > 0) {
+          const setting = rows[0];
           const data = setting.data || setting;
           setRecordId(setting.id);
           setForm({ ...DEFAULT_SETTINGS, ...data, app_id: targetAppId });
         } else {
-          // No settings found for this app_id, initialize with defaults
           setForm({ ...DEFAULT_SETTINGS, app_id: targetAppId });
         }
       } catch (e) {
         console.error('Failed to load settings:', e);
+        toast({ title: 'Gagal memuat pengaturan', description: e.message, variant: 'destructive' });
       } finally {
         setLoading(false);
       }
@@ -45,35 +50,84 @@ export default function PengaturanWebsite() {
 
   // Also sync form when settings are updated externally (e.g., from useWebsiteSettings)
   useEffect(() => {
-    fetchSettings(true).then((settings) => {
+    fetchSettings(true, currentAppId).then((settings) => {
       if (settings) {
         setForm((prev) => ({ ...prev, ...settings }));
         setRecordId(settings.id || null);
       }
     });
-  }, []);
+  }, [currentAppId]);
 
   const onChange = (field, value) => setForm((prev) => ({ ...prev, [field]: value }));
 
   const handleSave = async () => {
     setSaving(true);
     try {
+      const currentAppId = String(getCurrentAppId() || '').trim();
+      // Direct supabase calls to ensure exact JSONB filtering and proper error handling
+      const { data: rows, error: fetchErr } = await supabase
+        .from('WebsiteSetting')
+        .select('*')
+        .eq('data->>app_id', currentAppId)
+        .order('updated_at', { ascending: false })
+        .limit(100);
+
+      if (fetchErr) throw fetchErr;
+
       const payload = {};
       const allKeys = new Set([...Object.keys(DEFAULT_SETTINGS), ...Object.keys(form || {})]);
       allKeys.forEach((key) => {
         if (['active_modules', 'paket', 'app_id'].includes(key)) return;
         payload[key] = form[key] ?? '';
       });
-      payload.app_id = getCurrentAppId();
-      const saved = await syncWithWebsiteSetting(payload);
-      const existingCache = await fetchSettings(false, getCurrentAppId());
+      payload.app_id = currentAppId;
+      const existingData = (rows?.[0] && rows?.[0].data && typeof rows?.[0].data === 'object') ? rows?.[0].data : {};
+      payload.active_modules = existingData?.active_modules ?? form?.active_modules ?? [];
+      const mergedData = {
+        ...existingData,
+        ...payload,
+        app_id: currentAppId,
+        updated_at: new Date().toISOString(),
+      };
+
+      let saved;
+      if (rows.length > 0) {
+        // Update existing row
+        const { data: updated, error: updErr } = await supabase
+          .from('WebsiteSetting')
+          .update({ data: mergedData, updated_at: new Date().toISOString() })
+          .eq('id', rows[0].id)
+          .select()
+          .single();
+        if (updErr) throw updErr;
+        saved = { id: updated.id, ...(updated.data || mergedData) };
+      } else {
+        // Insert new row
+        const newId = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `ws-${Date.now()}`;
+        const { data: inserted, error: insErr } = await supabase
+          .from('WebsiteSetting')
+          .insert({ id: newId, data: mergedData })
+          .select()
+          .single();
+        if (insErr) throw insErr;
+        saved = { id: inserted.id, ...(inserted.data || mergedData) };
+      }
+
+      // Set tenant-specific localStorage key to prevent override by default "KELOLA DESA"
+      try {
+        localStorage.setItem(`simdesta_website_settings_${currentAppId}`, JSON.stringify(saved));
+        sessionStorage.setItem(`simdesta_website_settings_${currentAppId}`, JSON.stringify(saved));
+      } catch {}
+
+      const existingCache = await fetchSettings(false, currentAppId);
       const next = { ...DEFAULT_SETTINGS, ...(existingCache || {}), ...saved, active_modules: saved?.active_modules?.length ? saved.active_modules : (existingCache?.active_modules || form?.active_modules || []) };
       setRecordId(saved.id);
       setForm(next);
       setSettingsCache(next);
       toast({ title: 'Pengaturan aplikasi disimpan', description: 'Perubahan langsung tampil di portal smart desa.' });
     } catch (err) {
-      toast({ title: 'Gagal menyimpan pengaturan', description: err.message, variant: 'destructive' });
+      console.error('[SAVE_SETTINGS_ERROR]', err);
+      toast({ variant: 'destructive', title: 'Gagal menyimpan', description: err?.message || JSON.stringify(err) });
     } finally {
       setSaving(false);
     }

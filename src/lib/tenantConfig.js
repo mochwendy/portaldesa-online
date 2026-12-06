@@ -10,6 +10,24 @@ const WORKER_HOST_SUFFIX = '.workers.dev';
 // Tagog Apu aliases (all historical app_ids that should share Tagog Apu data)
 export const TAGOGAPU_ALIASES = ['3217082005', 'default', 'tagogapu', 'portal-tagogapu', 'simdesta-premium'];
 
+// Canonical Tagog Apu app_id (Kemendagri 10-digit code)
+export const CANONICAL_TAGOGAPU_ID = '3217082005';
+
+/**
+ * Resolve a raw app_id into its canonical form.
+ * All historical Tagog Apu aliases (default, tagogapu, empty/null on non-official access)
+ * map to the canonical '3217082005'. Other client IDs are returned unchanged.
+ * @param {string} rawAppId
+ * @returns {string} canonical app_id
+ */
+export function resolveCanonicalAppId(rawAppId) {
+  const raw = String(rawAppId == null ? '' : rawAppId).trim().toLowerCase();
+  if (!raw || TAGOGAPU_ALIASES.includes(raw)) {
+    return CANONICAL_TAGOGAPU_ID;
+  }
+  return raw;
+}
+
 // Storage keys
 const TENANT_OVERRIDE_KEY = 'simdesta_tenant_override';
 const TENANT_SESSION_KEY = 'simdesta_tenant_session';
@@ -228,7 +246,7 @@ export function resolveTenantFromHost() {
   }
 
   // PRIORITY 2.5: 10-digit Kemendagri ID Subdomain (e.g., 3217082005.kelola-desa.id / 3217082005.kelola-desa.test)
-  const kemendagriMatch = hostname.match(/^(\d{10})\.(simdesta\.id|simdesta\.test|portaldesa\.online|localhost)$/);
+  const kemendagriMatch = hostname.match(/^(\d{10})\.(simdesta\.id|simdesta\.test|portaldesa\.online|kelola-desa\.id|kelola-desa\.test|localhost)$/);
   if (kemendagriMatch) {
     const kemendagriId = kemendagriMatch[1];
     const subResult = {
@@ -411,7 +429,13 @@ export function getCurrentAppId() {
   try {
     const u = JSON.parse(localStorage.getItem('simdesta_auth_user') || 'null');
     if (u && !u.isSuperAdmin && u.app_id) {
-      return String(u.app_id).trim().toLowerCase();
+      // Force-convert Tagog Apu aliases to the canonical Kemendagri code
+      return resolveCanonicalAppId(u.app_id);
+    }
+    const activeTenant = localStorage.getItem('active_tenant_app_id') || sessionStorage.getItem('active_tenant_app_id');
+    if (activeTenant) {
+      // Force-convert Tagog Apu aliases (default/tagogapu) to canonical '3217082005'
+      return resolveCanonicalAppId(activeTenant);
     }
   } catch {}
   const resolved = resolveTenantFromHost();
@@ -420,7 +444,7 @@ export function getCurrentAppId() {
     return '3217082005';
   }
   // LOCAL_SIMULATION and TENANT modes should return the resolved appId
-  return resolved.appId || '3217082005';
+  return resolveCanonicalAppId(resolved.appId);
 }
 
 /**

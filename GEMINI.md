@@ -72,14 +72,14 @@
   3. **Permohonan Demo & Mitra (`/admin/permohonan-saas`)** — Manajemen prospek masuk dengan ikon lonceng notifikasi (`SaasLeadNotifications.jsx`) dan tindak lanjut WhatsApp.
   4. **Tagihan, Kontrak & Lisensi (`/admin/tagihan-lisensi`)** — Pencatatan masa aktif langganan Cloud Official & lisensi **On-Premise (Desa & Kabupaten)**.
   5. **Pengaturan Halaman Depan (`/admin/cms-saas`)** — CMS mandiri untuk harga paket, nomor WhatsApp tujuan, dan riwayat rilis (*Patch Notes*).
-  6. **Manajemen Mitra Wilayah (`/admin/mitra-wilayah`)** — Pengelolaan jaringan mitra penjualan daerah, kode referral, persentase komisi, dan desa binaan.
+  6. **Manajemen Mitra Wilayah (`/admin/mitra-wilayah`)** — Pengelolaan jaringan mitra wilayah, kode referral, komisi, dan desa binaan.
   7. **Akun Admin Lintas Klien (`/admin/akun-lintas-klien`)** — Kendali terpusat pembuatan akun `ADM`, reset kata sandi darurat, dan pintasan login per klien desa.
   8. **Sistem Helpdesk Dua Arah (`src/lib/saasHelpdesk.js`):** Menu **Helpdesk & Bantuan (`/admin/helpdesk-klien`)** di setiap tenant desa yang terhubung langsung ke **Tiket Helpdesk Klien (`/admin/helpdesk-pusat`)** di Kendali Pusat Super User untuk balasan solusi dan pelacakan status tiket.
   9. **Suite Lengkap Official & Kendali Pusat (`v1.6-official-suite` — 04 Des 2026):**
      - **Dashboard Official (`/admin`):** Ringkasan KPI bisnis lintas klien, antrean permohonan baru, tiket helpdesk terbuka, dan kontrak jatuh tempo.
      - **Generator Penawaran Resmi (`/admin/proposal-generator`):** Cetak/PDF surat penawaran ber-kop resmi **PT Cinta Karya Kita** (`/logo-pt-ckk.jpeg`).
      - **Verifikasi Lisensi & Mitra (`LicenseVerifyWidget.jsx`):** Pengecekan keaslian nomor lisensi instansi dan kode referral mitra di Halaman Depan Official.
-     - **Buku Saku Panduan Cepat:** Terpasang di halaman **Helpdesk & Bantuan (`/admin/helpdesk-klien`)** tiap tenant desa.
+     - **Buku Saku Panduan Cepat:** Terpasang di halaman **Helpdesk & Bantuan (`/admin/helpdesk-klien`)**.
 
 ---
 
@@ -93,7 +93,7 @@
   2. **Manajemen Klien & Paket (`/admin/manajemen-modul`):** Kontrol 18 modul, subdomain ID Desa, custom domain, serta wizard aktivasi klien baru.
   3. **Akun Admin Lintas Klien (`/admin/akun-lintas-klien`):** Pembuatan akun `ADM` perdana, reset sandi darurat, dan pintasan login per desa.
   4. **Permohonan Demo & Mitra (`/admin/permohonan-saas`):** Manajemen prospek masuk dengan ikon lonceng notifikasi dan tindak lanjut WhatsApp.
-  5. **Tiket Helpdesk Klien (`/admin/helpdesk-pusat`):** Sistem dukungan dua arah yang terhubung ke menu **Helpdesk & Bantuan (`/admin/helpdesk-klien`)** di tiap portal desa (lengkap dengan *Buku Saku Panduan* dan *Wizard Setup Awal Desa*).
+  5. **Tiket Helpdesk Klien (`/admin/helpdesk-pusat`):** Sistem dukungan dua arah yang terhubung ke menu **Helpdesk & Bantuan (`/admin/helpdesk-klien`)** di setiap tenant desa yang terhubung langsung ke **Tiket Helpdesk Klien (`/admin/helpdesk-pusat`)** di Kendali Pusat Super User untuk balasan solusi dan pelacakan status tiket.
   6. **Manajemen Mitra Wilayah (`/admin/mitra-wilayah`):** Pengelolaan jaringan mitra daerah, kode referral, komisi, dan desa binaan.
   7. **Tagihan, Kontrak & Lisensi (`/admin/tagihan-lisensi`):**
      - Mendukung 3 skema infrastruktur: `Cloud Official`, **`On-Premise (Hosting PT CKK)`** *(flag tagihan perpanjangan tahunan khusus Hosting, Domain & SSL)*, dan `On-Premise (Server Mandiri Instansi)`.
@@ -113,11 +113,6 @@
 
 ---
 
-## 11. MILESTONE LOKAL — OFFICIAL LANDING PAGE & KENDALI PUSAT BACK-OFFICE (12 MEI 2026)
-- **Direktori proyek:** telah dipindah menjadi `/Users/macpro-2014/Documents/kelola_desa_id/Code`.
-- **Halaman Official `kelola-desa.id`:** tayang live di lokal, staging (`simdesta-premium`), dan production (`kelola-desa-official`) dengan logo bulat baru, 4 tab ekosistem (Warga, Desa, Kabupaten, Mitra), Helpdesk 24/7, dan tanpa penyebutan kode 10 digit.
-- **Fokus saat ini:** pengembangan Back-Office Kendali Pusat Super User, dimulai dari pembersihan data klien desa agar hanya menghitung klien aktif real (1 desa: Desa Tagog Apu).
-
 ## 10. MILESTONE FINAL PRODUKSI — REBRANDING `KELOLA DESA` (`KELOLA-DESA.ID`) & LIVE DESA TAGOG APU (05 DES 2026)
 - **Identitas & Infrastruktur Produksi Resmi:**
   - **Merek Resmi:** **KELOLA DESA** (`https://kelola-desa.id`) — dikelola oleh **PT Cinta Karya Kita (PT CKK)** (*"Inovasi Teknologi untuk Kemandirian Bangsa"*).
@@ -131,12 +126,17 @@
   - **Favicon & Judul Tab Admin Dinamis (`Layout.jsx`):** Halaman admin/backoffice desa otomatis memuat logo desa masing-masing sebagai favicon browser (`Admin Desa <Nama> — KELOLA DESA`).
 - **Status Live Production Desa Tagog Apu:** Aman dan siap ditinjau secara live di `https://kelola-desa.id` dan `https://kelola-desa.id`.
 
-## Update Checkpoint (5 Desember 2026)
-- **Identitas & UI:** Full rebranding ke **KELOLA DESA** (`kelola-desa.id`), aksen biru standar, serta *floating bottom navbar* 5 tombol proporsional pada versi *mobile web* halaman *official*.
-- **Struktur Paket & Harga:**
-  - **Starter (7 Modul):** Rp 291.000/bulan (ditagih Rp 3.500.000/tahun).
-  - **Reguler (13 Modul):** Rp 625.000/bulan (ditagih Rp 7.500.000/tahun).
-  - **Premium (18 Modul):** Rp 1.200.000/bulan (ditagih Rp 14.500.000/tahun).
-  - **On-Premise:** Penyesuaian khusus tanpa pencantuman harga/jumlah modul publik, bersih dari referensi 10 digit desa.
-- **Alur Demo & Pusat:** Auto-generate akun demo tersinkronisasi ke `UserAccount`, *real-time* antrean demo/mitra & tiket helpdesk, generator penawaran PDF (Implementasi Desa & Kemitraan Wilayah), serta integrasi langsung `https://wa.me...`.
-- **Agenda Pembangunan Berikutnya:** Sinkronisasi *single source of truth* preset paket (`7/13/18 modul`) dengan pembangunan 2 modul baru di tenant desa: **Manajemen Bantuan Sosial (`BansosPenerima`)** dan **Inventarisasi Aset & Tanah Kas Desa (`AsetDesa`)**.
+---
+
+## 11. MILESTONE LOKAL — OFFICIAL LANDING PAGE & KENDALI PUSAT BACK-OFFICE (12 MEI 2026)
+- **Direktori proyek:** telah dipindah menjadi `/Users/macpro-2014/Documents/kelola_desa_id/Code`.
+- **Halaman Official `kelola-desa.id`:** tayang live di lokal, staging (`simdesta-premium`), dan production (`kelola-desa-official`) dengan logo bulat baru, 4 tab ekosistem (Warga, Desa, Kabupaten, Mitra), Helpdesk 24/7, dan tanpa penyebutan kode 10 digit.
+- **Fokus saat ini:** pengembangan Back-Office Kendali Pusat Super User, dimulai dari pembersihan data klien desa agar hanya menghitung klien aktif real (1 desa: Desa Tagog Apu).
+
+---
+
+## 8. MILESTONE V1.7 — SINGLE SOURCE OF TRUTH & PERBAIKAN PENGATURAN TENANT (06 DES 2026)
+- **Penyelarasan Modul Klien, Role, & Hak Akses (`Single Source of Truth`):**
+  - Menyatukan sinkronisasi modul aktif (`active_modules`) dari Manajemen Klien ke matriks izin 7 grup (`SU`, `ADM`, `KADES`, `SEKDES`, `STAF`, `WARGA`, `GUEST`) per `app_id` tanpa hierarki dan tanpa tumpang tindih.
+- **Perbaikan Pengaturan Aplikasi Multi-Tenant (`src/pages/admin/PengaturanWebsite.jsx` & `src/lib/websiteSettings.js`):** Memperbaiki `ReferenceError: supabase is not defined`, `TypeError: toast.error is not a function`, serta normalisasi pencarian `app_id` pada `fetchSettings` dan `handleSave` dampak restrukturisasi manajemen klien.
+- **Status Verifikasi Lokal (06 Des 2026):** Tenant Desa Cempaka Mekar (`3217082004`) dan Desa Tagog Apu (`3217082005`) telah terverifikasi menyimpan perubahan Identitas Instansi (logo, nama desa, kab/kota, kecamatan) dan tetap bertahan setelah logout dan login ulang.

@@ -448,6 +448,10 @@ export function createSupabaseEntity(tableName) {
             
             const updatePayload = { data: mergedData, updated_at: new Date().toISOString() };
             
+            if (tableName === 'WebsiteSetting') {
+                console.warn('[OVERWRITE_TRAP] WebsiteSetting.update', { id, payload, mergedData, stack: new Error().stack });
+            }
+            
             const { data, error } = await supabase
                 .from(tableName)
                 .update(updatePayload)

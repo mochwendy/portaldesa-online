@@ -10,13 +10,9 @@ import { DesktopBackofficePreview, MobilePortalPreview, KabupatenControlPreview,
 import { createSaasLead } from '../lib/saasLeads';
 import { DEFAULT_SAAS_CMS, getSaasCmsConfig } from '../lib/saasCmsConfig';
 import { SAAS_MODULE_GROUPS } from '../data/saasLandingData';
-import * as masterDesaMod from '../data/masterDesaKemendagri';
+import masterDesaKemendagri from '../data/masterDesaKemendagri';
 
-const MASTER_DESA_KEMENDAGRI =
-  masterDesaMod.MASTER_DESA_KEMENDAGRI ||
-  masterDesaMod.default ||
-  Object.values(masterDesaMod).find(Array.isArray) ||
-  [];
+const MASTER_DESA_KEMENDAGRI = masterDesaKemendagri;
 
 export default function SaasLandingPage() {
   const [activeTab, setActiveTab] = useState('warga');

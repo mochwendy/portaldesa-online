@@ -79,10 +79,12 @@ export default function GroupPermissionsDialog({ open, onOpenChange, group, onSa
 
   // Check which modules are disabled by Super Admin
   const disabledModules = useMemo(() => {
+    // Super Admin actor never sees modules as disabled
+    if (isSuperAdmin) return [];
     // If editing Super Admin group, show all modules as enabled (not disabled)
     if (isEditingSuperAdmin) return [];
     return allModules.filter(m => !enabledModules.includes(m.key));
-  }, [enabledModules, isEditingSuperAdmin]);
+  }, [enabledModules, isEditingSuperAdmin, isSuperAdmin]);
 
   useEffect(() => {
     if (open) setPerms(parsePermissions(group?.permissions));
@@ -94,6 +96,8 @@ export default function GroupPermissionsDialog({ open, onOpenChange, group, onSa
   );
 
   const isModuleDisabled = (moduleKey) => {
+    // Super Admin actor: never lock modules regardless of tenant active modules
+    if (isSuperAdmin) return false;
     // Super Admin group editing: no modules disabled
     if (isEditingSuperAdmin) return false;
     return !enabledModules.includes(moduleKey);

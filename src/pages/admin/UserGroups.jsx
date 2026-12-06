@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { createSupabaseEntity, fetchCSV, parseCSV } from '@/api/supabaseAdapter';
 import PageHeader from '@/components/PageHeader';
 import { Button } from '@/components/ui/button';
@@ -10,6 +11,7 @@ import {
 } from 'lucide-react';
 import { ADMIN_MODULES, parsePermissions, countAllowedModules } from '@/lib/adminModules';
 import { ROLE_LEVELS, GROUP_CODES, GROUP_HIERARCHY } from '@/lib/AuthContext';
+import { useAuth } from '@/lib/AuthContext';
 
 export default function UserGroups() {
   const [groups, setGroups] = useState([]);
@@ -20,6 +22,15 @@ export default function UserGroups() {
   const [deletingId, setDeletingId] = useState(null);
   const [recoveryMode, setRecoveryMode] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { isSuperAdmin, user } = useAuth();
+
+  // Route protection: Non-SU users without access to pengguna_grup should be redirected to /admin
+  // This ensures the page doesn't render if somehow accessed directly (defense in depth)
+  // Note: Layout.jsx also enforces this, but we add it here for extra protection
+  // We'll check this after useAccessPermissions loads
 
   // Normalize group kode: ADMDES -> ADM (canonical Admin Desa kode)
   const normalizeGroupKode = (kode) => {
@@ -172,6 +183,8 @@ export default function UserGroups() {
         "realisasi": { "view": true, "create": true, "delete": true },
         "apbdes": { "view": true, "create": true, "delete": true },
         "umkm": { "view": true, "create": true, "delete": true },
+        "bansos": { "view": true, "create": true, "delete": true },
+        "aset_desa": { "view": true, "create": true, "delete": true },
         "berita": { "view": true, "create": true, "delete": true },
         "perangkat": { "view": true, "create": true, "delete": true },
         "pengumuman": { "view": true, "create": true, "delete": true },

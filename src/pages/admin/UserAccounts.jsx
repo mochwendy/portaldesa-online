@@ -224,10 +224,6 @@ export default function UserAccounts() {
     );
   }
 
-  const activeCount = rows.filter((r) => (r.status || 'Aktif') === 'Aktif').length;
-  const inactiveCount = rows.filter((r) => (r.status || 'Aktif') !== 'Aktif').length;
-  // Super Admin count: only accounts with grup_kode === 'SU' or role === 'super_admin'
-  const superAdminCount = rows.filter((r) => r.grup_kode === 'SU' || r.role === 'super_admin').length;
 
   // Grup Super Admin hanya ditampilkan untuk Super Admin.
   const selectableGroups = isSuperAdmin ? groups : groups.filter((g) => !isAdminGroup(g));
@@ -252,6 +248,12 @@ export default function UserAccounts() {
   // Display rows: super admin account at top if current user is super_admin
   const displayRows = isCurrentUserSuperAdmin ? [superAdminAccount, ...rowsForDisplay] : rowsForDisplay;
 
+  // Statistik dihitung dari daftar akun tenant aktif (bukan query global / kata kunci pencarian)
+  const totalAkun = displayRows.length;
+  const akunAktif = displayRows.filter((r) => (r.status || 'Aktif') === 'Aktif').length;
+  const akunNonaktif = totalAkun - akunAktif;
+  const superAdminCount = displayRows.filter((r) => r.grup_kode === 'SU' || r.role === 'super_admin').length;
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -265,14 +267,14 @@ export default function UserAccounts() {
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {(isCurrentUserSuperAdmin ? [
-          { label: 'Total Akun', value: rows.length + 1, icon: UsersRound }, // +1 for system account
-          { label: 'Akun Aktif', value: activeCount + 1, icon: UserCheck }, // +1 for system account
+          { label: 'Total Akun', value: totalAkun, icon: UsersRound },
+          { label: 'Akun Aktif', value: akunAktif, icon: UserCheck },
           { label: 'Super Admin', value: superAdminCount, icon: ShieldCheck },
-          { label: 'Akun Nonaktif', value: inactiveCount, icon: ShieldAlert },
+          { label: 'Akun Nonaktif', value: akunNonaktif, icon: ShieldAlert },
         ] : [
-          { label: 'Total Akun', value: rows.length, icon: UsersRound },
-          { label: 'Akun Aktif', value: activeCount, icon: UserCheck },
-          { label: 'Akun Nonaktif', value: inactiveCount, icon: ShieldAlert },
+          { label: 'Total Akun', value: totalAkun, icon: UsersRound },
+          { label: 'Akun Aktif', value: akunAktif, icon: UserCheck },
+          { label: 'Akun Nonaktif', value: akunNonaktif, icon: ShieldAlert },
         ]).map((stat) => (
           <div key={stat.label} className="bg-card rounded-xl border border-border p-4 flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center">

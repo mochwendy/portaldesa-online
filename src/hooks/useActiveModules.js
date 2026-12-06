@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
 import useWebsiteSettings from './useWebsiteSettings';
+import { useAuth } from '@/lib/AuthContext';
+import { getCurrentAppId } from '@/lib/tenantConfig';
 
 const DEFAULT_MODULES = [
   'dashboard',
@@ -61,12 +63,24 @@ export const PUBLIC_MODULE_ROUTE_MAP = {
 
 export default function useActiveModules() {
   const { settings, loading } = useWebsiteSettings();
+  const { user } = useAuth();
+  const appId = getCurrentAppId();
+  const userGroup = user?.grup_kode || user?.group_code;
+  // Debug log for module tracing after hard refresh
+  console.log('[DebugModules]', { appId, activeModules: settings?.active_modules, userGroup });
 
   const activeModules = useMemo(() => {
-    if (!settings?.active_modules || !Array.isArray(settings.active_modules)) {
-      return DEFAULT_MODULES;
+    const raw = settings?.active_modules;
+    if (!raw) return DEFAULT_MODULES;
+    
+    // Support both Array string and Object boolean formats
+    if (Array.isArray(raw)) {
+      return raw.length > 0 ? raw : DEFAULT_MODULES;
+    } else if (typeof raw === 'object') {
+      const active = Object.keys(raw).filter(key => raw[key] === true || raw[key] === 'true');
+      return active.length > 0 ? active : DEFAULT_MODULES;
     }
-    return settings.active_modules;
+    return DEFAULT_MODULES;
   }, [settings?.active_modules]);
 
   const isModuleActive = (moduleKey) => {

@@ -13,16 +13,16 @@ export const HERO_OPTIONS = [
 ];
 
 export function resolveNamaDesa(raw) {
-  if (!raw || typeof raw !== 'string') return 'KELOLA DESA';  
+  if (!raw || typeof raw !== 'string') return 'KELOLA DESA';
   let cleaned = raw.trim();
-  
+
   // Remove "Pemerintah Desa " or "Desa " prefix (case-insensitive)
   cleaned = cleaned.replace(/^(Pemerintah\s+Desa\s+|Desa\s+)/i, '').trim();
-  
+
   // If result is empty, only "Desa", or "default", use fallback
   if (!cleaned || cleaned.toLowerCase() === 'desa' || cleaned.toLowerCase() === 'default') {
     return 'KELOLA DESA';
-  }  
+  }
   return cleaned;
 }
 
@@ -80,6 +80,7 @@ export const DEFAULT_SETTINGS = {
   active_modules: [],
   paket: 'premium',
 };
+
 // Warna bawaan tema (dipakai sebagai nilai awal pada pemilih warna)
 export const DEFAULT_PRIMARY_HEX = '#028374';
 export const DEFAULT_ACCENT_HEX = '#df9920';
@@ -103,38 +104,79 @@ export function subscribeSettings(listener) {
 
 export async function fetchSettings(force = false, appId = null) {
   const targetAppId = appId || getCurrentAppId();
-  
+
   // If appId changed, force refresh
   if (currentAppId !== targetAppId) {
     currentAppId = targetAppId;
     cache = null;
     force = true;
   }
-  
+
   if (!force && cache) return cache;
   if (!force && inflight) return inflight;
   inflight = (async () => {
     try {
       if (isSupabaseConfigured()) {
         const entity = createSupabaseEntity('WebsiteSetting');
-        // Filter by app_id in data JSONB
-        const list = await entity.filter({ app_id: targetAppId }, { limit: 1 });
-        if (list.items.length > 0) {
-          const setting = list.items[0];
-          const data = setting.data || setting;
-          publish({ ...DEFAULT_SETTINGS, ...data, app_id: targetAppId });
+        const isTagog = TAGOGAPU_ALIASES.includes(targetAppId);
+        let chosen = null;
+        let chosenData = null;
+
+        if (isTagog) {
+          const all = await entity.list('-updated_at', 50);
+          const arr = Array.isArray(all) ? all : (all?.items || []);
+          const tagogRows = arr.filter(r => TAGOGAPU_ALIASES.includes((r.app_id || r.data?.app_id || '').trim().toLowerCase()) || !(r.app_id || r.data?.app_id));
+          tagogRows.sort((a, b) => new Date(b.updated_at || 0) - new Date(a.updated_at || 0));
+          chosen = tagogRows[0];
+        } else {
+          // Non-Tagog client: filter by data->>app_id (JSONB column) explicitly
+          const entity = createSupabaseEntity('WebsiteSetting');
+          const { data: rows, error: filterErr } = await supabase
+            .from('WebsiteSetting')
+            .select('*')
+            .eq('data->>app_id', targetAppId)
+            .order('updated_at', { ascending: false })
+            .limit(50);
+
+          if (filterErr) throw filterErr;
+
+          const arr = Array.isArray(rows) ? rows : [];
+          chosen = arr[0];
+        }
+
+        if (chosen) {
+          chosenData = chosen.data || chosen;
+          console.log('[WS_DEBUG]', { targetAppId, chosenRow: chosen, app_id: chosen.app_id || chosenData?.app_id });
+          publish({ ...DEFAULT_SETTINGS, ...chosenData, app_id: targetAppId });
         } else if (TAGOGAPU_ALIASES.includes(targetAppId)) {
           // Fallback to any Tagog Apu alias setting (e.g. 'tagogapu' or 'default')
+          // Prioritize most recent updated_at, then 3217082005 app_id
           const fallbackList = await entity.list('-updated_at', 50);
-          const matchedTagog = (fallbackList || []).find(r => TAGOGAPU_ALIASES.includes(r.app_id || r.data?.app_id));
+          const tagogRows = (fallbackList || []).filter(r => TAGOGAPU_ALIASES.includes(r.app_id || r.data?.app_id));
+
+          const sortedRows = tagogRows.sort((a, b) => {
+            const aUpdated = new Date(a.updated_at || 0);
+            const bUpdated = new Date(b.updated_at || 0);
+            if (aUpdated !== bUpdated) return bUpdated - aUpdated; // Most recent first
+
+            const aId = (a.app_id || a.data?.app_id || '').trim().toLowerCase();
+            const bId = (b.app_id || b.data?.app_id || '').trim().toLowerCase();
+            if (aId === '3217082005' && bId !== '3217082005') return -1;
+            if (bId === '3217082005' && aId !== '3217082005') return 1;
+            return 0;
+          });
+
+          const matchedTagog = sortedRows[0];
           if (matchedTagog) {
             const data = matchedTagog.data || matchedTagog;
+            console.log('[WS_DEBUG fallback]', { targetAppId, matchedTagog });
             publish({ ...DEFAULT_SETTINGS, ...data, app_id: targetAppId });
           } else {
             publish({ ...DEFAULT_SETTINGS, app_id: targetAppId });
           }
         } else {
           // No setting found for this app_id, use defaults
+          // Still publish with targetAppId so UI knows which tenant
           publish({ ...DEFAULT_SETTINGS, app_id: targetAppId });
         }
       } else {
@@ -166,6 +208,21 @@ export async function fetchSettings(force = false, appId = null) {
 
 export function setSettingsCache(next) {
   publish({ ...DEFAULT_SETTINGS, ...next });
+}
+
+export function resetWebsiteSettingsCache() {
+  cache = null;
+  inflight = null;
+  currentAppId = null;
+  try {
+    const keys = Object.keys(localStorage || {});
+    keys.forEach((k) => {
+      if (k === 'simdesta_enabled_modules' || k.startsWith('simdesta_website_settings_') || k === 'simdesta_website_settings') {
+        localStorage.removeItem(k);
+      }
+    });
+    sessionStorage.clear();
+  } catch {}
 }
 
 export function getCurrentAppIdFromSettings() {
@@ -342,7 +399,7 @@ export async function saveAppSettings(newSettings) {
   }
 
   const targetAppId = getCurrentAppId();
-  
+
   // First, try to get existing settings for this app_id
   const { data: existingData, error: fetchError } = await supabase
     .from('app_settings')
@@ -407,10 +464,13 @@ export async function syncWithWebsiteSetting(newSettings) {
 
   const existing = rows?.[0];
   const existingData = existing?.data && typeof existing.data === 'object' ? existing.data : {};
+  // Never overwrite active_modules from sync (only Super User ManajemenModulAdmin changes it)
+  const { active_modules: _ignoredActiveModules, ...safeSettings } = newSettings || {};
   const mergedData = {
     ...existingData,
-    ...newSettings,
+    ...safeSettings,
     app_id: targetAppId,
+    active_modules: existingData.active_modules,
     updated_at: new Date().toISOString(),
   };
 

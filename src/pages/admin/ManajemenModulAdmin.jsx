@@ -7,7 +7,7 @@ import { Table, TableHeader, TableRow, TableCell, TableBody, TableHead } from '@
 import { Switch } from '@/components/ui/switch';
 import { toast } from '@/components/ui/use-toast';
 import { Loader2, Save, AlertCircle, CheckCircle2, Package, Plus, Settings, Crown, Sparkles, BookOpen, Search, Globe, Link2, ExternalLink, Crown as CrownIcon } from 'lucide-react';
-import { createSupabaseEntity, supabaseKelolaAkunAkses } from '@/api/supabaseAdapter';
+import { createSupabaseEntity, supabaseKelolaAkunAkses, transformRow } from '@/api/supabaseAdapter';
 import { getCurrentAppId, generateSubdomain, getSaasUrl, getCustomDomainUrl, resolveTenantFromHost } from '@/lib/tenantConfig';
 import { fetchSettings, setSettingsCache } from '@/lib/websiteSettings';
 import MasterDesaReferensiDialog from '@/components/admin/MasterDesaReferensiDialog';
@@ -153,80 +153,84 @@ const [isGeneratingCredential, setIsGeneratingCredential] = useState(false);
   const loadClients = useCallback(async (forcedAppId = null) => {
     setIsLoadingClients(true);
     try {
-      if (true) {
-        const entity = createSupabaseEntity('WebsiteSetting');
-        const list = await entity.list('-updated_at', 200);
-        
-        // Flexible parsing: accept rows with app_id/nama_desa at root OR inside data JSONB
-        // Do NOT filter out rows missing setting_key — include any row with a valid appId
-        const transformed = (list || [])
-          .filter(item => item && (item.app_id || item.data?.app_id))
-          .map(item => {
-            const rawData = item.data || {};
-            // Read app_id from root column first, then from data JSONB
-            const appId = item.app_id || rawData.app_id || 'default';
-            // Read nama_desa from root column first, then from data JSONB
-            const namaDesa = item.nama_desa || rawData.nama_desa || (appId === 'default' ? 'Default (Semua Klien)' : appId);
-            const activeModules = item.active_modules || rawData.active_modules || Object.keys(ALL_MODULES);
-            const paket = item.paket || rawData.paket || 'premium';
-            // Read subdomain and custom_domain from root column first, then from data JSONB
-            const subdomain = item.subdomain || rawData.subdomain || '';
-            const customDomain = item.custom_domain || rawData.custom_domain || '';
-            const defaultActive = appId === '3217082005' || appId === 'tagogapu';
-            const isActive = item.is_active !== undefined ? item.is_active : (rawData.is_active !== undefined ? rawData.is_active : defaultActive);
-            return {
-              app_id: appId,
-              nama_desa: namaDesa,
-              active_modules: activeModules,
-              paket: paket,
-              id: item.id,
-              subdomain: subdomain,
-              custom_domain: customDomain,
-              is_active: isActive,
-            };
-          });
-        
-        console.log('[ManajemenKlien] Loaded Clients:', transformed);
-        
-        const uniqueMap = new Map(); transformed.forEach(c => { const k = String(c.app_id).trim().toLowerCase(); const prev = uniqueMap.get(k); if (!prev || (Array.isArray(c.active_modules) && c.active_modules.length > 0)) uniqueMap.set(k, { ...prev, ...c, app_id: k }); }); const deduped = Array.from(uniqueMap.values()); setClients(deduped);
-        
-        const currentAppId = forcedAppId || getCurrentAppId();
-        const found = deduped.find(c => c.app_id === currentAppId);
-        // Only update selectedAppId if found in DB results, otherwise keep forcedAppId (which was already set in state)
-        if (found) {
-          setSelectedAppId(found.app_id);
-        } else if (forcedAppId) {
-          // Preserve forcedAppId (newly created client) even if not yet visible in DB query
-          setSelectedAppId(forcedAppId);
+      const { data: rawRows, error } = await supabase
+        .from('WebsiteSetting')
+        .select('*')
+        .order('updated_at', { ascending: false });
+
+      if (error) throw error;
+
+      const list = (rawRows || []).map(r => transformRow(r));
+
+      const transformed = (list || [])
+        .filter(item => {
+          const appId = String(item?.app_id || item?.data?.app_id || '').trim().toLowerCase();
+          if (!appId) return false;
+          if (appId.startsWith('saas_')) return false;
+          if (appId === 'official') return false;
+          return true;
+        })
+        .map(item => {
+          const rawData = item.data || {};
+          const appId = item.app_id || rawData.app_id || 'default';
+          const namaDesa = item.nama_desa || rawData.nama_desa || (appId === 'default' ? 'Default (Semua Klien)' : appId);
+          const activeModules = item.active_modules || rawData.active_modules || Object.keys(ALL_MODULES);
+          const paket = item.paket || rawData.paket || 'premium';
+          const subdomain = item.subdomain || rawData.subdomain || '';
+          const customDomain = item.custom_domain || rawData.custom_domain || '';
+          const defaultActive = appId === '3217082005' || appId === 'tagogapu';
+          const isActive = item.is_active !== undefined ? item.is_active : (rawData.is_active !== undefined ? rawData.is_active : defaultActive);
+          return {
+            app_id: appId,
+            nama_desa: namaDesa,
+            active_modules: activeModules,
+            paket: paket,
+            id: item.id,
+            subdomain: subdomain,
+            custom_domain: customDomain,
+            is_active: isActive,
+            updated_at: item.updated_at
+          };
+        });
+
+      const TAGOG_ALIASES = new Set(['3217082005', 'default', 'tagogapu']);
+      const canonicalMap = new Map();
+      transformed.forEach((c) => {
+        const rawId = String(c.app_id).trim().toLowerCase();
+        const canonical = TAGOG_ALIASES.has(rawId) ? '3217082005' : rawId;
+        const prev = canonicalMap.get(canonical);
+
+        if (!prev) {
+          canonicalMap.set(canonical, { ...c, app_id: canonical, nama_desa: (canonical === '3217082005' ? (c.nama_desa || 'Desa Tagog Apu') : c.nama_desa) });
         } else {
-          setSelectedAppId(deduped[0]?.app_id || 'default');
+          const prevUpdated = new Date(prev.updated_at || 0);
+          const curUpdated = new Date(c.updated_at || 0);
+          if (curUpdated > prevUpdated) {
+            canonicalMap.set(canonical, {
+              ...prev,
+              ...c,
+              app_id: canonical,
+              id: c.id || prev.id,
+              active_modules: c.active_modules || prev.active_modules,
+              nama_desa: c.nama_desa || prev.nama_desa,
+            });
+          }
         }
-      } else {
-        const defaultClients = [];
-        setClients(defaultClients);
-        const currentAppId = forcedAppId || getCurrentAppId();
-        const found = defaultClients.find(c => c.app_id === currentAppId);
-        if (found) {
-          setSelectedAppId(found.app_id);
-        } else if (forcedAppId) {
-          setSelectedAppId(forcedAppId);
-        } else {
-          setSelectedAppId(defaultClients[0]?.app_id || 'default');
-        }
-      }
-    } catch (e) {
-      console.error('Failed to load clients:', e);
-      const defaultClients = [];
-      setClients(defaultClients);
+      });
+      const deduped = Array.from(canonicalMap.values());
+      setClients(deduped);
+
       const currentAppId = forcedAppId || getCurrentAppId();
-      const found = defaultClients.find(c => c.app_id === currentAppId);
+      const found = deduped.find(c => c.app_id === currentAppId);
       if (found) {
         setSelectedAppId(found.app_id);
       } else if (forcedAppId) {
         setSelectedAppId(forcedAppId);
       } else {
-        setSelectedAppId(defaultClients[0]?.app_id || 'default');
+        setSelectedAppId(deduped[0]?.app_id || 'default');
       }
+    } catch (e) {
+      console.error('Failed to load clients:', e);
     } finally {
       setIsLoadingClients(false);
     }
@@ -236,42 +240,48 @@ const [isGeneratingCredential, setIsGeneratingCredential] = useState(false);
   const loadEnabledModules = useCallback(async (appId) => {
     setIsLoading(true);
     try {
-      if (true) {
-        const entity = createSupabaseEntity('WebsiteSetting');
-        const list = await entity.filter({ app_id: appId }, { limit: 1 });
-        if (list.items.length > 0) {
-          const setting = list.items[0];
-          const modules = setting.data?.active_modules || setting.active_modules || Object.keys(ALL_MODULES);
-          setEnabledModules(modules);
-          localStorage.setItem('simdesta_enabled_modules', JSON.stringify(modules));
+      const TAGOG_ALIASES = ['3217082005', 'default', 'tagogapu', 'portal-tagogapu', 'simdesta-premium'];
+      const normalizedAppId = String(appId || '').trim().toLowerCase();
+      const isTagog = TAGOG_ALIASES.includes(normalizedAppId);
+
+      const { data: rawRows, error } = await supabase
+        .from('WebsiteSetting')
+        .select('*')
+        .order('updated_at', { ascending: false });
+
+      if (error) throw error;
+
+      const list = (rawRows || []).map(r => transformRow(r));
+      const matching = list.filter(r => {
+        const raw = String(r.app_id || r.data?.app_id || '').trim().toLowerCase();
+        if (isTagog) {
+          return TAGOG_ALIASES.includes(raw) || raw === normalizedAppId;
         } else {
-          setEnabledModules(Object.keys(ALL_MODULES));
-          localStorage.setItem('simdesta_enabled_modules', JSON.stringify(Object.keys(ALL_MODULES)));
+          return raw === normalizedAppId;
         }
-      } else {
-        const stored = localStorage.getItem('simdesta_enabled_modules');
-        if (stored) {
-          try {
-            setEnabledModules(JSON.parse(stored));
-          } catch {
-            setEnabledModules(Object.keys(ALL_MODULES));
-          }
+      }).sort((a, b) => new Date(b.updated_at || 0) - new Date(a.updated_at || 0));
+
+      let modules = Object.keys(ALL_MODULES);
+      if (matching.length > 0) {
+        const chosenRow = matching[0];
+        const rowObj = chosenRow && chosenRow.data ? chosenRow.data : chosenRow;
+        const rawModules = rowObj?.active_modules ?? chosenRow?.active_modules ?? null;
+        
+        // Handle both Array and Object formats (Object format: { moduleName: true/false })
+        if (Array.isArray(rawModules) && rawModules.length > 0) {
+          modules = rawModules;
+        } else if (typeof rawModules === 'object' && rawModules !== null) {
+          const active = Object.keys(rawModules).filter(key => rawModules[key] === true || rawModules[key] === 'true');
+          modules = active.length > 0 ? active : Object.keys(ALL_MODULES);
         } else {
-          setEnabledModules(Object.keys(ALL_MODULES));
+          modules = Object.keys(ALL_MODULES);
         }
       }
+      console.log('[LOAD_MODUL_DEBUG]', { selectedClient: normalizedAppId, matchedRows: matching.map(r => ({ id: r.id, app_id: r.app_id, updated_at: r.updated_at, active_modules: r.active_modules })), chosenRow: matching[0] ? { id: matching[0].id, app_id: matching[0].app_id, updated_at: matching[0].updated_at } : null, loadedModules: modules });
+      setEnabledModules(modules);
     } catch (e) {
       console.error('Failed to load enabled modules:', e);
-      const stored = localStorage.getItem('simdesta_enabled_modules');
-      if (stored) {
-        try {
-          setEnabledModules(JSON.parse(stored));
-        } catch {
-          setEnabledModules(Object.keys(ALL_MODULES));
-        }
-      } else {
-        setEnabledModules(Object.keys(ALL_MODULES));
-      }
+      setEnabledModules(Object.keys(ALL_MODULES));
     } finally {
       setIsLoading(false);
     }
@@ -393,76 +403,205 @@ const [isGeneratingCredential, setIsGeneratingCredential] = useState(false);
     });
   };
 
+  const saveClientModulesConfig = async (targetAppId, newModules, presetKey = null) => {
+    const TAGOG_ALIASES = ['3217082005', 'default', 'tagogapu', 'portal-tagogapu', 'simdesta-premium'];
+    const isTagog = TAGOG_ALIASES.includes(String(targetAppId).trim().toLowerCase());
+    const targetAppIds = isTagog ? TAGOG_ALIASES : [String(targetAppId).trim().toLowerCase()];
+
+    const activePackage = presetKey || getActivePackage(newModules);
+    const client = clients.find(c => c.app_id === targetAppId);
+    const namaDesa = client?.nama_desa || (targetAppId === 'default' ? 'Default (Semua Klien)' : (isTagog ? 'Desa Tagog Apu' : targetAppId));
+    const subdomain = (client?.subdomain || '').toLowerCase().trim();
+    const custom_domain = (client?.custom_domain || '').toLowerCase().trim() || null;
+
+    // 1) Query WebsiteSetting rows directly from Supabase
+    const { data: rawRows, error: fetchErr } = await supabase
+      .from('WebsiteSetting')
+      .select('*');
+
+    if (fetchErr) throw fetchErr;
+
+    const matchingRows = (rawRows || []).filter(row => {
+      const appId = String(row.data?.app_id || row.app_id || '').trim().toLowerCase();
+      if (!appId) return isTagog;
+      return targetAppIds.includes(appId);
+    });
+
+    let updatedCount = 0;
+
+    // 2) Update each matching row with merged existing data + new active_modules
+    for (const row of matchingRows) {
+      const existingData = typeof row.data === 'object' && row.data !== null ? row.data : {};
+      const rowAppId = existingData.app_id || row.app_id || targetAppId;
+      const mergedData = {
+        ...existingData,
+        app_id: rowAppId,
+        nama_desa: existingData.nama_desa || namaDesa,
+        active_modules: newModules,
+        paket: activePackage,
+        subdomain: existingData.subdomain || subdomain,
+        custom_domain: existingData.custom_domain || custom_domain,
+        is_active: client?.is_active ?? true,
+        updated_at: new Date().toISOString()
+      };
+
+      const updatePayload = {
+        data: {
+          ...(row.data || {}),
+          app_id: rowAppId,
+          active_modules: newModules,
+        },
+        updated_at: new Date().toISOString(),
+      };
+      if (Object.prototype.hasOwnProperty.call(row, 'app_id')) {
+        updatePayload.app_id = rowAppId;
+      }
+
+      const { data: updResult, error: updErr } = await supabase
+        .from('WebsiteSetting')
+        .update(updatePayload)
+        .eq('id', row.id)
+        .select();
+
+      if (updErr) throw updErr;
+      if (!updResult || updResult.length === 0) {
+        throw new Error('0 rows updated in WebsiteSetting (cek RLS policy / row.id)');
+      }
+      console.log('[VERIFY_DB_SAVED]', updResult[0]?.id, updResult[0]?.data?.active_modules);
+      updatedCount++;
+      console.log('[SAVE_MODUL_DEBUG] updated', { rowId: row.id, appId: rowAppId, newModules, res: updResult });
+    }
+
+    // If no row found or update failed (0 rows), create record(s) for target app_id
+    if (matchingRows.length === 0 || updatedCount === 0) {
+      for (const appIdToCreate of targetAppIds) {
+        const createPayload = {
+          app_id: appIdToCreate,
+          nama_desa: appIdToCreate === '3217082005' ? (namaDesa || 'Desa Tagog Apu') : namaDesa,
+          active_modules: newModules,
+          paket: activePackage,
+          subdomain: subdomain,
+          custom_domain: custom_domain,
+          is_active: client?.is_active ?? true,
+          updated_at: new Date().toISOString()
+        };
+        const newId = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `ws-${Date.now()}`;
+        const { error: createErr } = await supabase
+          .from('WebsiteSetting')
+          .insert({ id: newId, data: { ...createPayload, app_id: appIdToCreate, active_modules: newModules }, created_at: new Date().toISOString(), updated_at: new Date().toISOString() });
+
+        if (createErr) throw createErr;
+      }
+    }
+
+    // 3) Sync to ADM group permissions: force-sync all UserGroups ADM records for target app_id (including Tagog Apu aliases)
+    try {
+      const groupEntity = createSupabaseEntity('UserGroup');
+      const allGroups = await groupEntity.list({ limit: 100 });
+      const rawGroups = Array.isArray(allGroups) ? allGroups : (allGroups?.items || []);
+
+      const TAGOG_ALIASES = ['3217082005', 'default', 'tagogapu', 'portal-tagogapu', 'simdesta-premium'];
+      const isTagog = TAGOG_ALIASES.includes(String(targetAppId).trim().toLowerCase());
+      const targetAppIds = isTagog ? TAGOG_ALIASES : [String(targetAppId).trim().toLowerCase()];
+
+      // Build permissions object: active modules -> true, inactive -> { view: false }
+      const newPermissions = {};
+      ALL_MODULES && Object.keys(ALL_MODULES).forEach(k => {
+        const isActive = (newModules || []).includes(k);
+        if (isActive) {
+          newPermissions[k] = (k === 'dashboard' || k === 'integrasi' || k === 'menu_portal' || k === 'profil' || k === 'website' || k === 'pengguna_grup' || k === 'pengguna_akun') ? { view: true } : { view: true, create: true, delete: true };
+        } else {
+          newPermissions[k] = { view: false };
+        }
+      });
+
+      // Find ALL ADM/KADES groups matching target app_id(s)
+      // For Tagog Apu, also include records with null/empty app_id (legacy data)
+      const admGroups = rawGroups.filter(g => {
+        const kode = String(g.kode || g.data?.kode || '').toUpperCase();
+        if (kode !== 'ADM' && kode !== 'KADES') return false;
+        const gAppId = String(g.app_id || g.data?.app_id || '').trim().toLowerCase();
+        if (!gAppId) {
+          // Null/empty app_id: include only when target is Tagog Apu (legacy canonical tenant)
+          return isTagog;
+        }
+        return targetAppIds.includes(gAppId);
+      });
+
+      for (const admGroup of admGroups) {
+        const updatedData = { ...(admGroup.data || {}), permissions: newPermissions };
+        await groupEntity.update(admGroup.id, updatedData);
+      }
+
+      // If no ADM group found for Tagog Apu aliases, create one for canonical 3217082005
+      if (admGroups.length === 0 && isTagog) {
+        const newId = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : `ug-${Date.now()}`;
+        await groupEntity.create({
+          id: newId, kode: 'ADM', nama: 'Admin Desa',
+          deskripsi: 'User Group dengan hak akses sebagai ADMIN desa',
+          is_admin: true, required_app_id: true, bawaan_sistem: true,
+          permissions: newPermissions, urutan: 2,
+          app_id: '3217082005',
+        });
+      }
+    } catch (e) {
+      console.error('Failed to sync ADM permissions:', e);
+    }
+    setEnabledModules(newModules);
+    localStorage.setItem('simdesta_enabled_modules', JSON.stringify(newModules));
+    setSettingsCache({
+      app_id: targetAppId,
+      nama_desa: namaDesa,
+      active_modules: newModules,
+      paket: activePackage,
+    });
+    // Clear stale localStorage caches for Tagog alias keys when canonical Tagog Apu (3217082005) is saved
+    if (targetAppId === '3217082005') {
+      ['simdesta_website_settings_default', 'simdesta_website_settings_tagogapu', 'simdesta_website_settings_portal-tagogapu'].forEach(key => {
+        try {
+          localStorage.removeItem(key);
+        } catch {}
+      });
+    }
+
+    setClients(prev => prev.map(c => {
+      if (targetAppIds.includes(c.app_id)) {
+        return {
+          ...c,
+          active_modules: newModules,
+          paket: activePackage,
+        };
+      }
+      return c;
+    }));
+
+    // Clear stale localStorage cache for this app_id
+    if (targetAppId === '3217082005') {
+      ['simdesta_enabled_modules', 'simdesta_website_settings_default', 'simdesta_website_settings_tagogapu', 'simdesta_website_settings_portal-tagogapu'].forEach(key => {
+        try {
+          localStorage.removeItem(key);
+        } catch {}
+      });
+    }
+  };
+
   const handleSave = async () => {
     if (!selectedAppId) return;
     
     setSaved(true);
     try {
-      if (true) {
-        const entity = createSupabaseEntity('WebsiteSetting');
-        
-        // Use selectedClient.id directly (row ID) for cross-tenant update
-        const selectedClient = clients.find(c => c.app_id === selectedAppId);
-        const recordId = selectedClient?.id;
-        
-        const activePackage = getActivePackage(enabledModules);
-        const client = selectedClient;
-        const namaDesa = client?.nama_desa || (selectedAppId === 'default' ? 'Default (Semua Klien)' : selectedAppId);
-        const subdomain = (client?.subdomain || '').toLowerCase().trim();
-        const custom_domain = (client?.custom_domain || '').toLowerCase().trim() || null;
-        
-        const payload = {
-          app_id: selectedAppId,
-          nama_desa: namaDesa,
-          active_modules: enabledModules,
-          paket: activePackage,
-          subdomain: subdomain,
-          custom_domain: custom_domain,
-          is_active: selectedClient?.is_active ?? true,
-        };
-        
-        console.log('[SimpanKlien] Payload:', payload);
-        
-        let result;
-        if (recordId) {
-          result = await entity.update(recordId, payload);
-        } else {
-          result = await entity.create(payload);
-        }
-        console.log('[SimpanKlien] Response:', { data: result.data, error: result.error });
-        
-        if (result.error) throw result.error;
-        
-        // Verify data was actually saved (RLS might allow operation but return empty data)
-        if (!result.data || (Array.isArray(result.data) && result.data.length === 0)) {
-          console.warn('[SimpanKlien] Warning: Operation succeeded but returned empty data - possible RLS issue');
-          toast({
-            title: 'Peringatan: Data Mungkin Tidak Tersimpan',
-            description: 'Operasi database berhasil tapi tidak ada data yang dikembalikan. Cek policy RLS di Supabase.',
-            variant: 'destructive',
-          });
-        }
-      }
-      
-      localStorage.setItem('simdesta_enabled_modules', JSON.stringify(enabledModules));
-      
-      const currentSettings = await fetchSettings(true, selectedAppId);
-      if (currentSettings) {
-        setSettingsCache({ ...currentSettings, active_modules: enabledModules, paket: getActivePackage(enabledModules) });
-      }
-      
+      await saveClientModulesConfig(selectedAppId, enabledModules);
+
       toast({
         title: 'Pengaturan Tersimpan',
         description: `Modul aplikasi untuk ${clients.find(c => c.app_id === selectedAppId)?.nama_desa || selectedAppId} telah diperbarui.`,
         variant: 'default',
       });
-      
-      loadClients(selectedAppId);
     } catch (e) {
-      console.error('Failed to save:', e);
+      console.error('Failed to save:', e?.message, e?.details, e?.hint, JSON.stringify(e));
       toast({
         title: 'Gagal Menyimpan',
-        description: 'Terjadi kesalahan saat menyimpan ke database.',
+        description: e?.message || 'Gagal menyimpan pengaturan modul',
         variant: 'destructive',
       });
     } finally {
@@ -476,71 +615,19 @@ const [isGeneratingCredential, setIsGeneratingCredential] = useState(false);
     const preset = PACKAGE_PRESETS[presetKey];
     if (!preset) return;
     
-    setEnabledModules(preset.modules);
-    
     try {
-      if (true) {
-        const entity = createSupabaseEntity('WebsiteSetting');
-        
-        // Use selectedClient.id directly (row ID) for cross-tenant update
-        const selectedClient = clients.find(c => c.app_id === selectedAppId);
-        const recordId = selectedClient?.id;
-        
-        const client = selectedClient;
-        const namaDesa = client?.nama_desa || (selectedAppId === 'default' ? 'Default (Semua Klien)' : selectedAppId);
-        const subdomain = (client?.subdomain || '').toLowerCase().trim();
-        const custom_domain = (client?.custom_domain || '').toLowerCase().trim() || null;
-        
-        const payload = {
-          app_id: selectedAppId,
-          nama_desa: namaDesa,
-          active_modules: preset.modules,
-          paket: presetKey,
-          subdomain: subdomain,
-          custom_domain: custom_domain,
-        };
-        
-        console.log('[SimpanKlien] Preset Payload:', payload);
-        
-        let result;
-        if (recordId) {
-          result = await entity.update(recordId, payload);
-        } else {
-          result = await entity.create(payload);
-        }
-        console.log('[SimpanKlien] Preset Response:', { data: result.data, error: result.error });
-        
-        if (result.error) throw result.error;
-        
-        if (!result.data || (Array.isArray(result.data) && result.data.length === 0)) {
-          console.warn('[SimpanKlien] Preset Warning: Operation succeeded but returned empty data');
-          toast({
-            title: 'Peringatan: Data Mungkin Tidak Tersimpan',
-            description: 'Preset diterapkan tapi tidak ada data yang dikembalikan. Cek policy RLS.',
-            variant: 'destructive',
-          });
-        }
-      }
-      
-      localStorage.setItem('simdesta_enabled_modules', JSON.stringify(preset.modules));
-      
-      const currentSettings = await fetchSettings(true, selectedAppId);
-      if (currentSettings) {
-        setSettingsCache({ ...currentSettings, active_modules: preset.modules, paket: presetKey });
-      }
-      
+      await saveClientModulesConfig(selectedAppId, preset.modules, presetKey);
+
       toast({
         title: `Preset ${preset.name} Diterapkan`,
         description: `Semua modul ${preset.name.toLowerCase()} telah diaktifkan dan disimpan.`,
         variant: 'default',
       });
-      
-      loadClients(selectedAppId);
     } catch (e) {
       console.error('Failed to apply preset:', e);
       toast({
         title: 'Gagal Menerapkan Preset',
-        description: 'Terjadi kesalahan saat menyimpan ke database.',
+        description: e?.message || e?.details || 'Terjadi kesalahan saat menyimpan ke database.',
         variant: 'destructive',
       });
     }

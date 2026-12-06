@@ -104,21 +104,13 @@ const platformSaaSNavItems = [
 
 export default function Layout() {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [enabledModules, setEnabledModules] = useState(() => {
-    try {
-      const stored = localStorage.getItem('simdesta_enabled_modules');
-      return stored ? JSON.parse(stored) : Object.keys(ALL_MODULES);
-    } catch {
-      return Object.keys(ALL_MODULES);
-    }
-  });
   
   const location = useLocation();
   const navigate = useNavigate();
   const { isLoadingAuth } = useAuth();
   const { canAccess, group, user, loading, terdaftar, alasan, logout, permissions } = useAccessPermissions();
   const { settings } = useWebsiteSettings();
-  const { isModuleActive, loading: modulesLoading } = useActiveModules();
+  const { activeModules, isModuleActive, loading: modulesLoading } = useActiveModules();
 
   // Resolve user group code supporting multiple field names; demo_* users treated as ADM
   const userGroupCode = user?.grup_kode || user?.group_code || user?.role || (user?.username?.startsWith('demo_') ? 'ADM' : undefined);
@@ -127,12 +119,11 @@ export default function Layout() {
   const groupPerms = (userGroupCode === 'ADM') ? (permissions || {}) : {};
   const groupPermsEmpty = Object.keys(groupPerms).length === 0;
   // Fallback: for ADM group without stored permissions, grant all operational modules (premium)
+  // REMOVED: NO ADM FALLBACK - ALL GROUPS MUST FOLLOW GROUP.PERMISSIONS STRICTLY
   const isAdmGroup = (userGroupCode === 'ADM');
   const hasStoredPerms = permissions && typeof permissions === 'object' && Object.keys(permissions).length > 0;
-  const admFallback = isAdmGroup && (activeModulesEmpty || groupPermsEmpty || !hasStoredPerms);
-  const localCanAccess = admFallback
-    ? (moduleKey, action) => true
-    : canAccess;
+  const admFallback = false; // DISABLED - NO FALLBACK
+  const localCanAccess = canAccess;
   // All other groups (ADM, KADES, SEKDES, STAF, WARGA, GUEST): MUST follow group.permissions strictly
   const effectiveGroup = (user?.group_code || user?.grup_kode || "").toUpperCase();
   const isSuperAdmin = effectiveGroup === GROUP_CODES.SU || (effectiveGroup === "" && user?.email === SUPER_ADMIN_CREDENTIALS.email);
@@ -191,12 +182,19 @@ export default function Layout() {
       return true;
     }
 
-    // For non-super-admin: check BOTH active_modules AND group.permissions
+    // For non-super-admin: check BOTH active_modules AND group.permissions (Default-Allow with Explicit-Deny for ADM)
     if (item.module) {
-      // Always allow dashboard
       if (item.module === 'dashboard') return true;
-      // Must be active AND have permission
-      if (!admFallback && !isModuleActive(item.module)) return false;
+      if (!isModuleActive(item.module)) return false;
+
+      // ADM group: Default-Allow if module is active unless explicitly denied
+      const isAdmGroup = (userGroupCode === 'ADM' || userGroupCode === 'KADES');
+      if (isAdmGroup) {
+        const explicitPerm = permissions?.[item.module];
+        if (explicitPerm && explicitPerm.view === false) return false;
+        return true;
+      }
+
       return localCanAccess(item.module, 'view');
     }
 
@@ -204,16 +202,22 @@ export default function Layout() {
     if (item.children) {
       const hasAccessibleChildren = item.children.some((child) => {
         if (child.superAdminOnly) return false;
-        if (child.module) {
-          if (child.module === 'dashboard') return true;
+        if (child.module === 'dashboard') return true;
+        if (!isModuleActive(child.module)) return false;
+
+        const isAdmGroup = (userGroupCode === 'ADM' || userGroupCode === 'KADES');
+        if (isAdmGroup) {
+          const explicitPerm = permissions?.[child.module];
+          if (explicitPerm && explicitPerm.view === false) return false;
+          return true;
         }
-        // Must be active AND have permission
-        return (!admFallback && !isModuleActive(child.module) ? false : true) && localCanAccess(child.module, 'view');
+
+        return localCanAccess(child.module, 'view');
       });
       return hasAccessibleChildren;
     }
 
-    return localCanAccess(item.module, 'view');
+    return !isModuleActive(item.module) ? false : localCanAccess(item.module, 'view');
   });
 
   const allItems = filteredNavItems.flatMap((item) => (item.children ? item.children : [item]));

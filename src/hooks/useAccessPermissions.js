@@ -117,8 +117,21 @@ export default function useAccessPermissions() {
 
   const canAccess = (moduleKey, action = 'view') => {
     if (!moduleKey) return true;
-    if (!state.restricted) return true; // Only Super Admin (SU) has restricted = false
-    return hasPermission(state.permissions, moduleKey, action, userGroupCode);
+    if (!state.restricted) return true; // Super Admin (SU)
+    
+    // For ADM (Admin Desa) group: Default-Allow over all active modules with Explicit-Deny
+    const groupCode = (authUser?.grup_kode || authUser?.group_code || '').toUpperCase();
+    if (groupCode === 'ADM' || groupCode === 'KADES') {
+      const explicitPerm = state.permissions?.[moduleKey];
+      // If explicitly denied in permissions ({ view: false }), deny access
+      if (explicitPerm && explicitPerm[action] === false) {
+        return false;
+      }
+      // Otherwise allow by default for ADM group
+      return true;
+    }
+
+    return hasPermission(state.permissions, moduleKey, action, groupCode);
   };
 
   return { ...state, canAccess, logout: authLogout, isSuperAdmin };

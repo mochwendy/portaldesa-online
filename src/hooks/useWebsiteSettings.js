@@ -7,7 +7,7 @@ import {
   resolveNamaDesa,
   getLogoUrl,
 } from '@/lib/websiteSettings';
-import { resolveTenantFromHost } from '@/lib/tenantConfig';
+import { resolveTenantFromHost, getCurrentAppId } from '@/lib/tenantConfig';
 
 function updateFavicon(logoUrl, isSuperUserMode = false) {
   const faviconLinks = document.querySelectorAll("link[rel*='icon']");
@@ -48,16 +48,22 @@ export default function useWebsiteSettings() {
     const unsubscribe = subscribeSettings((next) => {
       if (active) setSettings(next);
     });
-    fetchSettings().then((next) => {
+    fetchSettings(true).then((next) => {
       if (!active) return;
       setSettings(next || DEFAULT_SETTINGS);
       setLoading(false);
+      // Overwrite localStorage with DB active_modules (single source of truth)
+      try {
+        const am = next?.active_modules ?? next?.data?.active_modules;
+        if (am) localStorage.setItem('simdesta_enabled_modules', JSON.stringify(am));
+      } catch {}
     });
     return () => {
       active = false;
       unsubscribe();
     };
   }, []);
+
 
   useEffect(() => {
     if (!loading && settings) {
