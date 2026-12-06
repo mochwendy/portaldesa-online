@@ -1,6 +1,6 @@
 {
-  "name": "portal-tagogapu",
-  "compatibility_date": "2026-11-26",
+  "name": "kelola-desa-official",
+  "compatibility_date": "2026-12-06",
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application"

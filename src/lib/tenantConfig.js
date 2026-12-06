@@ -218,7 +218,7 @@ export function resolveTenantFromHost() {
   }
 
   // PRIORITY 1.5: Root Official Domain (kelola-desa.id / kelola-desa.test) without explicit ?app_id= ALWAYS shows Official Portal
-  const officialHosts = ['kelola-desa.id', 'www.kelola-desa.id', 'kelola-desa.test', 'www.kelola-desa.test', 'simdesta-premium.wendy-virgana.workers.dev', 'localhost', '127.0.0.1'];
+  const officialHosts = ['kelola-desa.id', 'staging.kelola-desa.id', 'kelola-desa-staging.wendy-virgana.workers.dev', 'staging.kelola-desa.id', 'kelola-desa-staging.wendy-virgana.workers.dev', 'www.kelola-desa.id', 'kelola-desa.test', 'www.kelola-desa.test', 'simdesta-premium.wendy-virgana.workers.dev', 'localhost', '127.0.0.1'];
   const isRootOfficialHost = officialHosts.some((h) => hostname === h);
   if (isRootOfficialHost && (!paramAppId || paramAppId === 'reset')) {
     clearTenantOverride();
@@ -269,7 +269,7 @@ export function resolveTenantFromHost() {
       kertamulya: "3217082001",
     };
     const resolvedId = SUBDOMAIN_ALIASES[slug] || slug;
-    if (!["www", "app", "admin", "api", "portal"].includes(slug)) {
+    if (!["www", "app", "admin", "api", "portal", "staging"].includes(slug)) {
       return {
         ...result,
         appId: resolvedId,
