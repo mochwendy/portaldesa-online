@@ -123,8 +123,13 @@ export async function fetchSettings(force = false, appId = null) {
         let chosenData = null;
 
         if (isTagog) {
-          const all = await entity.list('-updated_at', 50);
-          const arr = Array.isArray(all) ? all : (all?.items || []);
+          const { data: rows, error: listErr } = await supabase
+            .from('WebsiteSetting')
+            .select('*')
+            .order('updated_at', { ascending: false })
+            .limit(50);
+          if (listErr) throw listErr;
+          const arr = Array.isArray(rows) ? rows : [];
           const tagogRows = arr.filter(r => TAGOGAPU_ALIASES.includes((r.app_id || r.data?.app_id || '').trim().toLowerCase()) || !(r.app_id || r.data?.app_id));
           tagogRows.sort((a, b) => new Date(b.updated_at || 0) - new Date(a.updated_at || 0));
           chosen = tagogRows[0];

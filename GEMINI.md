@@ -140,3 +140,15 @@
   - Menyatukan sinkronisasi modul aktif (`active_modules`) dari Manajemen Klien ke matriks izin 7 grup (`SU`, `ADM`, `KADES`, `SEKDES`, `STAF`, `WARGA`, `GUEST`) per `app_id` tanpa hierarki dan tanpa tumpang tindih.
 - **Perbaikan Pengaturan Aplikasi Multi-Tenant (`src/pages/admin/PengaturanWebsite.jsx` & `src/lib/websiteSettings.js`):** Memperbaiki `ReferenceError: supabase is not defined`, `TypeError: toast.error is not a function`, serta normalisasi pencarian `app_id` pada `fetchSettings` dan `handleSave` dampak restrukturisasi manajemen klien.
 - **Status Verifikasi Lokal (06 Des 2026):** Tenant Desa Cempaka Mekar (`3217082004`) dan Desa Tagog Apu (`3217082005`) telah terverifikasi menyimpan perubahan Identitas Instansi (logo, nama desa, kab/kota, kecamatan) dan tetap bertahan setelah logout dan login ulang.
+---
+
+## 8. MILESTONE V1.7 — SINGLE SOURCE OF TRUTH & SINKRONISASI MULTI-TENANT (06 DES 2026 — TERVERIFIKASI LOKAL)
+- **Domain Production Terdaftar:** Kendali Pusat Super User (`https://kelola-desa.id`) & Tenant Desa Tagog Apu (`https://kelola-desa.id`), dengan zona pengembangan tetap terkunci di **LOKAL ONLY** (`http://localhost:5173`).
+- **Perbaikan Pengaturan Aplikasi (`src/pages/admin/PengaturanWebsite.jsx` & `src/lib/websiteSettings.js`):** Menyelesaikan `ReferenceError: supabase is not defined` dan `TypeError: toast.error is not a function` saat menyimpan Identitas Instansi, serta menormalisasi `fetchSettings` untuk pembacaan langsung JSONB `WebsiteSetting` across seluruh tenant (`3217082005`, `3217082004`, `3217082001`).
+- **Sinkronisasi Modul Klien & Sidebar Tenant (`src/pages/admin/ManajemenModulAdmin.jsx`, `src/components/Layout.jsx`, `src/config/moduleRegistry.js`):**
+  - Menyatukan pembacaan `chosenRawRow.data.active_modules` (mendukung format *Array* maupun *Object* boolean) sehingga status ON/OFF seluruh 20 modul (termasuk `bansos` dan `aset_desa`) tersimpan dan terbaca konsisten.
+  - Menghapus fallback *cache* usang `localStorage` di `Layout.jsx` dan menyambungkan langsung ke `useActiveModules()` (`WebsiteSetting` Supabase sebagai *Single Source of Truth*).
+- **Status Smoke Test Multi-Tenant (Lulus 100%):**
+  - **Desa Tagog Apu (`3217082005`):** Toggle ON/OFF 20 modul dari Super User langsung berdampak *real-time* pada sidebar Admin Desa.
+  - **Desa Cempaka Mekar (`3217082004`):** Identitas instansi (logo, nama desa, kab/kota, kecamatan), matriks grup, dan daftar modul terisolasi bersih.
+  - **Desa Kertamulya (`3217082001`):** Isolasi data dan daftar modul aktif tetap utuh dan independen.

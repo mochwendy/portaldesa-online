@@ -263,9 +263,13 @@ const [isGeneratingCredential, setIsGeneratingCredential] = useState(false);
 
       let modules = Object.keys(ALL_MODULES);
       if (matching.length > 0) {
-        const chosenRow = matching[0];
-        const rowObj = chosenRow && chosenRow.data ? chosenRow.data : chosenRow;
-        const rawModules = rowObj?.active_modules ?? chosenRow?.active_modules ?? null;
+        // Locate corresponding raw Supabase row before transformRow
+      const chosenTransformed = matching.length > 0 ? matching[0] : null;
+      const chosenRawRow = chosenTransformed
+        ? (rawRows || []).find(rr => String(rr.id) === String(chosenTransformed.id))
+        : null;
+      const chosenRow = matching[0];
+      const rawModules = chosenRawRow?.data?.active_modules ?? chosenRawRow?.active_modules ?? null;
         
         // Handle both Array and Object formats (Object format: { moduleName: true/false })
         if (Array.isArray(rawModules) && rawModules.length > 0) {
