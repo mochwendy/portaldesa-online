@@ -152,3 +152,16 @@
   - **Desa Tagog Apu (`3217082005`):** Toggle ON/OFF 20 modul dari Super User langsung berdampak *real-time* pada sidebar Admin Desa.
   - **Desa Cempaka Mekar (`3217082004`):** Identitas instansi (logo, nama desa, kab/kota, kecamatan), matriks grup, dan daftar modul terisolasi bersih.
   - **Desa Kertamulya (`3217082001`):** Isolasi data dan daftar modul aktif tetap utuh dan independen.
+
+---
+
+## 9. UPDATE STATUS RILIS & INFRASTRUKTUR (06 DES 2026 MALAM)
+- **Konsolidasi Cloudflare Workers (Selesai & Bersih):**
+  - Menghapus 5 worker lama (`portal-tagogapu-staging`, `simdesta-premium`, `simdesta-official`, `portal-tagogapu`, dan `portaldesa-online`).
+  - Akun Cloudflare kini hanya menggunakan **2 worker resmi**: `kelola-desa-official` (Production: `kelola-desa.id` & `*.kelola-desa.id`) dan `kelola-desa-staging` (Staging: `staging.kelola-desa.id`).
+- **Sinkronisasi Modul & Konfigurasi Lokal/Staging:**
+  - `src/lib/tenantConfig.js`: Menambahkan `staging.kelola-desa.id` ke `officialHosts` serta memprioritaskan parameter URL `?app_id=` pada `getCurrentAppId()`.
+  - `src/pages/admin/ManajemenModulAdmin.jsx`: Memperbarui label preview subdomain menjadi `.kelola-desa.id` dan memastikan pembacaan raw `active_modules` untuk 20 modul (`bansos` & `aset_desa`).
+- **Agenda Lanjutan Sesi Berikutnya (Belum Selesai):**
+  - **Bug Simulasi Front-Office (`Buka Simulasi` / `?app_id=...`):** Memeriksa komponen front-office (`Beranda.jsx` / `PublicLayout.jsx` / query tabel `ProfilDesa` & `WebsiteSetting` publik) yang masih mengarahkan seluruh link simulasi front-office (`3217082005` Tagog Apu, `3217082001` Kertamulya) ke tampilan desa **Cempaka Mekar (`3217082004`)**.
+  - **Deploy Final Production:** Menjalankan `npx wrangler deploy --config wrangler.jsonc` ke `kelola-desa-official` setelah bug simulasi front-office teratasi dan terverifikasi di Staging.

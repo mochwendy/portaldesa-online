@@ -425,6 +425,17 @@ export function resolveTenantFromHost() {
  * Uses resolveTenantFromHost internally
  */
 export function getCurrentAppId() {
+  // PRIORITY 0: Explicit URL ?app_id= query param ALWAYS wins (for multi-tenant simulation & switching)
+  try {
+    if (typeof window !== "undefined") {
+      const urlParam = new URLSearchParams(window.location.search).get("app_id");
+      if (urlParam && urlParam !== "reset") {
+        const canonical = resolveCanonicalAppId(urlParam);
+        localStorage.setItem("active_tenant_app_id", canonical);
+        return canonical;
+      }
+    }
+  } catch {}
   // Prioritize logged-in admin desa's app_id (non-Super-User) over host/default fallback
   try {
     const u = JSON.parse(localStorage.getItem('simdesta_auth_user') || 'null');

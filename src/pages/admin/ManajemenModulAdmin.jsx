@@ -873,7 +873,7 @@ const [isGeneratingCredential, setIsGeneratingCredential] = useState(false);
                         {isGeneratingCredential ? 'Membuat...' : 'Akun Demo'}
                       </button>
                       {client.subdomain && (
-                        <span className="text-xs text-muted-foreground font-mono">{client.subdomain}.portaldesa.online</span>
+                        <span className="text-xs text-muted-foreground font-mono">{client.subdomain}.kelola-desa.id</span>
                       )}
                       {client.custom_domain && (
                         <span className="text-xs text-muted-foreground font-mono">{client.custom_domain}</span>
