@@ -6,7 +6,7 @@ import {
   Check, X, FileText, Wallet, Landmark, BarChart3,
   TrendingUp, Mail, MapPin, Megaphone, ShoppingBag,
   Briefcase, Shield, Target, Sparkles, BookOpen, Lock
-} from 'lucide-react';
+, Globe } from 'lucide-react';
 import LicenseVerifyWidget from '../components/saas/LicenseVerifyWidget';
 import { createSaasLead } from '../lib/saasLeads';
 import { DEFAULT_SAAS_CMS, getSaasCmsConfig } from '../lib/saasCmsConfig';
@@ -864,7 +864,7 @@ export default function GovLandingPage() {
       </section>
 
       {/* Footer 3 Kolom */}
-      <footer className="bg-slate-950 text-slate-300 pt-14 pb-8 text-xs border-t border-slate-800">
+      <footer className="bg-slate-950 text-slate-300 pt-14 pb-24 md:pb-8 text-xs border-t border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="grid md:grid-cols-12 gap-8 pb-10 border-b border-slate-800/80">
             <div className="md:col-span-6 space-y-3">
@@ -906,6 +906,35 @@ export default function GovLandingPage() {
           </div>
         </div>
       </footer>
+      {/* Floating Bottom Navbar Mobile */}
+      <nav aria-label="Navigasi Cepat Mobile" className="md:hidden fixed bottom-3 inset-x-3 z-50 bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-xl rounded-2xl px-2 py-1.5">
+        <div className="grid grid-cols-5 gap-1 items-center text-[10px] font-bold">
+          <a href="#beranda" className="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-600 hover:text-blue-700 hover:bg-blue-50/80 transition-colors">
+            <Landmark className="w-4 h-4 mb-0.5 text-slate-500" />
+            <span>Beranda</span>
+          </a>
+          <a href="#sinergi" className="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-600 hover:text-blue-700 hover:bg-blue-50/80 transition-colors">
+            <Layers className="w-4 h-4 mb-0.5 text-slate-500" />
+            <span>Sinergi</span>
+          </a>
+          <a
+            href="#kontak"
+            onClick={() => { setFormMode('demo'); setSubmittedSuccess(false); }}
+            className="flex flex-col items-center justify-center -mt-4 py-2 px-1 rounded-2xl bg-gradient-to-br from-blue-700 via-blue-800 to-indigo-900 text-white shadow-lg shadow-blue-900/30 ring-4 ring-white hover:brightness-110 active:scale-95 transition-all"
+          >
+            <Sparkles className="w-4 h-4 mb-0.5 text-amber-300" />
+            <span className="tracking-wide font-extrabold">Demo</span>
+          </a>
+          <a href="#modul" className="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-600 hover:text-blue-700 hover:bg-blue-50/80 transition-colors">
+            <Building2 className="w-4 h-4 mb-0.5 text-slate-500" />
+            <span>20 Modul</span>
+          </a>
+          <a href="#sitemap" className="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-600 hover:text-blue-700 hover:bg-blue-50/80 transition-colors">
+            <Globe className="w-4 h-4 mb-0.5 text-slate-500" />
+            <span>Sitemap</span>
+          </a>
+        </div>
+      </nav>
     </div>
   );
 }

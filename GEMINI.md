@@ -190,3 +190,7 @@
 - **Generator Penawaran Resmi PDF (`src/pages/admin/ProposalGeneratorAdmin.jsx`):** Menggunakan logo `/logo-pt-ckk.png`, narasi *One-Stop Solution* & **Layanan SUKET**, serta otomatis menyembunyikan rincian harga dan daftar modul saat model **On-Premise** dipilih.
 - **Manajemen Modul Klien (`src/pages/admin/ManajemenModulAdmin.jsx`):** Label `Layanan Surat` diseragamkan menjadi **`Layanan SUKET`** dan setiap modul dilengkapi keterangan **`[PIC: Jabatan Perangkat Desa]`**.
 - **Aturan Deployment:** Seluruh perubahan dikerjakan dan diverifikasi *build* di lokal (`/Users/macpro-2014/Documents/kelola_desa_id/Code`) sebelum izin *deploy* ke Cloudflare Workers.
+
+### 5. Floating Bottom Navbar Mobile (`src/pages/GovLandingPage.jsx`)
+- **Navigasi Gantung Khusus Ponsel (`md:hidden`):** Menampilkan 5 menu akses cepat (`Beranda`, `Sinergi`, **`Demo`** sebagai tombol utama *elevated center pill* bergradien biru-indigo dengan ikon emas di tengah, `20 Modul`, dan `Sitemap`) serta penyesuaian ruang bawah *footer* (`pb-24 md:pb-8`).
+- **Status Rilis:** Terverifikasi *build* lokal, dicatat ke Git, dan dirilis ke **`staging.kelola-desa.id`** serta **Production (`kelola-desa.id` / `kelola-desa-official`)** pada 7 Desember 2026.
