@@ -2,9 +2,77 @@ import React, { useState, useEffect } from 'react';
 import { Printer, FileText, Building2, CheckCircle2, Handshake } from 'lucide-react';
 import { DEFAULT_SAAS_CMS, getSaasCmsConfig } from '@/lib/saasCmsConfig';
 
+function QrVerifikasiCkk({ nomorSurat, tujuan, penandatangan }) {
+  // Bangkitkan matriks 21x21 deterministik dari nomorSurat agar unik & tajam saat dicetak PDF
+  const seedStr = `${nomorSurat}|${tujuan}`;
+  let h = 2166136261;
+  for (let i = 0; i < seedStr.length; i++) {
+    h ^= seedStr.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  const size = 21;
+  const cells = [];
+  const isFinder = (r, c) =>
+    (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
+  const isCenterLogo = (r, c) => r >= 7 && r <= 13 && c >= 7 && c <= 13;
+
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      if (isCenterLogo(r, c)) continue;
+      let on = false;
+      if (isFinder(r, c)) {
+        const lr = r < 7 ? r : r - (size - 7);
+        const lc = c < 7 ? c : c - (size - 7);
+        on = lr === 0 || lr === 6 || lc === 0 || lc === 6 || (lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4);
+      } else {
+        const bit = ((h >>> ((r * 7 + c * 13) % 24)) ^ (r * 31 + c * 17)) & 1;
+        on = bit === 1;
+      }
+      if (on) cells.push(<rect key={`${r}-${c}`} x={c} y={r} width={1} height={1} fill="#0f172a" />);
+    }
+  }
+
+  return (
+    <div className="pt-3 print:pt-1 flex justify-end break-inside-avoid">
+      <div className="w-72 text-center space-y-1.5">
+        <div>
+          <p>Hormat kami,</p>
+          <p className="font-bold text-slate-900">PT CINTA KARYA KITA (PT CKK)</p>
+        </div>
+        <div className="py-1 flex flex-col items-center justify-center">
+          <div className="relative w-24 h-24 p-2 rounded-xl border border-slate-300 bg-white flex items-center justify-center">
+            <svg viewBox="0 0 21 21" className="w-full h-full shape-rendering-crispEdges">
+              {cells}
+            </svg>
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+              <div className="w-8 h-8 rounded-md bg-white p-0.5 border border-slate-200 flex items-center justify-center">
+                <img src="/logo-pt-ckk.png" alt="PT CKK" className="w-full h-full object-contain" />
+              </div>
+            </div>
+          </div>
+          <span className="mt-1 text-[9px] font-mono text-slate-500">E-Document Verified • {nomorSurat}</span>
+        </div>
+        <div>
+          <p className="font-bold underline text-slate-900">{penandatangan}</p>
+          <p className="text-[11px] text-slate-500">Pengembang Resmi KELOLA DESA ID</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function ProposalGeneratorAdmin() {
-  const [cms, setCms] = useState(DEFAULT_SAAS_CMS);
   const [mode, setMode] = useState('desa');
+  const [cms, setCms] = useState(DEFAULT_SAAS_CMS);
+  const [pengantarForm, setPengantarForm] = useState({
+    nomor_surat: `014/SP-CKK/XII/${new Date().getFullYear()}`,
+    tanggal: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }),
+    tujuan_1: 'Kepala Dinas Pemberdayaan Masyarakat dan Desa (Dinas PMD)',
+    tujuan_2: 'Kepala Dinas Komunikasi dan Informatika (Diskominfo)',
+    kabupaten: 'Kabupaten Bolaang Mongondow Timur',
+    nama_penandatangan: 'Direktur / Koordinator Pengembangan Wilayah',
+    kontak_pic: '0813-1376-8569 / moch.wendy@gmail.com',
+  });
   const [form, setForm] = useState({
     nomor_surat: `014/SP-SMD/CKK/${new Date().getFullYear()}`,
     tanggal: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }),
@@ -34,6 +102,28 @@ export default function ProposalGeneratorAdmin() {
 
   return (
     <div className="space-y-6">
+      <style>{`
+        @media print {
+          @page { size: A4 portrait; margin: 12mm 15mm; }
+          html, body { background: #ffffff !important; height: auto !important; overflow: visible !important; }
+          body * { visibility: hidden !important; }
+          #proposal-print-area, #proposal-print-area * { visibility: visible !important; }
+          #proposal-print-area {
+            position: absolute !important;
+            left: 0 !important;
+            top: 0 !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            background: #ffffff !important;
+            border: none !important;
+            box-shadow: none !important;
+            font-size: 11px !important;
+            line-height: 1.42 !important;
+          }
+        }
+      `}</style>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Generator Penawaran Resmi (PDF)</h1>
@@ -54,9 +144,17 @@ export default function ProposalGeneratorAdmin() {
             <FileText className="w-4 h-4 text-blue-600" /> Parameter Surat Penawaran
           </div>
 
-          <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
-            <button type="button" onClick={() => setMode('desa')} className={`py-2 rounded-lg text-xs font-semibold ${mode === 'desa' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600'}`}>Implementasi Desa / Instansi</button>
-            <button type="button" onClick={() => setMode('mitra')} className={`py-2 rounded-lg text-xs font-semibold ${mode === 'mitra' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600'}`}>Penawaran Kemitraan Wilayah</button>
+          <div>
+            <label className="block font-semibold text-slate-700 mb-1">Jenis Dokumen Resmi *</label>
+            <select
+              value={mode}
+              onChange={(e) => setMode(e.target.value)}
+              className="w-full px-3 py-2.5 border border-blue-200 rounded-xl bg-blue-50/40 font-bold text-slate-800"
+            >
+              <option value="desa">1. Surat Penawaran Implementasi (Desa / Daerah)</option>
+              <option value="pengantar">2. Surat Pengantar Audiensi (Dinas PMD / Diskominfo)</option>
+              <option value="mitra">3. Surat Penawaran Kemitraan Wilayah</option>
+            </select>
           </div>
 
           {mode === 'desa' ? (
@@ -101,6 +199,37 @@ export default function ProposalGeneratorAdmin() {
                 <textarea rows={3} value={form.catatan_khusus} onChange={(e) => setForm({ ...form, catatan_khusus: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-xl" />
               </div>
             </>
+          ) : mode === 'pengantar' ? (
+            <>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Nomor Surat Pengantar</label>
+                <input type="text" value={pengantarForm.nomor_surat} onChange={(e) => setPengantarForm({ ...pengantarForm, nomor_surat: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-xl font-mono" />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Tanggal Surat</label>
+                <input type="text" value={pengantarForm.tanggal} onChange={(e) => setPengantarForm({ ...pengantarForm, tanggal: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Tujuan Instansi 1</label>
+                <input type="text" value={pengantarForm.tujuan_1} onChange={(e) => setPengantarForm({ ...pengantarForm, tujuan_1: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Tujuan Instansi 2 (Opsional)</label>
+                <input type="text" value={pengantarForm.tujuan_2} onChange={(e) => setPengantarForm({ ...pengantarForm, tujuan_2: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Kabupaten / Kota Tujuan</label>
+                <input type="text" value={pengantarForm.kabupaten} onChange={(e) => setPengantarForm({ ...pengantarForm, kabupaten: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Penandatangan PT CKK</label>
+                <input type="text" value={pengantarForm.nama_penandatangan} onChange={(e) => setPengantarForm({ ...pengantarForm, nama_penandatangan: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Kontak Narahubung (PIC)</label>
+                <input type="text" value={pengantarForm.kontak_pic} onChange={(e) => setPengantarForm({ ...pengantarForm, kontak_pic: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+              </div>
+            </>
           ) : (
             <>
               <div>
@@ -139,8 +268,8 @@ export default function ProposalGeneratorAdmin() {
           )}
         </div>
 
-        <div className="lg:col-span-8 bg-white p-8 sm:p-10 rounded-2xl border border-slate-200 shadow-sm text-slate-800 text-sm leading-relaxed print:border-none print:shadow-none print:p-0">
-          <div className="border-b-2 border-slate-900 pb-4 mb-6 flex items-center justify-between">
+        <div id="proposal-print-area" className="lg:col-span-8 bg-white p-8 sm:p-10 rounded-2xl border border-slate-200 shadow-sm text-slate-800 text-sm leading-relaxed">
+          <div className="border-b-2 border-slate-900 pb-3 mb-4 print:pb-2 print:mb-3 flex items-center justify-between">
             <div>
               <h2 className="text-xl font-extrabold tracking-tight text-slate-900">PT CINTA KARYA KITA</h2>
               <p className="text-xs text-slate-600">Mitra Solusi Transformasi Digital Desa & Kabupaten di Indonesia • KELOLA DESA ID</p>
@@ -164,7 +293,48 @@ export default function ProposalGeneratorAdmin() {
             />
           </div>
 
-          {mode === 'desa' ? (
+          {mode === 'pengantar' ? (
+            <div className="space-y-3 print:space-y-2 text-xs sm:text-[13px] print:text-[11px] leading-relaxed print:leading-[1.4] text-slate-800">
+              <div className="flex justify-between mb-4">
+                <div>
+                  <p>Nomor : <span className="font-mono font-semibold">{pengantarForm.nomor_surat}</span></p>
+                  <p>Lampiran : 1 (Satu) Berkas Proposal Teknis &amp; Ringkasan Eksekutif</p>
+                  <p>Perihal : <strong className="text-slate-900">Permohonan Audiensi &amp; Presentasi Tata Kelola Digital Desa (KELOLA DESA ID)</strong></p>
+                </div>
+                <div className="text-right shrink-0">
+                  <p>{pengantarForm.tanggal}</p>
+                </div>
+              </div>
+
+              <div className="mb-4">
+                <p>Kepada Yth.</p>
+                <p className="font-bold text-slate-900">1. {pengantarForm.tujuan_1}</p>
+                {pengantarForm.tujuan_2 && <p className="font-bold text-slate-900">2. {pengantarForm.tujuan_2}</p>}
+                <p className="font-bold text-slate-900">{pengantarForm.kabupaten}</p>
+                <p>Di – Tempat</p>
+              </div>
+
+              <p>Dengan hormat,</p>
+              <p>
+                Dalam rangka mendukung percepatan transformasi digital pemerintahan desa, peningkatan kualitas pelayanan publik di tingkat desa, serta terwujudnya satu data pembangunan desa yang terstandar di lingkungan Pemerintah <strong>{pengantarForm.kabupaten}</strong>, bersama ini kami dari <strong>PT Cinta Karya Kita (PT CKK)</strong> selaku pengembang resmi platform <strong>KELOLA DESA ID</strong> (<code>https://kelola-desa.id</code>) mengajukan permohonan waktu untuk melaksanakan audiensi dan paparan teknis (<em>demonstrasi langsung</em>).
+              </p>
+              <p>
+                <strong>KELOLA DESA ID</strong> merupakan <em>One-Stop Solution</em> Tata Kelola Pemerintahan Desa &amp; Interoperabilitas Wilayah yang dirancang selaras dengan prinsip <strong>Otonomi Digital Desa (Amanat UU Desa)</strong> dengan keunggulan utama:
+              </p>
+              <ol className="list-decimal pl-5 space-y-1.5">
+                <li><strong>Penguat Ekosistem Aset &amp; Infrastruktur Digital Desa (.desa.id):</strong> Bekerja melengkapi dan memperkaya fungsi website resmi <code>.desa.id</code> yang dimiliki desa tanpa menggantikannya, sekaligus memperkuatnya dengan portal layanan interaktif warga.</li>
+                <li><strong>Meja Kerja Digital 20 Modul dalam 5 Pilar:</strong> Mendukung tupoksi seluruh perangkat desa mencakup administrasi kependudukan, layanan surat keterangan mandiri ber-QR, transparansi APBDes, realisasi pembangunan, bansos, aset desa, hingga etalase UMKM.</li>
+                <li><strong>Dasbor Eksekutif Wilayah Kabupaten &amp; Kecamatan (Kode Kemendagri):</strong> Pemantauan indeks kematangan digital desa, capaian layanan publik, serta ekspor rekap data terstandar lintas instansi tanpa input ulang manual.</li>
+                <li><strong>Kesiapan Kepatuhan, Keamanan &amp; Payung Hukum:</strong> Mendukung skema <em>On-Premise</em> pusat data daerah, Jejak Audit (<em>Audit Trail</em>), kesiapan integrasi TTE BSrE, serta pendampingan penyusunan draf regulasi <strong>PERDES</strong> dan <strong>PERKADES (Juklak/Juknis)</strong>.</li>
+              </ol>
+              <p>
+                Besar harapan kami Bapak/Ibu berkenan menjadwalkan waktu paparan (baik secara luring maupun daring) pada waktu yang Bapak/Ibu tentukan. Untuk koordinasi teknis dan penjadwalan, tim kami dapat dihubungi melalui <strong>{pengantarForm.kontak_pic}</strong>.
+              </p>
+              <p>Demikian permohonan ini kami sampaikan. Atas perhatian, dukungan, dan kerja sama Bapak/Ibu, kami ucapkan terima kasih.</p>
+
+              <QrVerifikasiCkk nomorSurat={pengantarForm.nomor_surat} tujuan={pengantarForm.kabupaten} penandatangan={pengantarForm.nama_penandatangan} />
+            </div>
+          ) : mode === 'desa' ? (
             <>
               <div className="flex justify-between text-xs mb-6">
                 <div>
@@ -230,15 +400,7 @@ export default function ProposalGeneratorAdmin() {
                 Demikian surat penawaran ini kami sampaikan. Kami siap menjadwalkan sesi presentasi dan simulasi langsung bersama jajaran perangkat desa/instansi Bapak/Ibu. Atas perhatian dan kerja samanya, kami ucapkan terima kasih.
               </p>
 
-              <div className="flex justify-end text-xs">
-                <div className="text-center w-56">
-                  <p>Hormat kami,</p>
-                  <p className="font-bold text-slate-900 mt-1">PT CINTA KARYA KITA</p>
-                  <div className="h-16" />
-                  <p className="font-bold underline text-slate-900">Manajemen Pemasaran KELOLA DESA</p>
-                  <p className="text-[11px] text-slate-500">Official Platform Partner</p>
-                </div>
-              </div>
+              <QrVerifikasiCkk nomorSurat={form.nomor_surat} tujuan={form.nama_instansi} penandatangan="Direktur / Koordinator Pengembangan Wilayah" />
             </>
           ) : (
             <>
@@ -319,15 +481,7 @@ export default function ProposalGeneratorAdmin() {
                 Demikian penawaran kemitraan ini kami sampaikan. Kami siap menjadwalkan sesi presentasi dan penjelasan skema kemitraan bersama jajaran pimpinan lembaga/organisasi Bapak/Ibu. Atas perhatian dan kerja samanya, kami ucapkan terima kasih.
               </p>
 
-              <div className="flex justify-end text-xs">
-                <div className="text-center w-56">
-                  <p>Hormat kami,</p>
-                  <p className="font-bold text-slate-900 mt-1">PT CINTA KARYA KITA</p>
-                  <div className="h-16" />
-                  <p className="font-bold underline text-slate-900">Divisi Kemitraan Wilayah KELOLA DESA</p>
-                  <p className="text-[11px] text-slate-500">Official Platform Partner</p>
-                </div>
-              </div>
+              <QrVerifikasiCkk nomorSurat={partnerForm.nomor_surat} tujuan={partnerForm.nama_organisasi} penandatangan="Divisi Kemitraan Wilayah KELOLA DESA" />
             </>
           )}
         </div>

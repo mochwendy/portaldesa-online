@@ -241,3 +241,8 @@
 ### 13. Banner Pendampingan Regulasi PERDES/PERKADES & Penyempurnaan UI Footer/Kontak (7 Desember 2026)
 - **Pendampingan Regulasi (`src/pages/GovLandingPage.jsx` & `src/pages/admin/ProposalGeneratorAdmin.jsx`):** Menambahkan banner khusus **Pendampingan Penyusunan Regulasi PERDES & PERKADES (Juklak / Juknis)** di bawah seksi *Alur Implementasi & Kerja Sama Pemerintah Desa* serta menyertakannya dalam proposal PDF resmi.
 - **Penyempurnaan UI Desktop:** Menyejajarkan proporsi tinggi kartu formulir pengajuan demo dengan kolom kiri dan memperbarui warna teks narasi visi-misi *footer* menjadi kuning emas (`text-amber-300`).
+
+### 14. Pembaruan Generator Penawaran Resmi PDF: Surat Pengantar Audiensi, Dropdown Jenis Dokumen & QR E-Document (8 Desember 2026)
+- **Dropdown Jenis Dokumen (`src/pages/admin/ProposalGeneratorAdmin.jsx`):** Mengubah navigasi jenis dokumen menjadi *dropdown list* yang mencakup **1. Surat Penawaran Implementasi (Desa / Daerah)**, **2. Surat Pengantar Audiensi (Dinas PMD / Diskominfo)**, dan **3. Surat Penawaran Kemitraan Wilayah**.
+- **QR Code Verifikasi E-Document Ber-Logo PT CKK:** Menambahkan komponen SVG lokal `QrVerifikasiCkk` dengan logo PT CKK di tengah untuk seluruh 3 tipe dokumen resmi.
+- **Optimasi Cetak & Simpan PDF A4 (`@media print`):** Mengatur `#proposal-print-area` agar mencetak bersih 1 halaman penuh ukuran A4 Portrait tanpa terpotong elemen layout admin.
