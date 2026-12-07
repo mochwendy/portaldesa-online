@@ -237,3 +237,7 @@
 ### 13. Banner Pendampingan Regulasi PERDES/PERKADES & Penyempurnaan UI Footer/Kontak (7 Desember 2026)
 - **Pendampingan Regulasi (`src/pages/GovLandingPage.jsx` & `src/pages/admin/ProposalGeneratorAdmin.jsx`):** Menambahkan banner khusus **Pendampingan Penyusunan Regulasi PERDES & PERKADES (Juklak / Juknis)** di bawah seksi *Alur Implementasi & Kerja Sama Pemerintah Desa* serta menyertakannya dalam proposal PDF resmi.
 - **Penyempurnaan UI Desktop:** Menyejajarkan proporsi tinggi kartu formulir pengajuan demo dengan kolom kiri dan memperbarui warna teks narasi visi-misi *footer* menjadi kuning emas (`text-amber-300`).
+
+### 13. Banner Pendampingan Regulasi PERDES/PERKADES & Penyempurnaan UI Footer/Kontak (7 Desember 2026)
+- **Pendampingan Regulasi (`src/pages/GovLandingPage.jsx` & `src/pages/admin/ProposalGeneratorAdmin.jsx`):** Menambahkan banner khusus **Pendampingan Penyusunan Regulasi PERDES & PERKADES (Juklak / Juknis)** di bawah seksi *Alur Implementasi & Kerja Sama Pemerintah Desa* serta menyertakannya dalam proposal PDF resmi.
+- **Penyempurnaan UI Desktop:** Menyejajarkan proporsi tinggi kartu formulir pengajuan demo dengan kolom kiri dan memperbarui warna teks narasi visi-misi *footer* menjadi kuning emas (`text-amber-300`).
