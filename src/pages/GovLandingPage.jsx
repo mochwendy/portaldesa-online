@@ -424,6 +424,28 @@ export default function GovLandingPage() {
               </p>
             </div>
           </div>
+
+          {/* Prinsip Otonomi Digital Desa & Interoperabilitas */}
+          <div className="mt-8 grid md:grid-cols-2 gap-6">
+            <div className="p-6 rounded-2xl bg-blue-50/70 border border-blue-200/80 space-y-2">
+              <div className="inline-flex px-2.5 py-0.5 rounded-md bg-blue-700 text-white text-[10px] font-extrabold uppercase tracking-wider">
+                Amanat UU Desa
+              </div>
+              <h3 className="text-base font-extrabold text-slate-900">Kedaulatan &amp; Otonomi Digital Desa</h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Menempatkan Pemerintah Desa sebagai inovator utama yang memegang kendali teknis penuh atas domain resmi <strong>.desa.id</strong>, pengaturan grup hak akses perangkat desa, serta pengelolaan data warganya secara mandiri tanpa ketergantungan vendor.
+              </p>
+            </div>
+            <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200/90 space-y-2">
+              <div className="inline-flex px-2.5 py-0.5 rounded-md bg-slate-800 text-amber-300 text-[10px] font-extrabold uppercase tracking-wider">
+                Sinergi Daerah
+              </div>
+              <h3 className="text-base font-extrabold text-slate-900">Interoperabilitas Data Lintas Instansi</h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Menyediakan pertukaran dan rekapitulasi data terstandar (kependudukan, kemiskinan/bansos, realisasi APBDes, dan aset desa) yang siap disinkronkan dengan Pemerintah Kecamatan, <strong>Dinas PMD</strong>, maupun <strong>Diskominfo</strong> tanpa input ulang manual.
+              </p>
+            </div>
+          </div>
         </div>
       </section>
 

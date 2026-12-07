@@ -194,3 +194,6 @@
 ### 5. Floating Bottom Navbar Mobile (`src/pages/GovLandingPage.jsx`)
 - **Navigasi Gantung Khusus Ponsel (`md:hidden`):** Menampilkan 5 menu akses cepat (`Beranda`, `Sinergi`, **`Demo`** sebagai tombol utama *elevated center pill* bergradien biru-indigo dengan ikon emas di tengah, `20 Modul`, dan `Sitemap`) serta penyesuaian ruang bawah *footer* (`pb-24 md:pb-8`).
 - **Status Rilis:** Terverifikasi *build* lokal, dicatat ke Git, dan dirilis ke **`staging.kelola-desa.id`** serta **Production (`kelola-desa.id` / `kelola-desa-official`)** pada 7 Desember 2026.
+
+### 6. Penguatan Narasi Otonomi Digital Desa & Interoperabilitas (7 Desember 2026)
+- **Halaman Official (`src/pages/GovLandingPage.jsx`) & Proposal PDF (`src/pages/admin/ProposalGeneratorAdmin.jsx`):** Menambahkan blok **Kedaulatan & Otonomi Digital Desa (Amanat UU Desa)** serta **Interoperabilitas Data Lintas Instansi** (sinkronisasi data terstandar ke Kecamatan, Dinas PMD, dan Diskominfo tanpa input ulang manual).
