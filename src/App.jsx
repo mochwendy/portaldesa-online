@@ -56,7 +56,7 @@ const detectSubdomainAndRedirect = ({ isAuthenticated, user }) => {
 
 // Public website pages
 import Beranda from '@/pages/public/Beranda';
-import SaasLandingPage from '@/pages/SaasLandingPage';
+import LandingRootRouter from '@/components/saas/LandingRootRouter';
 import { resolveTenantFromHost } from '@/lib/tenantConfig';
 import BeritaPublik from '@/pages/public/BeritaPublik';
 import BeritaDetail from '@/pages/public/BeritaDetail';
@@ -143,7 +143,7 @@ const AuthenticatedApp = () => {
 
       {/* SaaS Marketing Root Route */}
       {resolveTenantFromHost().mode === 'SAAS_MARKETING' && (
-        <Route path="/" element={<SaasLandingPage />} />
+        <Route path="/" element={<LandingRootRouter />} />
       )}
 
       {/* Public website routes */}

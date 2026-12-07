@@ -12,7 +12,7 @@ export default function ProposalGeneratorAdmin() {
     nama_instansi: 'Desa Kertamulya',
     kabupaten: 'Kabupaten Bandung Barat',
     paket_id: 'medium',
-    model: 'Cloud Official (kelola-desa.id)',
+    model: 'On-Premise (Server Mandiri Desa / Kabupaten)',
     catatan_khusus: 'Termasuk pendampingan konfigurasi awal, migrasi data kependudukan dasar, dan pelatihan operator desa.',
   });
   const [partnerForm, setPartnerForm] = useState({
@@ -143,11 +143,11 @@ export default function ProposalGeneratorAdmin() {
           <div className="border-b-2 border-slate-900 pb-4 mb-6 flex items-center justify-between">
             <div>
               <h2 className="text-xl font-extrabold tracking-tight text-slate-900">PT CINTA KARYA KITA</h2>
-              <p className="text-xs text-slate-600">Pengembang Resmi KELOLA DESA — Sistem Operasi Desa Digital Mandiri</p>
+              <p className="text-xs text-slate-600">Mitra Solusi Transformasi Digital Desa & Kabupaten di Indonesia • KELOLA DESA ID</p>
               <p className="text-[11px] text-slate-500">Official Website: kelola-desa.id • Kontak Kemitraan: kemitraan@kelola-desa.id</p>
             </div>
             <img
-              src="/logo-pt-ckk.jpeg"
+              src="/logo-pt-ckk.png"
               alt="Logo PT Cinta Karya Kita"
               className="h-12 w-auto object-contain"
               onError={(e) => {
@@ -184,32 +184,40 @@ export default function ProposalGeneratorAdmin() {
               </div>
 
               <p className="mb-4 text-xs">
-                Dengan hormat, dalam rangka mendukung percepatan transformasi digital pemerintahan desa, transparansi pengelolaan anggaran, serta peningkatan kualitas pelayanan publik berbasis tata kelola administrasi dan pelayanan desa digital terpadu sesuai regulasi pemerintah, bersama ini kami mengajukan penawaran implementasi platform <strong>KELOLA DESA</strong> dengan rincian sebagai berikut:
+                Dengan hormat, dalam rangka mendukung percepatan transformasi digital pemerintahan desa sebagai <strong>One-Stop Solution Tata Kelola Pemerintahan Desa</strong>, bersama ini kami mengajukan penawaran implementasi platform <strong>KELOLA DESA ID</strong> yang dirancang sebagai mesin kerja digital harian bagi seluruh perangkat desa (Kades, Sekdes, Kaur, Kasi, dan Kadus), penguat fungsi website resmi desa (<strong>.desa.id</strong>), penyelenggara <strong>Layanan SUKET</strong> mandiri ber-QR, serta didukung kanal <strong>Helpdesk terpadu</strong> dengan rincian sebagai berikut:
               </p>
 
               <div className="my-5 p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-2">
                 <div className="flex justify-between border-b border-slate-200 pb-2">
-                  <span className="text-slate-500">Paket Layanan Pilihan</span>
-                  <span className="font-bold text-blue-700">{selectedPkg.name} ({selectedPkg.modulesCount})</span>
+                  <span className="text-slate-500">Model Infrastruktur &amp; Pengadaan</span>
+                  <span className="font-bold text-blue-700">{form.model}</span>
                 </div>
-                <div className="flex justify-between border-b border-slate-200 pb-2">
-                  <span className="text-slate-500">Model Infrastruktur</span>
-                  <span className="font-semibold text-slate-900">{form.model}</span>
-                </div>
-                <div className="flex justify-between border-b border-slate-200 pb-2">
-                  <span className="text-slate-500">Estimasi Investasi / Biaya</span>
-                  <span className="font-extrabold text-slate-900">{selectedPkg.price} <span className="font-normal text-slate-500">{selectedPkg.period}</span></span>
-                </div>
-                <div className="pt-1">
-                  <span className="text-slate-500 block mb-1.5">Cakupan Fitur Utama:</span>
-                  <ul className="space-y-1">
-                    {selectedPkg.features.map((f) => (
-                      <li key={f} className="flex items-center gap-1.5 text-slate-700">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 shrink-0" /> {f}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                {!form.model.toLowerCase().includes('on-premise') ? (
+                  <>
+                    <div className="flex justify-between border-b border-slate-200 pb-2">
+                      <span className="text-slate-500">Paket Layanan Pilihan</span>
+                      <span className="font-semibold text-slate-900">{selectedPkg.name} ({selectedPkg.modulesCount})</span>
+                    </div>
+                    <div className="flex justify-between border-b border-slate-200 pb-2">
+                      <span className="text-slate-500">Estimasi Investasi / Biaya</span>
+                      <span className="font-extrabold text-slate-900">{selectedPkg.price} <span className="font-normal text-slate-500">{selectedPkg.period}</span></span>
+                    </div>
+                    <div className="pt-1">
+                      <span className="text-slate-500 block mb-1.5">Cakupan Fitur Utama:</span>
+                      <ul className="space-y-1">
+                        {selectedPkg.features.map((f) => (
+                          <li key={f} className="flex items-center gap-1.5 text-slate-700">
+                            <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 shrink-0" /> {f.replace(/Layanan Surat/gi, 'Layanan SUKET')}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </>
+                ) : (
+                  <div className="pt-1 text-slate-700 leading-relaxed">
+                    Implementasi mandiri pada server atau pusat data resmi instansi dengan kedaulatan penuh atas basis data, integrasi domain resmi <strong>.desa.id</strong>, Bimbingan Teknis perangkat desa, serta dukungan teknis <strong>Helpdesk terpadu</strong> hingga Berita Acara Serah Terima (BAST).
+                  </div>
+                )}
               </div>
 
               {form.catatan_khusus && (

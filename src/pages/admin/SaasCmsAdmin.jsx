@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Save, RotateCcw, Plus, Trash2, CheckCircle2, Globe } from 'lucide-react';
-import { DEFAULT_SAAS_CMS, getSaasCmsConfig, saveSaasCmsConfig } from '@/lib/saasCmsConfig';
+import { DEFAULT_SAAS_CMS, getSaasCmsConfig, saveSaasCmsConfig, getLandingPageVersion } from '@/lib/saasCmsConfig';
 
 export default function SaasCmsAdmin() {
   const [config, setConfig] = useState(DEFAULT_SAAS_CMS);
@@ -37,6 +37,10 @@ export default function SaasCmsAdmin() {
     setTimeout(() => setSavedToast(false), 3000);
   };
 
+  // Determine active landing version
+  const activeVersion = getLandingPageVersion(config);
+  const versionLabelMap = { gov: 'Tata Kelola Pemerintahan Desa (gov)', saas: 'Platform & Paket Layanan (saas)' };
+
   return (
     <form onSubmit={handleSave} className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -53,6 +57,46 @@ export default function SaasCmsAdmin() {
           </button>
         </div>
       </div>
+
+      <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm mb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 className="text-base font-bold text-slate-900">Versi Tampilan Halaman Depan</h2>
+            <p className="text-xs text-slate-500">Pilih versi halaman utama yang ditampilkan kepada pengunjung domain official.</p>
+          </div>
+          <div className="flex items-center gap-2 text-xs">
+            <a href="/?landing=gov" target="_blank" rel="noreferrer" className="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 font-semibold hover:bg-blue-100">
+              Pratinjau Gov
+            </a>
+            <a href="/?landing=saas" target="_blank" rel="noreferrer" className="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-semibold hover:bg-slate-200">
+              Pratinjau SaaS
+            </a>
+          </div>
+        </div>
+        <div className="grid md:grid-cols-2 gap-3">
+          {['gov', 'saas'].map((version) => {
+            const selected = activeVersion === version;
+            return (
+              <button
+                key={version}
+                type="button"
+                onClick={() => setConfig((prev) => ({ ...prev, landing_version: version }))}
+                className={`w-full text-left flex items-center gap-3 px-4 py-3.5 rounded-xl border transition-all cursor-pointer ${
+                  selected
+                    ? 'border-blue-600 bg-blue-50/70 text-blue-800 shadow-sm'
+                    : 'border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:bg-slate-50'
+                }`}
+              >
+                <span className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${selected ? 'border-blue-600' : 'border-slate-300'}`}>
+                  {selected && <span className="w-2 h-2 rounded-full bg-blue-600" />}
+                </span>
+                <span className="text-sm font-bold">{versionLabelMap[version]}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
 
       {savedToast && (
         <div className="p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-xs font-semibold text-blue-800 flex items-center gap-2">

@@ -94,7 +94,7 @@ const platformSaaSNavItems = [
   { to: '/admin/manajemen-modul', label: 'Manajemen Klien & Paket', icon: Sliders, module: 'website', superAdminOnly: true },
   { to: '/admin/akun-lintas-klien', label: 'Akun Admin Lintas Klien', icon: UserCog, module: 'website', superAdminOnly: true },
   { to: '/admin/pengguna/grup', label: 'Grup & Hak Akses', icon: ShieldCheck, module: 'website', superAdminOnly: true },
-  { to: '/admin/pengguna', label: 'Seluruh Pengguna Desa', icon: Users, module: 'website', superAdminOnly: true },
+  { to: '/admin/pengguna', label: 'Seluruh Pengguna Desa', icon: Users, end: true, module: 'website', superAdminOnly: true },
   { to: '/admin/helpdesk-pusat', label: 'Tiket Helpdesk Klien', icon: LifeBuoy, module: 'website', superAdminOnly: true },
   { section: 'KEUANGAN & SISTEM' },
   { to: '/admin/tagihan-lisensi', label: 'Tagihan, Kontrak & Lisensi', icon: FileCheck2, module: 'website', superAdminOnly: true },

@@ -165,3 +165,28 @@
 - **Agenda Lanjutan Sesi Berikutnya (Belum Selesai):**
   - **Bug Simulasi Front-Office (`Buka Simulasi` / `?app_id=...`):** Memeriksa komponen front-office (`Beranda.jsx` / `PublicLayout.jsx` / query tabel `ProfilDesa` & `WebsiteSetting` publik) yang masih mengarahkan seluruh link simulasi front-office (`3217082005` Tagog Apu, `3217082001` Kertamulya) ke tampilan desa **Cempaka Mekar (`3217082004`)**.
   - **Deploy Final Production:** Menjalankan `npx wrangler deploy --config wrangler.jsonc` ke `kelola-desa-official` setelah bug simulasi front-office teratasi dan terverifikasi di Staging.
+
+---
+
+## Pembaruan Sesi — 7 Desember 2026 (Landing Page Official Gov & Penyelarasan Modul)
+
+### 1. Identitas & Aset Visual Resmi
+- **Brand Utama:** `KELOLA DESA ID` (`kelola-desa.id`) menggunakan logo bulat transparan (`/logo-kelola-desa.png`) dan favicon khusus (`/favicon-32x32.png`, `/apple-touch-icon.png`).
+- **Perusahaan Pengembang:** `PT Cinta Karya Kita (PT CKK)` dengan logo `/logo-pt-ckk.png` dan sub-judul resmi *"Mitra Solusi Transformasi Digital Desa & Kabupaten di Indonesia"* (ditampilkan pada bagian kontak, *footer*, dan kop surat proposal penawaran, serta tidak dicantumkan di *Hero Section*).
+
+### 2. Halaman Official Versi Tata Kelola Pemerintahan Desa (`src/pages/GovLandingPage.jsx`)
+- **Status Default:** Ditetapkan sebagai tampilan halaman utama bawaan (`landing_version: 'gov'`) pada `src/lib/saasCmsConfig.js` dan dapat diganti sewaktu-waktu melalui `/admin/cms-saas` (`SaasCmsAdmin.jsx`).
+- **Hero Section Mewah & Interaktif:** Latar *Deep Royal Navy* dengan *badge* **One-Stop Solution Tata Kelola Pemerintahan & Penguatan Ekosistem .desa.id**, serta kartu pratinjau kanan dengan **3 tab interaktif** (`Meja Perangkat`, `Portal Warga`, `Transparansi`).
+- **Arsitektur Sinergi (3 Kartu):**
+  1. *Mesin Kerja Kelola Desa ID* (Ruang Kerja Digital Perangkat Desa — Kades, Sekdes, Kaur, Kasi, Kadus dengan MFA & SSL).
+  2. *Output Otomatis Portal Warga* (Transparansi & Layanan Mandiri — Layanan SUKET ber-QR, APBDes, aspirasi, UMKM).
+  3. *Penguat Fungsi Website Resmi Desa* (*Complementary service layer* terintegrasi yang memperkaya website `.desa.id` eksisting tanpa menggantikannya).
+- **Katalog 20 Modul & Dukungan Operasional:** Disusun dalam **5 Pilar Tata Kelola Pemerintahan Desa** ditambah **1 Kartu Dukungan Teknis & Helpdesk Terpadu** (simetris 3 × 2).
+- **Sitemap Lengkap Ekosistem KELOLA DESA ID:** Diagram pohon (*Tree Hierarchy*) 4 lapis (`01 Portal Official`, `02 Ruang Simulasi`, `03 Output Portal Warga`, `04 Panel Admin & Keamanan`).
+- **Skema Pengadaan On-Premise Pemerintah:** Fokus khusus proyek pemerintah (*On-Premise Pemerintah Desa* & *On-Premise Multi-Desa Pemerintah Kabupaten / Diskominfo / Dinas PMD*) tanpa mencantumkan daftar harga maupun rincian modul SaaS.
+- **Formulir Pengajuan & Koneksi WhatsApp:** Terhubung otomatis ke database prospek Super User (`createSaasLead`) dan tautan WhatsApp resmi CMS (`https://wa.me{cms.whatsapp_number}?text=...`), dilengkapi 6 kategori instansi pada tab **Pendaftaran Mitra Wilayah**.
+
+### 3. Penyelarasan Kendali Pusat Super User
+- **Generator Penawaran Resmi PDF (`src/pages/admin/ProposalGeneratorAdmin.jsx`):** Menggunakan logo `/logo-pt-ckk.png`, narasi *One-Stop Solution* & **Layanan SUKET**, serta otomatis menyembunyikan rincian harga dan daftar modul saat model **On-Premise** dipilih.
+- **Manajemen Modul Klien (`src/pages/admin/ManajemenModulAdmin.jsx`):** Label `Layanan Surat` diseragamkan menjadi **`Layanan SUKET`** dan setiap modul dilengkapi keterangan **`[PIC: Jabatan Perangkat Desa]`**.
+- **Aturan Deployment:** Seluruh perubahan dikerjakan dan diverifikasi *build* di lokal (`/Users/macpro-2014/Documents/kelola_desa_id/Code`) sebelum izin *deploy* ke Cloudflare Workers.

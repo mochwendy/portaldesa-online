@@ -6,6 +6,7 @@ export const DEFAULT_SAAS_CMS = {
   hero_badge: 'Arsitektur Sistem Patuh Regulasi & Standar Tata Kelola Desa Nasional',
   packages: SAAS_PACKAGES,
   patch_notes: SAAS_PATCH_NOTES,
+  landing_version: 'gov',
 };
 
 export async function getSaasCmsConfig() {
@@ -56,4 +57,9 @@ export async function saveSaasCmsConfig(configPayload, existingRowId = null) {
     .insert({ id: crypto.randomUUID(), data: payload })
     .select()
     .single();
+}
+
+export function getLandingPageVersion(config) {
+  if (!config) config = DEFAULT_SAAS_CMS;
+  return config.landing_version || 'gov';
 }

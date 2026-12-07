@@ -1,0 +1,911 @@
+import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  Building2, Users, Globe2, CheckCircle2, ArrowRight,
+  MessageSquare, ShieldCheck, Layers, PhoneCall,
+  Check, X, FileText, Wallet, Landmark, BarChart3,
+  TrendingUp, Mail, MapPin, Megaphone, ShoppingBag,
+  Briefcase, Shield, Target, Sparkles, BookOpen, Lock
+} from 'lucide-react';
+import LicenseVerifyWidget from '../components/saas/LicenseVerifyWidget';
+import { createSaasLead } from '../lib/saasLeads';
+import { DEFAULT_SAAS_CMS, getSaasCmsConfig } from '../lib/saasCmsConfig';
+import masterDesaKemendagri from '../data/masterDesaKemendagri';
+
+const PERANGKAT_ROLES = [
+  {
+    id: 'kades',
+    label: 'Kepala Desa',
+    badge: 'KADES',
+    title: 'Kendali Eksekutif & Persetujuan Digital Jarak Jauh',
+    summary: 'Memantau ringkasan kinerja pemerintahan desa, realisasi APBDes, dan persetujuan dokumen strategis dari satu dashboard.',
+    items: [
+      { label: 'Dashboard Eksekutif Desa', icon: BarChart3 },
+      { label: 'Approval Surat & Dokumen', icon: FileText },
+      { label: 'Monitoring Serapan APBDes', icon: TrendingUp },
+      { label: 'Pantauan Aspirasi Warga', icon: MessageSquare },
+    ]
+  },
+  {
+    id: 'sekdes',
+    label: 'Sekretaris Desa',
+    badge: 'SEKDES',
+    title: 'Koordinator Administrasi & Sinkronisasi Antar-Urusan',
+    summary: 'Mengawal tertib administrasi harian, verifikasi draf surat, serta penyelarasan dokumen perencanaan dan pelaporan desa.',
+    items: [
+      { label: 'Verifikasi Berjenjang Surat', icon: FileText },
+      { label: 'Koordinasi Kaur & Kasi', icon: Users },
+      { label: 'Penyelarasan RKPDes & APBDes', icon: Target },
+      { label: 'Kontrol Pengumuman Resmi', icon: Megaphone },
+    ]
+  },
+  {
+    id: 'kaur_keu',
+    label: 'Kaur Keuangan & Perencanaan',
+    badge: 'KEUANGAN & PERENCANAAN',
+    title: 'Perencanaan Pembangunan & Transparansi APBDes Real-Time',
+    summary: 'Mencatat usulan musyawarah dusun dan realisasi anggaran yang otomatis terpublikasi sebagai infografis transparan warga.',
+    items: [
+      { label: 'Transparansi APBDes Otomatis', icon: Wallet },
+      { label: 'Usulan Pembangunan (Musdus)', icon: Target },
+      { label: 'Realisasi Fisik & Anggaran', icon: TrendingUp },
+      { label: 'Baliho Digital APBDes', icon: BarChart3 },
+    ]
+  },
+  {
+    id: 'kaur_tu',
+    label: 'Kaur Tata Usaha & Umum',
+    badge: 'TATA USAHA & UMUM',
+    title: 'Tertib Aset Desa, Tanah Kas Desa & Profil SOTK',
+    summary: 'Mendigitalkan pencatatan kekayaan milik desa, data struktur perangkat desa, dan tata kelola administrasi perkantoran.',
+    items: [
+      { label: 'Inventarisasi Aset & Tanah Kas', icon: Briefcase },
+      { label: 'Struktur & Profil Perangkat', icon: Building2 },
+      { label: 'Identitas & Profil Desa', icon: Globe2 },
+      { label: 'Direktori Nomor Darurat', icon: PhoneCall },
+    ]
+  },
+  {
+    id: 'kasi_pem',
+    label: 'Kasi Pemerintahan, Kesra & Pelayanan',
+    badge: 'PELAYANAN & KESRA',
+    title: 'Basis Data Penduduk Terpusat & Layanan SUKET Ber-QR',
+    summary: 'Memproses permohonan surat warga secara cepat berbasis satu data kependudukan serta penyaluran bansos tepat sasaran.',
+    items: [
+      { label: 'Data Penduduk Terpusat', icon: Users },
+      { label: 'Layanan SUKET & QR Verifikasi', icon: FileText },
+      { label: 'Manajemen Bantuan Sosial', icon: Shield },
+      { label: 'Tindak Lanjut Aspirasi Warga', icon: MessageSquare },
+    ]
+  },
+  {
+    id: 'kadus',
+    label: 'Kepala Dusun & Kelembagaan',
+    badge: 'KEWILAYAHAN',
+    title: 'Usulan Kewilayahan & Pemberdayaan UMKM Lokal',
+    summary: 'Menghubungkan aspirasi tingkat dusun/RT/RW dan potensi pelaku usaha desa langsung ke meja kerja pemerintah desa.',
+    items: [
+      { label: 'Input Usulan Musyawarah Dusun', icon: MapPin },
+      { label: 'Laporan Kondisi Lapangan', icon: MessageSquare },
+      { label: 'Katalog UMKM & BUMDes', icon: ShoppingBag },
+      { label: 'Sinergi Kegiatan Warga', icon: Users },
+    ]
+  },
+  {
+    id: 'warga',
+    label: 'Masyarakat / Warga Desa',
+    badge: 'OUTPUT PORTAL WARGA',
+    title: 'Layanan Mandiri 24/7 & Transparansi Informasi Publik',
+    summary: 'Warga menikmati langsung hasil kerja perangkat desa melalui kemudahan surat daring, notifikasi WhatsApp, dan keterbukaan anggaran.',
+    items: [
+      { label: 'Ajukan & Unduh Surat Mandiri', icon: FileText },
+      { label: 'Notifikasi Status WhatsApp', icon: PhoneCall },
+      { label: 'Cek Realisasi APBDes & Proyek', icon: BarChart3 },
+      { label: 'Etalase UMKM & Kirim Aspirasi', icon: ShoppingBag },
+    ]
+  }
+];
+
+const FIVE_PILLARS = [
+  {
+    code: 'Pilar 01 • Tata Pemerintahan',
+    title: 'Pemerintahan & Kependudukan',
+    pic: 'Kades, Sekdes, Kaur TU & Kasi Pemerintahan',
+    modules: ['Dashboard Eksekutif Desa', 'Data Penduduk Terpusat', 'Profil & Wilayah Desa', 'Struktur Perangkat Desa']
+  },
+  {
+    code: 'Pilar 02 • Pelayanan Publik',
+    title: 'Layanan Warga & Partisipasi',
+    pic: 'Kasi Pelayanan & Perangkat Kewilayahan',
+    modules: ['Layanan SUKET Digital + QR', 'Aspirasi & Pengaduan Warga', 'Direktori Nomor Darurat Desa']
+  },
+  {
+    code: 'Pilar 03 • Perencanaan & Keuangan',
+    title: 'APBDes & Pembangunan Desa',
+    pic: 'Sekdes, Kaur Keuangan, Kaur Perencanaan & Kadus',
+    modules: ['Usulan Pembangunan (Musdus)', 'Realisasi Pembangunan Fisik', 'Transparansi APBDes Real-Time']
+  },
+  {
+    code: 'Pilar 04 • Kesejahteraan & Aset',
+    title: 'Bansos, Aset & Ekonomi Desa',
+    pic: 'Kasi Kesra, Kaur Umum & Pengurus BUMDes',
+    modules: ['Manajemen Bantuan Sosial', 'Inventaris Aset & Tanah Kas', 'Katalog UMKM & BUMDes']
+  },
+  {
+    code: 'Pilar 05 • Portal & Keamanan',
+    title: 'Publikasi & Kendali Sistem',
+    pic: 'Admin Sistem Desa (ADM) & Operator',
+    modules: ['Berita Desa', 'Pengumuman Resmi', 'Integrasi WhatsApp Gateway', 'Pengaturan Menu Portal', 'Pengaturan Aplikasi & Kop', 'Pengaturan Grup Pengguna', 'Pengaturan Akun Pengguna']
+  },
+  {
+    code: 'Dukungan Operasional • Helpdesk Terpadu',
+    title: 'Dukungan Teknis & Helpdesk',
+    pic: 'Tim Pendamping Pusat & Admin Desa',
+    modules: ['Tiket Helpdesk Langsung dari Aplikasi', 'Pelacakan Status & Riwayat Solusi', 'Bimbingan Teknis Perangkat Desa', 'Pemeliharaan & Pembaruan Berkala']
+  }
+];
+
+export default function GovLandingPage() {
+  const [activeRole, setActiveRole] = useState('kades');
+  const [heroTab, setHeroTab] = useState('perangkat');
+  const [cms, setCms] = useState(DEFAULT_SAAS_CMS);
+  const [formMode, setFormMode] = useState('demo');
+  const [searchDesa, setSearchDesa] = useState('');
+  const [selectedDesa, setSelectedDesa] = useState(null);
+  const [formData, setFormData] = useState({
+    nama: '', jabatan: 'Kepala Desa', whatsapp: '', wilayah: '', paket: 'on_premise_desa', kategoriMitra: 'pemerintah-daerah', catatan: ''
+  });
+  const [submitting, setSubmitting] = useState(false);
+  const [submittedSuccess, setSubmittedSuccess] = useState(false);
+
+  useEffect(() => {
+    getSaasCmsConfig().then((r) => setCms(r.data));
+  }, []);
+
+  const filteredDesa = searchDesa.trim().length >= 2
+    ? masterDesaKemendagri.filter(
+        (d) => d.nama_desa?.toLowerCase().includes(searchDesa.toLowerCase())
+      ).slice(0, 5)
+    : [];
+
+  const activeRoleObj = PERANGKAT_ROLES.find((r) => r.id === activeRole) || PERANGKAT_ROLES[0];
+
+  const [waRedirectUrl, setWaRedirectUrl] = useState('');
+
+  const handleSubmitForm = async (e) => {
+    e.preventDefault();
+    setSubmitting(true);
+    const wilayahText = selectedDesa
+      ? `${selectedDesa.nama_desa}${selectedDesa.kecamatan ? `, Kec. ${selectedDesa.kecamatan}` : ''}`
+      : formData.wilayah;
+
+    const jenisLabel = formMode === 'mitra' ? 'Pendaftaran Mitra Wilayah' : 'Permohonan Demo & Penawaran Desa';
+    const peranLabel = formMode === 'mitra' ? `Kategori: ${formData.kategoriMitra}` : `Jabatan: ${formData.jabatan}`;
+
+    await createSaasLead({
+      jenis: formMode,
+      nama: formMode === 'mitra' ? formData.nama : `${formData.nama} (${formData.jabatan})`,
+      whatsapp: formData.whatsapp,
+      wilayah: wilayahText,
+      paket: formMode === 'mitra' ? formData.kategoriMitra : formData.paket,
+      catatan: formData.catatan,
+    });
+
+    const targetWa = (cms.whatsapp_number || '6281313768569').replace(/[^0-9]/g, '');
+    const waMessage = [
+      `Halo Tim PT Cinta Karya Kita (KELOLA DESA ID),`,
+      `Saya mengajukan *${jenisLabel}* melalui portal official:`,
+      `• Nama: ${formData.nama}`,
+      `• ${peranLabel}`,
+      `• Wilayah: ${wilayahText}`,
+      `• No. WhatsApp: ${formData.whatsapp}`,
+      formData.catatan ? `• Catatan: ${formData.catatan}` : '',
+    ].filter(Boolean).join('\n');
+
+    const url = `https://wa.me/${targetWa}?text=${encodeURIComponent(waMessage)}`;
+    setWaRedirectUrl(url);
+    setSubmitting(false);
+    setSubmittedSuccess(true);
+  };
+
+  return (
+    <div id="beranda" className="min-h-screen bg-slate-50 text-slate-800">
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200/80">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <img src="/logo-kelola-desa.png" alt="Logo Kelola Desa ID" className="w-10 h-10 rounded-full object-cover shadow-sm" />
+            <div>
+              <div className="font-extrabold text-slate-900 tracking-tight leading-none">KELOLA DESA ID</div>
+              <div className="text-[11px] font-medium text-slate-500 mt-0.5">Tata Kelola Informasi &amp; Layanan Digital Desa</div>
+            </div>
+          </div>
+
+          <nav className="hidden lg:flex items-center gap-5 text-xs font-semibold text-slate-600">
+            <a href="#sinergi" className="hover:text-blue-700">Sinergi .desa.id</a>
+            <a href="#perangkat" className="hover:text-blue-700">Tupoksi Perangkat</a>
+            <a href="#modul" className="hover:text-blue-700">20 Modul</a>
+            <a href="#implementasi" className="hover:text-blue-700">Alur Kerjasama</a>
+            <a href="#sitemap" className="hover:text-blue-700">Sitemap</a>
+            <a href="#paket" className="hover:text-blue-700">Paket Layanan</a>
+          </nav>
+
+          <div className="flex items-center gap-2">
+            <Link to="/login" className="hidden sm:inline-flex px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+              Login Operator
+            </Link>
+            <a href="#kontak" onClick={() => setFormMode('demo')} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-700 text-white text-xs font-semibold hover:bg-blue-800 shadow-sm">
+              Ajukan Demo <ArrowRight className="w-3.5 h-3.5" />
+            </a>
+          </div>
+        </div>
+      </header>
+
+      {/* Hero Section + Live Status Panel */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-slate-950 via-blue-950 to-slate-900 text-white border-b border-blue-900/50 py-14 lg:py-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 grid lg:grid-cols-12 gap-10 items-center">
+          <div className="lg:col-span-7 space-y-6">
+            <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-blue-500/25 border border-amber-300/50 text-amber-200 text-sm sm:text-base font-extrabold shadow-sm">
+              <ShieldCheck className="w-4 h-4 text-blue-700" />
+              <span>One-Stop Solution Tata Kelola Pemerintahan &amp; Penguatan Ekosistem .desa.id</span>
+            </div>
+
+            <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-white tracking-tight leading-[1.15]">
+              <span className="text-amber-300">KELOLA DESA ID:</span> Platform Terpadu Tata Kelola &amp; Layanan Digital Pemerintah Desa
+            </h1>
+
+            <p className="text-base sm:text-lg text-slate-200 leading-relaxed">
+              <strong className="text-white">Bukan sekadar website profil desa.</strong> Platform ini adalah <strong className="text-sky-300">mesin kerja harian</strong> bagi Kepala Desa, Sekretaris Desa, seluruh Kaur &amp; Kasi, serta Kepala Dusun dalam menjalankan tupoksinya - secara otomatis menghasilkan <strong className="text-white">Portal Transparansi &amp; Layanan Digital Warga secara real-time</strong> yang dapat <strong className="text-amber-200">terintegrasi dengan halus ke website desa Anda</strong>.
+            </p>
+
+            <div className="flex flex-col sm:flex-row gap-3 pt-1">
+              <a href="#kontak" onClick={() => setFormMode('demo')} className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-amber-400 text-slate-950 text-sm font-extrabold hover:bg-amber-300 shadow-lg">
+                Ajukan Demo Pemerintahan Desa <ArrowRight className="w-4 h-4" />
+              </a>
+              <a href="#perangkat" className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-white/10 border border-white/20 text-white text-sm font-bold hover:bg-white/15">
+                Lihat Alur Kerja Perangkat
+              </a>
+            </div>
+
+            <div className="grid grid-cols-3 gap-4 pt-5 border-t border-white/15">
+              <div>
+                <div className="text-xl sm:text-2xl font-extrabold text-amber-300">100%</div>
+                <div className="text-xs text-slate-300 mt-0.5">Kemandirian Data &amp; Modul Desa</div>
+              </div>
+              <div>
+                <div className="text-xl sm:text-2xl font-extrabold text-sky-300">SSL &amp; MFA</div>
+                <div className="text-xs text-slate-300 mt-0.5">Keamanan Berlapis &amp; Privasi NIK</div>
+              </div>
+              <div>
+                <div className="text-xl sm:text-2xl font-extrabold text-white">20 Modul</div>
+                <div className="text-xs text-slate-300 mt-0.5">Terpadu Seluruh Tupoksi Perangkat</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Live Status Panel with 3 Interactive Tabs */}
+          <div className="lg:col-span-5">
+            <div className="bg-slate-900 rounded-3xl border border-slate-800 shadow-2xl overflow-hidden text-white">
+              {/* Browser Window Top Bar */}
+              <div className="px-4 py-3 bg-slate-950 border-b border-slate-800 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-rose-500" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
+                </div>
+                <div className="px-3 py-1 rounded-lg bg-slate-900 border border-slate-800 text-[11px] text-slate-300 font-medium truncate">
+                  portal.namadesa.desa.id
+                </div>
+                <span className="px-2 py-0.5 rounded bg-blue-600/30 border border-blue-500/40 text-[10px] font-extrabold text-blue-300">
+                  LIVE
+                </span>
+              </div>
+
+              {/* 3 Interactive Tabs */}
+              <div className="p-4 pb-0">
+                <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-slate-950 border border-slate-800 text-[11px] font-bold">
+                  <button
+                    type="button"
+                    onClick={() => setHeroTab('perangkat')}
+                    className={`py-2 px-2 rounded-xl transition-all ${heroTab === 'perangkat' ? 'bg-blue-600 text-white shadow' : 'text-slate-400 hover:text-white'}`}
+                  >
+                    Meja Perangkat
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setHeroTab('warga')}
+                    className={`py-2 px-2 rounded-xl transition-all ${heroTab === 'warga' ? 'bg-blue-600 text-white shadow' : 'text-slate-400 hover:text-white'}`}
+                  >
+                    Portal Warga
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setHeroTab('transparansi')}
+                    className={`py-2 px-2 rounded-xl transition-all ${heroTab === 'transparansi' ? 'bg-blue-600 text-white shadow' : 'text-slate-400 hover:text-white'}`}
+                  >
+                    Transparansi
+                  </button>
+                </div>
+              </div>
+
+              {/* Tab Content Box */}
+              <div className="p-4 space-y-3.5">
+                <div className="p-4 rounded-2xl bg-slate-800/70 border border-slate-700/80 space-y-3">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-bold text-blue-300">
+                      {heroTab === 'perangkat' && 'Ruang Kerja Tupoksi Perangkat'}
+                      {heroTab === 'warga' && 'Output Layanan Mandiri Warga'}
+                      {heroTab === 'transparansi' && 'Akuntabilitas & Keamanan Data'}
+                    </span>
+                    <span className="px-2.5 py-0.5 rounded-full bg-blue-500/20 border border-blue-400/30 text-[10px] font-bold text-blue-200">
+                      {heroTab === 'perangkat' && '7 Grup RBAC'}
+                      {heroTab === 'warga' && 'Aktif 24/7'}
+                      {heroTab === 'transparansi' && 'Verified'}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5 text-xs">
+                    {({
+                      perangkat: [
+                        { label: 'Alur Disposisi & Surat', value: 'Berjenjang Digital' },
+                        { label: 'Basis Data Penduduk', value: 'Satu Data Terpusat' },
+                        { label: 'APBDes & Aset Desa', value: 'Tercatat Real-Time' },
+                        { label: 'Notifikasi Otomatis', value: 'WhatsApp Gateway' },
+                      ],
+                      warga: [
+                        { label: 'Permohonan Surat Online', value: 'Verifikasi QR Code' },
+                        { label: 'Kanal Aspirasi Warga', value: 'Laporan Berfoto' },
+                        { label: 'Katalog UMKM & BUMDes', value: 'Etalase Lokal' },
+                        { label: 'Berita & Nomor Darurat', value: 'Akses Cepat HP' },
+                      ],
+                      transparansi: [
+                        { label: 'Publikasi APBDes', value: 'Infografis Real-Time' },
+                        { label: 'Realisasi Pembangunan', value: 'Progres & Foto Fisik' },
+                        { label: 'Keamanan Akun Admin', value: 'SSL & MFA Aktif' },
+                        { label: 'Privasi Data Warga', value: 'Sensor NIK Otomatis' },
+                      ],
+                    }[heroTab]).map((card) => (
+                      <div key={card.label} className="p-3 rounded-xl bg-slate-900/90 border border-slate-700/70">
+                        <div className="text-[10px] text-slate-400">{card.label}</div>
+                        <div className="font-extrabold text-white mt-1 text-xs">{card.value}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Bottom Bar */}
+                <div className="px-4 py-3 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-3">
+                  <div className="text-xs">
+                    <div className="font-bold text-white">Terintegrasi Domain .desa.id</div>
+                    <div className="text-[11px] text-slate-400">Berdampingan tanpa menghapus web lama</div>
+                  </div>
+                  <a href="#kontak" onClick={() => setFormMode('demo')} className="shrink-0 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-bold text-white">
+                    Ajukan Demo
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Sinergi Website Resmi .desa.id / SIDEKA-NG */}
+      <section id="sinergi" className="py-16 bg-white border-b border-slate-200/80">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-10">
+          <div className="max-w-3xl mx-auto text-center space-y-3">
+            <div className="text-xs font-extrabold uppercase tracking-wider text-blue-700">Arsitektur Terpadu &amp; Mandiri</div>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+              Memperkuat Ekosistem Digital dan Website Desa Anda Secara Mandiri
+            </h2>
+            <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+              <strong>Kelola Desa ID</strong> dirancang bukan untuk menggantikan Website Resmi Desa, melainkan hadir sebagai <strong>mesin kerja digital internal</strong> untuk seluruh perangkat desa dan sekaligus menghadirkan <strong>portal digital transparansi dan pelayanan warga secara real-time</strong> sebagai penguat (<em>complementary service layer</em>) untuk melengkapi dan memperkaya fungsi website resmi milik desa Anda.
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-6">
+            <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
+              <div className="text-xs font-extrabold text-blue-700">1. Mesin Kerja Kelola Desa ID</div>
+              <h3 className="text-base font-bold text-slate-900">Ruang Kerja Digital Perangkat Desa</h3>
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                Membantu Kades, Sekdes, Kaur, Kasi, dan Kadus menjalankan tugas serta fungsi hariannya secara digital dan terpadu dengan keamanan MFA &amp; SSL.
+              </p>
+            </div>
+            <div className="p-6 rounded-2xl bg-blue-50/60 border border-blue-200 space-y-2">
+              <div className="text-xs font-extrabold text-blue-700">2. Output Otomatis Portal Warga</div>
+              <h3 className="text-base font-bold text-slate-900">Transparansi &amp; Layanan Mandiri</h3>
+              <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                Hasil kerja perangkat langsung tersaji real-time menjadi layanan SUKET online ber-QR, infografis APBDes, aspirasi warga, dan etalase UMKM.
+              </p>
+            </div>
+            <div className="p-6 rounded-2xl bg-slate-900 text-white space-y-2">
+              <div className="text-xs font-extrabold text-blue-300">3. Penguat Fungsi Website Resmi Desa</div>
+              <h3 className="text-base font-bold">Memperkaya Fitur Website Desa</h3>
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                Website resmi desa (.desa.id) Anda tetap berjalan, sementara portal layanan mandiri Kelola Desa ID hadir sebagai complementary service layer terintegrasi untuk melengkapi layanan interaktif.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Matriks Tupoksi 7 Struktur Perangkat Desa */}
+      <section id="perangkat" className="py-16 bg-slate-50 border-b border-slate-200/80">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-8">
+          <div className="max-w-3xl mx-auto text-center space-y-2">
+            <div className="text-xs font-extrabold uppercase tracking-wider text-blue-700">Sinergi Seluruh Struktur Pemerintahan</div>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+              Ruang Kerja Sesuai Tupoksi Setiap Perangkat Desa
+            </h2>
+            <p className="text-sm sm:text-base text-slate-600">
+              Pilih peran di bawah untuk melihat bagaimana Kelola Desa ID mempermudah pekerjaan harian tiap struktur desa.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap justify-center gap-2">
+            {PERANGKAT_ROLES.map((r) => (
+              <button
+                key={r.id}
+                type="button"
+                onClick={() => setActiveRole(r.id)}
+                className={`px-4 py-2 rounded-xl text-xs font-bold border transition-all ${
+                  activeRole === r.id
+                    ? 'bg-blue-700 text-white border-blue-700 shadow-sm'
+                    : 'bg-white text-slate-700 border-slate-200 hover:border-blue-300'
+                }`}
+              >
+                {r.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-sm">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-slate-100">
+              <div>
+                <span className="inline-block px-3 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-extrabold">
+                  PERAN: {activeRoleObj.badge}
+                </span>
+                <h3 className="mt-2 text-xl sm:text-2xl font-extrabold text-slate-900">{activeRoleObj.title}</h3>
+                <p className="mt-1.5 text-sm text-slate-600 max-w-3xl">{activeRoleObj.summary}</p>
+              </div>
+              <a href="#kontak" onClick={() => setFormMode('demo')} className="shrink-0 inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800">
+                Simulasikan Peran Ini <ArrowRight className="w-4 h-4" />
+              </a>
+            </div>
+            <div className="mt-6 grid sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+              {activeRoleObj.items.map((it) => (
+                <div key={it.label} className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center shrink-0">
+                    <it.icon className="w-4 h-4" />
+                  </div>
+                  <span className="text-xs sm:text-sm font-bold text-slate-800">{it.label}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Katalog 20 Modul dalam 5 Pilar */}
+      <section id="modul" className="py-16 bg-white border-b border-slate-200/80">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-10">
+          <div className="max-w-3xl mx-auto text-center space-y-2">
+            <div className="text-xs font-extrabold uppercase tracking-wider text-blue-700">Arsitektur 20 Modul Terpadu</div>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+              5 Pilar Tata Kelola &amp; Dukungan Operasional Desa
+            </h2>
+            <p className="text-sm sm:text-base text-slate-600">
+              Seluruh 20 modul pemerintahan desa terintegrasi dalam satu basis data terpusat, dilengkapi kanal Helpdesk &amp; pendampingan teknis berkelanjutan.
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {FIVE_PILLARS.map((p, idx) => (
+              <div key={idx} className="rounded-2xl border border-slate-200/90 bg-slate-50/70 p-6 flex flex-col justify-between">
+                <div>
+                  <div className="text-xs font-extrabold text-blue-700">{p.code}</div>
+                  <h3 className="mt-1 text-lg font-extrabold text-slate-900">{p.title}</h3>
+                  <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-semibold text-slate-600">
+                    <Users className="w-3.5 h-3.5 text-blue-600" /> {p.pic}
+                  </div>
+                  <ul className="mt-4 pt-4 border-t border-slate-200/80 space-y-2">
+                    {p.modules.map((m) => (
+                      <li key={m} className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-800">
+                        <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0" />
+                        <span>{m}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Alur Implementasi 4 Tahap */}
+      <section id="implementasi" className="py-16 bg-slate-50 border-b border-slate-200/80">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-10">
+          <div className="max-w-3xl mx-auto text-center space-y-2">
+            <div className="text-xs font-extrabold uppercase tracking-wider text-blue-700">Tahapan Penerapan Mudah</div>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+              Alur Implementasi &amp; Kerjasama Pemerintah Desa
+            </h2>
+            <p className="text-sm sm:text-base text-slate-600">
+              Pendampingan terstruktur dari tim teknis <strong>PT Cinta Karya Kita</strong> hingga seluruh perangkat siap beroperasi penuh.
+            </p>
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {[
+              { step: '01', title: 'Konsultasi & Pemetaan', desc: 'Diskusi kebutuhan layanan SUKET, struktur perangkat desa, APBDes, dan kesiapan domain .desa.id.' },
+              { step: '02', title: 'Kustomisasi Domain & Modul', desc: 'Penyesuaian identitas visual desa, kop surat otomatis, aktivasi 20 modul, serta SSL & MFA.' },
+              { step: '03', title: 'Bimbingan Teknis Perangkat', desc: 'Pelatihan praktis bagi Sekdes, Kaur, Kasi, dan Admin Desa dalam mengoperasikan ruang kerja.' },
+              { step: '04', title: 'Go-Live, BAST & Pendampingan', desc: 'Peluncuran resmi portal layanan warga, Berita Acara Serah Terima (BAST), dan dukungan teknis.' }
+            ].map((item) => (
+              <div key={item.step} className="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm space-y-3">
+                <div className="w-9 h-9 rounded-xl bg-blue-700 text-white font-extrabold text-xs flex items-center justify-center">
+                  {item.step}
+                </div>
+                <h3 className="text-base font-extrabold text-slate-900">{item.title}</h3>
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{item.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Sitemap Ekosistem 4 Lapis (Tree Hierarchy) */}
+      <section id="sitemap" className="py-16 bg-white border-b border-slate-200/80">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+          <div className="max-w-3xl mx-auto text-center space-y-2">
+            <div className="inline-flex px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-[11px] font-extrabold uppercase tracking-wider text-blue-700">
+              Arsitektur Informasi &amp; Navigasi
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+              Sitemap Lengkap Ekosistem KELOLA DESA ID
+            </h2>
+            <p className="text-sm text-slate-600">
+              Pemetaan struktur menyeluruh portal informasi resmi, ruang simulasi terverifikasi, serta arsitektur portal desa dan meja kerja perangkat.
+            </p>
+          </div>
+
+          {/* Root Node */}
+          <div className="mt-10 flex justify-center">
+            <div className="px-7 py-4 rounded-2xl bg-slate-900 text-white shadow-lg border border-slate-800 text-center">
+              <div className="text-[10px] font-extrabold uppercase tracking-widest text-amber-300">
+                Root Ekosistem Kelola Desa ID
+              </div>
+              <div className="text-sm sm:text-base font-extrabold mt-0.5">https://kelola-desa.id</div>
+              <div className="text-[11px] text-slate-300 mt-0.5">Sistem Operasi Tata Kelola Pemerintahan Desa</div>
+            </div>
+          </div>
+
+          {/* Tree Connector Lines (Desktop) */}
+          <div className="hidden lg:block max-w-5xl mx-auto">
+            <div className="mx-auto w-0.5 h-6 bg-slate-300" />
+            <div className="border-t-2 border-slate-300 mx-16" />
+            <div className="grid grid-cols-4">
+              <div className="flex justify-center"><div className="w-0.5 h-6 bg-slate-300" /></div>
+              <div className="flex justify-center"><div className="w-0.5 h-6 bg-slate-300" /></div>
+              <div className="flex justify-center"><div className="w-0.5 h-6 bg-slate-300" /></div>
+              <div className="flex justify-center"><div className="w-0.5 h-6 bg-slate-300" /></div>
+            </div>
+          </div>
+          <div className="mt-4 lg:mt-0 grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {[
+              {
+                num: '01',
+                title: 'Portal Official',
+                sub: 'kelola-desa.id',
+                dark: false,
+                rows: [
+                  ['Beranda Utama', '#beranda'],
+                  ['Arsitektur Sinergi', '#sinergi'],
+                  ['Tupoksi Perangkat', '#perangkat'],
+                  ['20 Modul (5 Pilar)', '#modul'],
+                  ['Alur Kerjasama', '#implementasi'],
+                  ['Form Pengajuan', '#kontak'],
+                ]
+              },
+              {
+                num: '02',
+                title: 'Ruang Simulasi',
+                sub: 'Akses Demo Terjadwal',
+                dark: false,
+                rows: [
+                  ['Meja Kerja Perangkat', 'Kades–Kadus'],
+                  ['Simulasi Layanan SUKET', '/layanan-surat'],
+                  ['Simulasi Cek QR Surat', '/verifikasi-surat'],
+                  ['Simulasi APBDes', '/transparansi-apbdes'],
+                  ['Simulasi Katalog UMKM', '/marketplace-umkm'],
+                  ['Login Operator', '/login'],
+                ]
+              },
+              {
+                num: '03',
+                title: 'Output Portal Warga',
+                sub: '[namadesa].desa.id',
+                dark: false,
+                rows: [
+                  ['Profil & Perangkat Desa', '/profil-desa'],
+                  ['Berita & Pengumuman', '/berita'],
+                  ['Ajukan & Unduh SUKET', '/unduh-surat'],
+                  ['APBDes & Realisasi Fisik', '/transparansi-apbdes'],
+                  ['Daftar Mandiri UMKM', '/daftar-umkm'],
+                  ['Aspirasi & Darurat', '/aspirasi'],
+                ]
+              },
+              {
+                num: '04',
+                title: 'Panel Admin & Keamanan',
+                sub: '/admin & Security',
+                dark: true,
+                rows: [
+                  ['Dashboard Eksekutif', '/admin'],
+                  ['Autentikasi Ganda (MFA)', '/mfa'],
+                  ['7 Grup Hak Akses', '/admin/pengguna'],
+                  ['Verifikasi & QR SUKET', '/admin/surat'],
+                  ['Input APBDes & Aset', '/admin/keuangan'],
+                  ['Helpdesk & Bantuan', '/admin/helpdesk-klien'],
+                ]
+              }
+            ].map((col) => (
+              <div key={col.num} className={`rounded-2xl border p-4 shadow-sm ${col.dark ? 'bg-slate-900 border-slate-800 text-white' : 'bg-slate-50/80 border-slate-200/90 text-slate-800'}`}>
+                <div className="flex items-center gap-2.5 pb-3 border-b border-slate-200/60">
+                  <span className={`w-7 h-7 rounded-lg text-xs font-extrabold flex items-center justify-center shrink-0 ${col.dark ? 'bg-amber-400 text-slate-950' : 'bg-blue-700 text-white'}`}>{col.num}</span>
+                  <div>
+                    <div className="text-xs font-extrabold leading-tight">{col.title}</div>
+                    <div className={`text-[11px] font-mono ${col.dark ? 'text-sky-300' : 'text-blue-700'}`}>{col.sub}</div>
+                  </div>
+                </div>
+                <div className="mt-3 space-y-2">
+                  {col.rows.map(([label, route]) => (
+                    <div key={label} className={`px-3 py-2 rounded-xl border text-[11px] flex items-center justify-between gap-2 ${col.dark ? 'bg-slate-950/80 border-slate-800' : 'bg-white border-slate-200/80'}`}>
+                      <span className="font-semibold truncate">{label}</span>
+                      <code className={`px-1.5 py-0.5 rounded text-[10px] shrink-0 ${col.dark ? 'bg-white/10 text-slate-300' : 'bg-slate-100 text-slate-500'}`}>{route}</code>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Skema Pengadaan On-Premise Pemerintah */}
+      <section id="paket" className="py-16 bg-slate-50 border-b border-slate-200/80">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-10">
+          <div className="max-w-3xl mx-auto text-center space-y-2">
+            <div className="text-xs font-extrabold uppercase tracking-wider text-blue-700">Skema Pengadaan Proyek Pemerintah</div>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+              Implementasi On-Premise Mandiri Instansi Pemerintah
+            </h2>
+            <p className="text-sm sm:text-base text-slate-600">
+              Dirancang khusus untuk kebutuhan pengadaan pemerintah dengan kedaulatan penuh atas infrastruktur server, basis data, dan domain resmi instansi.
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-2 gap-6 max-w-5xl mx-auto">
+            <div className="rounded-3xl border border-slate-200 bg-white p-7 shadow-sm flex flex-col justify-between space-y-6">
+              <div className="space-y-3">
+                <span className="inline-block px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">
+                  Tingkat Pemerintah Desa
+                </span>
+                <h3 className="text-xl font-extrabold text-slate-900">On-Premise Pemerintah Desa</h3>
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  Instalasi sistem tata kelola pada infrastruktur server atau cloud mandiri milik Pemerintah Desa, terintegrasi langsung dengan domain resmi <strong>.desa.id</strong> serta pendampingan Bimbingan Teknis perangkat desa hingga BAST.
+                </p>
+              </div>
+              <a
+                href="#kontak"
+                onClick={() => { setFormMode('demo'); setFormData({ ...formData, paket: 'on_premise_desa' }); }}
+                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-blue-700 text-white text-xs font-bold hover:bg-blue-800"
+              >
+                Ajukan Penawaran &amp; Demo Desa <ArrowRight className="w-4 h-4" />
+              </a>
+            </div>
+
+            <div className="rounded-3xl border border-blue-600 bg-white p-7 shadow-md flex flex-col justify-between space-y-6">
+              <div className="space-y-3">
+                <span className="inline-block px-3 py-1 rounded-full bg-slate-900 text-white text-xs font-bold">
+                  Tingkat Kecamatan / Kabupaten
+                </span>
+                <h3 className="text-xl font-extrabold text-slate-900">On-Premise Multi-Desa Pemerintah Daerah</h3>
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  Implementasi terpadu pada server pusat data (Data Center) Pemerintah Kabupaten, Diskominfo atau Dinas PMD untuk menyatukan tata kelola dan pelaporan seluruh desa dalam satu ekosistem kendali wilayah.
+                </p>
+              </div>
+              <a
+                href="#kontak"
+                onClick={() => { setFormMode('demo'); setFormData({ ...formData, paket: 'on_premise_kabupaten' }); }}
+                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800"
+              >
+                Konsultasi Pengadaan Daerah <ArrowRight className="w-4 h-4" />
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Kontak, Formulir Pengajuan & Verifikasi Lisensi */}
+      <section id="kontak" className="py-16 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 grid lg:grid-cols-12 gap-8 items-start">
+          {/* Kolom Kiri: Info Pengembang Resmi + Verifikasi Lisensi */}
+          <div className="lg:col-span-5 space-y-5">
+            <div className="space-y-2">
+              <div className="inline-flex px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-[11px] font-extrabold uppercase tracking-wider text-blue-700">
+                Hubungi Tim Pengembang
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                Mulai Transformasi Digital di Desa Anda
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                Konsultasikan kebutuhan digitalisasi tata kelola desa, permintaan akun demo khusus perangkat desa, maupun jadwal presentasi bersama tim <strong>PT Cinta Karya Kita</strong>.
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center gap-3.5">
+                <img src="/logo-pt-ckk.png" alt="Logo PT Cinta Karya Kita" className="w-12 h-10 rounded-xl object-contain bg-white p-1 border border-slate-200 shrink-0" />
+                <div>
+                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Pengembang Resmi</div>
+                  <div className="text-sm font-extrabold text-slate-900">PT Cinta Karya Kita (PT CKK)</div>
+                  <div className="text-xs text-slate-500">Mitra Solusi Transformasi Digital Desa &amp; Kabupaten di Indonesia</div>
+                </div>
+              </div>
+
+              <a href={`https://wa.me/${(cms.whatsapp_number || "6281313768569").replace(/[^0-9]/g, "")}?text=${encodeURIComponent('Halo Tim PT Cinta Karya Kita, kami ingin berkonsultasi mengenai sistem Kelola Desa ID.')}`} target="_blank" rel="noreferrer" className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 hover:border-blue-300 flex items-center gap-3.5 transition-colors">
+                <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center shrink-0">
+                  <PhoneCall className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Phone / WhatsApp (Fast Response)</div>
+                  <div className="text-sm font-extrabold text-blue-700">081313768569</div>
+                  <div className="text-xs text-slate-500">Klik untuk chat langsung via WhatsApp</div>
+                </div>
+              </a>
+
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                    <Mail className="w-5 h-5" />
+                  </div>
+                  <div className="truncate">
+                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Email Resmi</div>
+                    <div className="text-sm font-extrabold text-slate-900 truncate">moch.wendy@gmail.com</div>
+                  </div>
+                </div>
+                <button type="button" onClick={() => navigator.clipboard?.writeText('moch.wendy@gmail.com')} className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-100 shrink-0">
+                  Salin
+                </button>
+              </div>
+            </div>
+
+            <LicenseVerifyWidget />
+          </div>
+          {/* Kolom Kanan: Formulir Pengajuan */}
+          <div className="lg:col-span-7 bg-slate-50 rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-sm">
+            <div className="grid grid-cols-2 gap-2 p-1 bg-slate-200/70 rounded-xl text-xs font-bold mb-5">
+              <button type="button" onClick={() => { setFormMode('demo'); setSubmittedSuccess(false); }} className={`py-2.5 rounded-lg transition-all ${formMode === 'demo' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600'}`}>
+                Permohonan Demo Desa
+              </button>
+              <button type="button" onClick={() => { setFormMode('mitra'); setSubmittedSuccess(false); }} className={`py-2.5 rounded-lg transition-all ${formMode === 'mitra' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600'}`}>
+                Pendaftaran Mitra Wilayah
+              </button>
+            </div>
+
+            <h3 className="text-xl font-extrabold text-slate-900">
+              {formMode === 'demo' ? 'Formulir Pengajuan Demo & Penawaran Desa' : 'Formulir Pendaftaran Mitra Wilayah'}
+            </h3>
+            <p className="mt-1 text-xs text-slate-600">
+              Isi data berikut untuk menjadwalkan presentasi daring/luring atau meminta proposal penawaran resmi bagi instansi Anda.
+            </p>
+
+            {submittedSuccess ? (
+              <div className="mt-6 p-5 rounded-2xl bg-blue-50 border border-blue-200 text-blue-900 text-xs space-y-1">
+                <div className="font-bold text-sm flex items-center gap-2"><CheckCircle2 className="w-5 h-5 text-blue-700" /> Pengajuan Berhasil Tercatat</div>
+                <p>Data telah tersimpan di sistem dan diteruskan ke WhatsApp resmi <strong>PT Cinta Karya Kita</strong>.</p>{waRedirectUrl && <a href={waRedirectUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 mt-2 px-3.5 py-2 rounded-xl bg-blue-700 text-white font-bold">Buka Chat WhatsApp Sekarang</a>}
+              </div>
+            ) : (
+              <form onSubmit={handleSubmitForm} className="mt-5 space-y-4">
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-700 mb-1">Nama Lengkap *</label>
+                    <input type="text" required placeholder="Contoh: Bpk. Ahmad Suryana" value={formData.nama} onChange={(e) => setFormData({ ...formData, nama: e.target.value })} className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl" />
+                  </div>
+                  {formMode === 'demo' ? (
+                    <div>
+                      <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-700 mb-1">Jabatan *</label>
+                      <select value={formData.jabatan} onChange={(e) => setFormData({ ...formData, jabatan: e.target.value })} className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl">
+                        <option value="Kepala Desa">Kepala Desa</option>
+                        <option value="Sekretaris Desa">Sekretaris Desa</option>
+                        <option value="Kaur / Kasi / Perangkat Desa">Kaur / Kasi / Perangkat Desa</option>
+                        <option value="Kepala Dusun / RW / RT">Kepala Dusun / RW / RT</option>
+                        <option value="Admin / Operator Website Desa">Admin / Operator Website Desa</option>
+                        <option value="Pengurus BUMDes">Pengurus BUMDes</option>
+                      </select>
+                    </div>
+                  ) : (
+                    <div>
+                      <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-700 mb-1">Kategori Organisasi / Instansi *</label>
+                      <select value={formData.kategoriMitra} onChange={(e) => setFormData({ ...formData, kategoriMitra: e.target.value })} className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl">
+                        <option value="pemerintah-daerah">Pemerintah Daerah (Pemkab / Pemkot / Kecamatan)</option>
+                        <option value="bumn">Badan Usaha Milik Daerah (BUMD / BLUD)</option>
+                        <option value="perusahaan-it">Perusahaan IT / System Integrator / Konsultan</option>
+                        <option value="lsm">Lembaga Swadaya Masyarakat (LSM / NGO / Yayasan)</option>
+                        <option value="perguruan-tinggi">Perguruan Tinggi / Lembaga Riset / Akademisi</option>
+                        <option value="asosiasi">Asosiasi / Komunitas / Swasta (CSR)</option>
+                      </select>
+                    </div>
+                  )}
+                </div>
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-700 mb-1">
+                      {formMode === 'demo' ? 'Nama Desa & Kabupaten *' : 'Cakupan Kabupaten / Provinsi *'}
+                    </label>
+                    <input type="text" required placeholder={formMode === 'demo' ? 'Contoh: Desa Tagogapu, Kab. Bandung Barat' : 'Contoh: Provinsi Jawa Barat'} value={formData.wilayah} onChange={(e) => setFormData({ ...formData, wilayah: e.target.value })} className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl" />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-700 mb-1">Nomor WhatsApp Aktif *</label>
+                    <input type="tel" required placeholder="0812xxxxxxxx" value={formData.whatsapp} onChange={(e) => setFormData({ ...formData, whatsapp: e.target.value })} className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl" />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-700 mb-1">Catatan Tambahan (Opsional)</label>
+                  <textarea rows={3} placeholder="Tuliskan informasi domain .desa.id yang sudah dimiliki, kebutuhan khusus desa/kabupaten, atau jadwal presentasi yang diharapkan..." value={formData.catatan} onChange={(e) => setFormData({ ...formData, catatan: e.target.value })} className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl" />
+                </div>
+                <button type="submit" disabled={submitting} className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-blue-700 text-white text-sm font-bold hover:bg-blue-800 shadow-sm">
+                  <PhoneCall className="w-4 h-4" /> {submitting ? 'Mengirim Pengajuan...' : 'Kirim Pengajuan Terverifikasi'}
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Footer 3 Kolom */}
+      <footer className="bg-slate-950 text-slate-300 pt-14 pb-8 text-xs border-t border-slate-800">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+          <div className="grid md:grid-cols-12 gap-8 pb-10 border-b border-slate-800/80">
+            <div className="md:col-span-6 space-y-3">
+              <div className="flex items-center gap-2.5">
+                <img src="/logo-kelola-desa.png" alt="Logo Kelola Desa ID" className="w-9 h-9 rounded-full object-cover" />
+                <div>
+                  <div className="font-extrabold text-white text-sm">KELOLA DESA ID</div>
+                  <div className="text-[11px] text-slate-400">By PT Cinta Karya Kita</div>
+                </div>
+              </div>
+              <p className="text-slate-400 leading-relaxed max-w-md">
+                Platform Tata Kelola Informasi, Layanan SUKET, dan Inovasi Digital Pemerintah Desa. Mendukung kemandirian digital desa, penguatan ekosistem website resmi desa, serta pelayanan publik yang transparan dan akuntabel.
+              </p>
+              <span className="inline-block px-3 py-1 rounded-lg bg-white/5 border border-white/10 font-mono text-[11px] text-sky-300">kelola-desa.id</span>
+            </div>
+            <div className="md:col-span-3 space-y-2.5">
+              <div className="font-extrabold uppercase tracking-wider text-white text-[11px]">Navigasi Cepat</div>
+              <ul className="space-y-2 text-slate-400">
+                <li><a href="#beranda" className="hover:text-white">Beranda</a></li>
+                <li><a href="#sinergi" className="hover:text-white">Arsitektur Sinergi</a></li>
+                <li><a href="#perangkat" className="hover:text-white">Tupoksi Perangkat</a></li>
+                <li><a href="#modul" className="hover:text-white">20 Modul &amp; Pilar</a></li>
+                <li><a href="#sitemap" className="hover:text-white">Sitemap Ekosistem</a></li>
+              </ul>
+            </div>
+            <div className="md:col-span-3 space-y-2.5">
+              <div className="font-extrabold uppercase tracking-wider text-white text-[11px]">Kontak &amp; Dukungan</div>
+              <ul className="space-y-2 text-slate-400">
+                <li className="text-white font-semibold">PT Cinta Karya Kita (PT CKK)</li>
+                <li>081313768569</li>
+                <li>moch.wendy@gmail.com</li>
+                <li><Link to="/login" className="text-sky-300 hover:underline">Login Operator Desa</Link></li>
+              </ul>
+            </div>
+          </div>
+          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-500">
+            <div>© 2026 <strong className="text-slate-300">PT Cinta Karya Kita</strong>. Hak Cipta Dilindungi Undang-Undang.</div>
+            <div>KELOLA DESA ID — Mewujudkan Tata Kelola Pemerintahan Desa yang Tertib, Transparan, dan Melayani.</div>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
