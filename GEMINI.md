@@ -233,3 +233,7 @@
 
 ### 12. Penyempurnaan Narasi Footer Visi-Misi Platform (`src/pages/GovLandingPage.jsx` — 7 Desember 2026)
 - Memperbarui deskripsi *footer* menjadi: *"One-Stop Solution Tata Kelola Pemerintahan Desa & Interoperabilitas Wilayah. Mewujudkan otonomi digital desa, penguatan ekosistem asset dan infrastruktur digital Desa (desa.id), serta pelayanan publik dan pengelolaan pembangunan yang transparan, akuntabel, dan terintegrasi."*
+
+### 13. Banner Pendampingan Regulasi PERDES/PERKADES & Penyempurnaan UI Footer/Kontak (7 Desember 2026)
+- **Pendampingan Regulasi (`src/pages/GovLandingPage.jsx` & `src/pages/admin/ProposalGeneratorAdmin.jsx`):** Menambahkan banner khusus **Pendampingan Penyusunan Regulasi PERDES & PERKADES (Juklak / Juknis)** di bawah seksi *Alur Implementasi & Kerja Sama Pemerintah Desa* serta menyertakannya dalam proposal PDF resmi.
+- **Penyempurnaan UI Desktop:** Menyejajarkan proporsi tinggi kartu formulir pengajuan demo dengan kolom kiri dan memperbarui warna teks narasi visi-misi *footer* menjadi kuning emas (`text-amber-300`).

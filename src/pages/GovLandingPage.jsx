@@ -604,6 +604,31 @@ export default function GovLandingPage() {
               </div>
             ))}
           </div>
+
+          <div className="mt-8">
+          {/* Pendampingan Regulasi PERDES & PERKADES */}
+          <div className="mb-8 p-6 rounded-2xl bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white border border-blue-800/60 shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            <div className="space-y-1.5 max-w-3xl">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-amber-400/20 border border-amber-400/40 text-amber-300 text-[10px] font-extrabold uppercase tracking-wider">
+                Jaminan Kepatuhan &amp; Payung Hukum Desa
+              </div>
+              <h3 className="text-base sm:text-lg font-extrabold text-white">
+                Pendampingan Penyusunan Regulasi PERDES &amp; PERKADES (Juklak / Juknis)
+              </h3>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                Kami menyediakan draf dan pendampingan penyusunan <strong>Peraturan Desa (PERDES)</strong> sebagai landasan hukum penyelenggaraan tata kelola digital desa serta <strong>Peraturan Kepala Desa (PERKADES)</strong> tentang Petunjuk Pelaksanaan (Juklak) dan Petunjuk Teknis (Juknis) SOP penggunaan platform bagi seluruh perangkat desa.
+              </p>
+            </div>
+            <div className="shrink-0 flex flex-col sm:flex-row lg:flex-col gap-2 text-[11px] font-bold">
+              <span className="px-3.5 py-2 rounded-xl bg-white/10 border border-white/15 text-blue-100 text-center">
+                ✓ Draf PERDES Digitalisasi Desa
+              </span>
+              <span className="px-3.5 py-2 rounded-xl bg-white/10 border border-white/15 text-amber-200 text-center">
+                ✓ Draf PERKADES Juklak &amp; Juknis SOP
+              </span>
+            </div>
+          </div>
+          </div>
         </div>
       </section>
 
@@ -782,7 +807,9 @@ export default function GovLandingPage() {
 
       {/* Kontak, Formulir Pengajuan & Verifikasi Lisensi */}
       <section id="kontak" className="py-16 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 grid lg:grid-cols-12 gap-8 items-start">
+
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 grid lg:grid-cols-12 gap-8 items-stretch">
+
           {/* Kolom Kiri: Info Pengembang Resmi + Verifikasi Lisensi */}
           <div className="lg:col-span-5 space-y-5">
             <div className="space-y-2">
@@ -906,7 +933,7 @@ export default function GovLandingPage() {
                 </div>
                 <div>
                   <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-700 mb-1">Catatan Tambahan (Opsional)</label>
-                  <textarea rows={3} placeholder="Tuliskan informasi domain .desa.id yang sudah dimiliki, kebutuhan khusus desa/kabupaten, atau jadwal presentasi yang diharapkan..." value={formData.catatan} onChange={(e) => setFormData({ ...formData, catatan: e.target.value })} className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl" />
+                  <textarea rows={5} placeholder="Tuliskan informasi domain .desa.id yang sudah dimiliki, kebutuhan khusus desa/kabupaten, atau jadwal presentasi yang diharapkan..." value={formData.catatan} onChange={(e) => setFormData({ ...formData, catatan: e.target.value })} className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl" />
                 </div>
                 <button type="submit" disabled={submitting} className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-blue-700 text-white text-sm font-bold hover:bg-blue-800 shadow-sm">
                   <PhoneCall className="w-4 h-4" /> {submitting ? 'Mengirim Pengajuan...' : 'Kirim Pengajuan Terverifikasi'}
@@ -929,7 +956,7 @@ export default function GovLandingPage() {
                   <div className="text-[11px] text-slate-400">By PT Cinta Karya Kita</div>
                 </div>
               </div>
-              <p className="text-slate-400 leading-relaxed max-w-md">
+              <p className="text-amber-300 leading-relaxed max-w-md">
                 One-Stop Solution Tata Kelola Pemerintahan Desa & Interoperabilitas Wilayah. Mewujudkan otonomi digital desa, penguatan ekosistem asset dan infrastruktur digital Desa (desa.id), serta pelayanan publik dan pengelolaan pembangunan yang transparan, akuntabel, dan terintegrasi.
               </p>
               <span className="inline-block px-3 py-1 rounded-lg bg-white/5 border border-white/10 font-mono text-[11px] text-sky-300">kelola-desa.id</span>
