@@ -9,6 +9,7 @@
     {
       "pattern": "staging.kelola-desa.id",
       "custom_domain": true
-    }
+    },
+    "staging.kelola-desa.id/*"
   ]
 }
