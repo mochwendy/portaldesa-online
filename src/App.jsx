@@ -101,6 +101,7 @@ import AkunLintasKlienAdmin from '@/pages/admin/AkunLintasKlienAdmin';
 import HelpdeskKlienAdmin from '@/pages/admin/HelpdeskKlienAdmin';
 import HelpdeskPusatAdmin from '@/pages/admin/HelpdeskPusatAdmin';
 import SaasOfficialDashboard from '@/pages/admin/SaasOfficialDashboard';
+import WilayahDashboard from '@/pages/wilayah/WilayahDashboard';
 import ProposalGeneratorAdmin from '@/pages/admin/ProposalGeneratorAdmin';
 import LogAktivitasPusatAdmin from '@/pages/admin/LogAktivitasPusatAdmin';
 
@@ -168,6 +169,11 @@ const AuthenticatedApp = () => {
           <Route path="/rencana-pembangunan" element={<RencanaPembangunanPublik />} />
           <Route path="/realisasi-pembangunan" element={<RealisasiPembangunanPublik />} />
         </Route>
+      </Route>
+
+      {/* Jalur Eksekutif Wilayah (Kabupaten & Kecamatan) */}
+      <Route element={<ProtectedRoute unauthenticatedElement={<ToLogin />} />}>
+        <Route path="/wilayah/dashboard" element={<WilayahDashboard />} />
       </Route>
 
       {/* Admin/CMS routes */}

@@ -215,7 +215,7 @@ export default function ProposalGeneratorAdmin() {
                   </>
                 ) : (
                   <div className="pt-1 text-slate-700 leading-relaxed">
-                    Implementasi mandiri pada server atau pusat data resmi instansi dengan prinsip <strong>Otonomi Digital Desa</strong> (kedaulatan penuh desa atas domain resmi <strong>.desa.id</strong> dan basis datanya) sekaligus dukungan <strong>Interoperabilitas Data Lintas Instansi</strong> ke Kecamatan, Dinas PMD, dan Diskominfo, dilengkapi Bimbingan Teknis serta <strong>Helpdesk terpadu</strong> hingga Berita Acara Serah Terima (BAST).
+                    Implementasi mandiri pada server atau pusat data resmi instansi dengan prinsip <strong>Otonomi Digital Desa</strong> (kedaulatan penuh desa atas domain resmi <strong>.desa.id</strong> dan basis datanya) sekaligus dukungan <strong>Interoperabilitas Data Lintas Instansi</strong> ke Kecamatan, Dinas PMD, dan Diskominfo, dilengkapi dukungan <strong>Jejak Audit (Audit Trail)</strong>, <strong>Kesiapan Integrasi TTE (BSrE)</strong>, <strong>Indikator Kematangan Digitalisasi Desa</strong>, Bimbingan Teknis perangkat desa, serta kanal <strong>Helpdesk terpadu</strong> hingga Berita Acara Serah Terima (BAST).
                   </div>
                 )}
               </div>

@@ -28,6 +28,13 @@ export default function Login() {
   }, []);
 
   const redirectByRole = (loggedUser) => {
+    const gKode = (loggedUser?.grup_kode || loggedUser?.group_code || '').toUpperCase();
+    if (gKode === 'KAB' || gKode === 'KEC') {
+      localStorage.removeItem('simdesta_tenant_override');
+      sessionStorage.removeItem('simdesta_tenant_override');
+      window.location.href = '/wilayah/dashboard';
+      return;
+    }
     const adminGroups = ['SU', 'ADM', 'KADES', 'SEKDES', 'STAF'];
     const explicitAppId = searchParams.get('app_id');
     const userAppId = loggedUser?.app_id && loggedUser.app_id !== 'default' ? loggedUser.app_id : null;

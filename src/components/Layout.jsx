@@ -86,6 +86,7 @@ const navItems = [
 const platformSaaSNavItems = [
   { section: 'UTAMA' },
   { to: '/admin', label: 'Dashboard Official', icon: Database, end: true, module: 'dashboard' },
+  { to: '/wilayah/dashboard', label: 'Kendali Wilayah (Kab/Kec)', icon: Landmark, module: 'dashboard', superAdminOnly: true },
   { section: 'AKUISISI & KEMITRAAN' },
   { to: '/admin/permohonan-saas', label: 'Permohonan Demo & Mitra', icon: Inbox, module: 'website', superAdminOnly: true },
   { to: '/admin/mitra-wilayah', label: 'Manajemen Mitra Wilayah', icon: Handshake, module: 'website', superAdminOnly: true },

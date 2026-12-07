@@ -547,6 +547,8 @@ export function getGroupNamaFromKode(kode) {
     const normalized = normalizeGroupKode(kode);
     switch (normalized) {
         case 'SU': return 'Super Admin';
+        case 'KAB': return 'Pemerintah Kabupaten (Dinas PMD / Diskominfo)';
+        case 'KEC': return 'Pemerintah Kecamatan (Camat / Kasi)';
         case 'ADM':
         case 'KADES': return 'Admin Desa';
         case 'SEKDES': return 'Sekretaris Desa';

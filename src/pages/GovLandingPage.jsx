@@ -446,6 +446,38 @@ export default function GovLandingPage() {
               </p>
             </div>
           </div>
+
+          {/* Standar Tata Kelola, Audit Trail, TTE & Skor Kematangan Digital */}
+          <div className="mt-6 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-sm space-y-1.5">
+              <div className="text-[10px] font-extrabold uppercase tracking-wider text-blue-700">Interoperabilitas</div>
+              <h4 className="text-sm font-extrabold text-slate-900">API &amp; Ekspor Terstandar</h4>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Format ekspor terstruktur (Excel/CSV/JSON) dan antarmuka pertukaran data siap pakai untuk sinkronisasi ke Kecamatan, Dinas PMD, Diskominfo, dan BPS.
+              </p>
+            </div>
+            <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-sm space-y-1.5">
+              <div className="text-[10px] font-extrabold uppercase tracking-wider text-blue-700">Akuntabilitas</div>
+              <h4 className="text-sm font-extrabold text-slate-900">Jejak Audit (Audit Trail)</h4>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Pencatatan otomatis riwayat pembuatan, verifikasi, dan pengesahan surat maupun anggaran oleh perangkat desa sebagai dukungan kesiapan audit Inspektorat &amp; BPK.
+              </p>
+            </div>
+            <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-sm space-y-1.5">
+              <div className="text-[10px] font-extrabold uppercase tracking-wider text-blue-700">Otentikasi Resmi</div>
+              <h4 className="text-sm font-extrabold text-slate-900">Kesiapan Integrasi TTE</h4>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Arsitektur persuratan siap terhubung dengan Tanda Tangan Elektronik tersertifikasi (BSrE) untuk pengesahan dokumen Kades &amp; Sekdes mendampingi verifikasi QR.
+              </p>
+            </div>
+            <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-sm space-y-1.5">
+              <div className="text-[10px] font-extrabold uppercase tracking-wider text-blue-700">Evaluasi Kinerja</div>
+              <h4 className="text-sm font-extrabold text-slate-900">Indikator Kematangan Desa</h4>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Pemantauan skor keterisian data, publikasi APBDes, respons aspirasi warga, dan keaktifan Layanan SUKET untuk evaluasi serta lomba desa digital.
+              </p>
+            </div>
+          </div>
         </div>
       </section>
 

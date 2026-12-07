@@ -197,3 +197,36 @@
 
 ### 6. Penguatan Narasi Otonomi Digital Desa & Interoperabilitas (7 Desember 2026)
 - **Halaman Official (`src/pages/GovLandingPage.jsx`) & Proposal PDF (`src/pages/admin/ProposalGeneratorAdmin.jsx`):** Menambahkan blok **Kedaulatan & Otonomi Digital Desa (Amanat UU Desa)** serta **Interoperabilitas Data Lintas Instansi** (sinkronisasi data terstandar ke Kecamatan, Dinas PMD, dan Diskominfo tanpa input ulang manual).
+
+### 7. Penguatan Pilar Standar Tata Kelola Lanjutan (7 Desember 2026)
+- **Halaman Official (`src/pages/GovLandingPage.jsx`) & Proposal Resmi PDF (`src/pages/admin/ProposalGeneratorAdmin.jsx`):** Menambahkan 4 pilar kapabilitas tata kelola pemerintahan desa:
+  1. **API & Ekspor Terstandar (Interoperabilitas):** Pertukaran data terstruktur (Excel/CSV/JSON) untuk sinkronisasi ke Kecamatan, Dinas PMD, Diskominfo, dan BPS.
+  2. **Jejak Audit (*Audit Trail*):** Pencatatan riwayat pembuatan, verifikasi, dan pengesahan dokumen/keuangan untuk kesiapan audit Inspektorat & BPK.
+  3. **Kesiapan Integrasi TTE (BSrE):** Arsitektur persuratan siap terhubung dengan Tanda Tangan Elektronik tersertifikasi mendampingi verifikasi QR Code.
+  4. **Indikator Kematangan Digitalisasi Desa:** Pemantauan skor keterisian data, publikasi APBDes, respons aspirasi warga, dan keaktifan Layanan SUKET untuk evaluasi serta lomba desa digital.
+
+### 8. Jalur Khusus Dashboard Eksekutif Wilayah Kabupaten & Kecamatan (7 Desember 2026)
+- **Kode Grup Eksekutif Wilayah (`src/lib/AuthContext.jsx` & `src/pages/Login.jsx`):** Menambahkan grup **`KAB`** (*Pemerintah Kabupaten / Dinas PMD / Diskominfo*) dan **`KEC`** (*Pemerintah Kecamatan / Camat / Kasi*) dengan pengalihan otomatis ke **`/wilayah/dashboard`** setelah login.
+- **Dashboard Eksekutif Wilayah (`src/pages/wilayah/WilayahDashboard.jsx` & `src/App.jsx`):**
+  - Mendukung pengalihan mode pratinjau cepat antara **Mode Kabupaten** dan **Mode Kecamatan**, filter wilayah dinamis, serta penguncian otomatis cakupan kecamatan bagi akun level **`KEC`**.
+  - Menampilkan agregasi **4 Indikator Eksekutif Wilayah**, tabel **Rekapitulasi Kinerja & Indeks Kematangan Digital Per Desa**, tombol tinjau portal desa, serta fitur **Ekspor Rekap CSV** terstandar untuk pelaporan lintas instansi (Dinas PMD, Diskominfo, BPS).
+  - Terhubung langsung dari menu sidebar Control Center (`src/components/Layout.jsx`) melalui tautan **Kendali Wilayah (Kab/Kec)**.
+- **Rencana Pengembangan Agregasi Produksi (`WilayahDashboard.jsx`):** Seluruh metrik dan grafik di dashboard wilayah dapat langsung diperkaya secara *real-time* dari tabel produksi masing-masing tenant desa (`Penduduk`, `Surat` / SUKET, `APBDes`, `Realisasi`, `Bansos`, `AsetDesa`, `Aspirasi`, dan `UMKM`) berdasarkan relasi `app_id` kode desa Kemendagri tanpa mengubah struktur basis data eksisting.
+
+### 9. Integrasi Kode Kemendagri & Pembuatan Akun Wilayah (Lokal — 7 Desember 2026)
+- **Standarisasi Kode Hierarkis Kemendagri (`src/pages/admin/AkunLintasKlienAdmin.jsx` & `src/api/supabaseAdapter.js`):**
+  - Menyambungkan seluruh operasi pembuatan, pembaruan sandi, dan penghapusan akun lintas klien ke entitas tunggal **`AkunAkses`** (*Single Source of Truth*).
+  - Menambahkan 2 tab pembuatan akun: **1. Akun Desa (10 Digit Kemendagri)** dan **2. Akun Wilayah Kemendagri (`KAB` 4 digit Kabupaten / `KEC` 6 digit Kecamatan)** dengan *autocomplete* dari `masterDesaKemendagri.js`.
+  - Mendaftarkan grup `KAB` dan `KEC` pada `normalizeGroupKode` dan `getGroupNamaFromKode` di `supabaseAdapter.js`, serta menerapkan filter awalan kode Kemendagri (`app_id.startsWith(...)`) pada `WilayahDashboard.jsx`.
+
+### 10. Isolasi Otoritas & Penguncian Cakupan Wilayah (Lokal — 7 Desember 2026)
+- **Pengalihan Login Otomatis (`src/pages/Login.jsx` & `src/lib/AuthContext.jsx`):** Akun dengan grup **`KAB`** (4 digit Kemendagri) dan **`KEC`** (6 digit Kemendagri) otomatis dialihkan ke **`/wilayah/dashboard`** setelah login tanpa melewati portal desa.
+- **Penguncian Scope pada `WilayahDashboard.jsx`:**
+  - Tombol **Panel Pusat (`/admin`)** dan pengalih mode simulasi disembunyikan untuk akun `KAB` maupun `KEC` (hanya tampil bagi `SU`).
+  - Akun `KAB` terkunci pada kabupatennya sendiri (dapat memilih filter kecamatan di dalamnya), sedangkan akun `KEC` terkunci penuh pada kabupaten dan kecamatannya sendiri.
+- **Pemisahan Daftar Pengguna (`src/pages/admin/UserAccounts.jsx`):** Akun eksekutif wilayah (`KAB` & `KEC`) disaring dari menu *Seluruh Pengguna Desa* dan dikelola khusus melalui menu *Akun Admin Lintas Klien*.
+
+### 11. Sinkronisasi Data Produksi Aktual & Normalisasi Wilayah (`WilayahDashboard.jsx` — 7 Desember 2026)
+- **Agregasi Data Produksi Riil:** `WilayahDashboard.jsx` terhubung langsung ke tabel produksi Supabase (`WebsiteSetting`, `ProfilDesa`, `Penduduk` dengan paginasi penuh >1.000 baris, `SuratKeterangan`, `APBDes`, dan `Aspirasi`) dengan pemetaan alias desa aktif (`TAGOGAPU_ALIASES` dan `CEMPAKA_ALIASES`) serta sinkronisasi status `Aktif (Live)` vs `Non-Aktif (Demo)`.
+- **Normalisasi Nama Wilayah:** Penyeragaman otomatis awalan `Kec.` / `Kab.` serta perbandingan filter *case-insensitive* agar seluruh desa pada suatu kecamatan maupun kabupaten tampil akurat 100%.
+- **Status Lingkungan:** Tersimpan bersih dan terverifikasi `npm run build` di lokal (`/Users/macpro-2014/Documents/kelola_desa_id/Code`), siap untuk pengujian lanjutan atau rilis saat Anda perintahkan nanti.

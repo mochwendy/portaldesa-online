@@ -1,9 +1,11 @@
+import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import React, { useState, useEffect } from 'react';
 import {
   UserCog, Plus, Search, ExternalLink, ShieldCheck,
   Users, Building2, KeyRound, Trash2, RefreshCw
 } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
+import { masterDesaKemendagri } from '@/data/masterDesaKemendagri';
 
 export default function AkunLintasKlienAdmin() {
   const [accounts, setAccounts] = useState([]);
@@ -12,6 +14,23 @@ export default function AkunLintasKlienAdmin() {
   const [selectedAppId, setSelectedAppId] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [showForm, setShowForm] = useState(false);
+  const [formTab, setFormTab] = useState('desa');
+  const refKabupaten = React.useMemo(() => {
+    const map = new Map();
+    (masterDesaKemendagri || []).forEach((d) => {
+      const k4 = String(d.kode_desa || '').slice(0, 4);
+      if (k4.length === 4 && !map.has(k4)) map.set(k4, { kode: k4, nama: d.kabupaten_kota || k4 });
+    });
+    return Array.from(map.values());
+  }, []);
+  const refKecamatan = React.useMemo(() => {
+    const map = new Map();
+    (masterDesaKemendagri || []).forEach((d) => {
+      const k6 = String(d.kode_desa || '').slice(0, 6);
+      if (k6.length === 6 && !map.has(k6)) map.set(k6, { kode: k6, nama: d.kecamatan || k6, kabupaten: d.kabupaten_kota || '' });
+    });
+    return Array.from(map.values());
+  }, []);
   const [form, setForm] = useState({
     app_id: '',
     full_name: '',
@@ -19,23 +38,24 @@ export default function AkunLintasKlienAdmin() {
     password: '',
     grup_kode: 'ADM',
     jabatan: 'Admin Desa',
+    kabupaten: '',
+    kecamatan: '',
   });
 
   const loadAll = async () => {
     setLoading(true);
-    const [accRes, clientRes] = await Promise.all([
-      supabase.from('UserAccount').select('*').order('created_at', { ascending: false }),
+    const akunEntity = createSupabaseEntity('AkunAkses');
+    const [accList, clientRes] = await Promise.all([
+      akunEntity.list('created_at', 500).catch(() => []),
       supabase.from('WebsiteSetting').select('*'),
     ]);
 
-    const parsedAcc = (accRes.data || []).map((r) => ({
-      id: r.id,
-      created_at: r.created_at,
-      ...(r.data || {}),
-      app_id: r.app_id || r.data?.app_id || 'default',
-      email: r.email || r.data?.email || '',
-      full_name: r.full_name || r.data?.full_name || '',
-      grup_kode: r.group_code || r.grup_kode || r.data?.group_code || r.data?.grup_kode || 'ADM',
+    const parsedAcc = (Array.isArray(accList) ? accList : []).map((r) => ({
+      ...r,
+      app_id: r.app_id || r.kode_wilayah || 'default',
+      email: r.email || r.username || '',
+      full_name: r.nama || r.full_name || r.username || '',
+      grup_kode: (r.grup_kode || r.group_code || 'ADM').toUpperCase(),
     }));
 
     const clientMap = new Map();
@@ -56,45 +76,50 @@ export default function AkunLintasKlienAdmin() {
 
   const handleCreate = async (e) => {
     e.preventDefault();
-    if (!form.app_id) return alert('Pilih klien desa terlebih dahulu.');
-    const payload = {
-      app_id: form.app_id,
-      full_name: form.full_name,
-      email: form.email.trim().toLowerCase(),
-      password: form.password,
-      grup_kode: form.grup_kode,
-      jabatan: form.jabatan,
-      is_active: true,
-    };
-    const { error } = await supabase.from('UserAccount').insert({
-      app_id: payload.app_id,
-      email: payload.email,
-      full_name: payload.full_name,
-      grup_kode: payload.grup_kode,
-      data: payload,
-    });
-    if (error) {
-      alert('Gagal menambah akun: ' + error.message);
+    const isWilayah = formTab === 'wilayah' || form.grup_kode === 'KAB' || form.grup_kode === 'KEC';
+    if (!isWilayah && !form.app_id) return alert('Pilih klien desa (10 digit Kemendagri) terlebih dahulu.');
+    if (isWilayah && !form.app_id.trim()) return alert('Masukkan Kode Kemendagri Wilayah (4 digit Kabupaten / 6 digit Kecamatan).');
+    const cleanCode = form.app_id.replace(/[^0-9]/g, '') || form.app_id.trim();
+    const resolvedGrup = isWilayah ? (cleanCode.length === 6 ? 'KEC' : 'KAB') : form.grup_kode;
+    try {
+      const akunEntity = createSupabaseEntity('AkunAkses');
+      await akunEntity.create({
+        app_id: cleanCode,
+        kode_wilayah: cleanCode,
+        nama: form.full_name.trim(),
+        full_name: form.full_name.trim(),
+        username: form.email.trim().toLowerCase(),
+        email: form.email.trim().toLowerCase(),
+        password: form.password,
+        grup_kode: resolvedGrup,
+        grup_nama: resolvedGrup === 'KAB' ? 'Pemerintah Kabupaten' : resolvedGrup === 'KEC' ? 'Pemerintah Kecamatan' : form.jabatan,
+        jabatan: form.jabatan,
+        kabupaten: form.kabupaten.trim(),
+        kecamatan: form.kecamatan.trim(),
+        status: 'Aktif',
+        is_active: true,
+      });
+    } catch (error) {
+      alert('Gagal menambah akun: ' + (error?.message || 'Terjadi kesalahan penyimpanan'));
       return;
     }
-    setForm({ app_id: '', full_name: '', email: '', password: '', grup_kode: 'ADM', jabatan: 'Admin Desa' });
+    alert(`Akun ${form.full_name.trim()} (${resolvedGrup} — ${cleanCode}) berhasil dibuat dan siap digunakan untuk login.`);
+    setForm({ app_id: '', full_name: '', email: '', password: '', grup_kode: 'ADM', jabatan: 'Admin Desa', kabupaten: '', kecamatan: '' });
     setShowForm(false);
-    loadAll();
+    await loadAll();
   };
 
   const handleResetPassword = async (acc) => {
     const newPass = window.prompt(`Masukkan kata sandi baru untuk ${acc.full_name} (${acc.email}):`);
     if (!newPass || newPass.trim().length < 6) return alert('Kata sandi minimal 6 karakter.');
-    const updatedData = { ...acc, password: newPass.trim() };
-    delete updatedData.id;
-    await supabase.from('UserAccount').update({ data: updatedData }).eq('id', acc.id);
+    await createSupabaseEntity('AkunAkses').update(acc.id, { password: newPass.trim() });
     alert('Kata sandi berhasil diperbarui.');
     loadAll();
   };
 
   const handleDelete = async (acc) => {
     if (!window.confirm(`Hapus akun ${acc.full_name} (${acc.email})?`)) return;
-    await supabase.from('UserAccount').delete().eq('id', acc.id);
+    await createSupabaseEntity('AkunAkses').delete(acc.id);
     loadAll();
   };
 
@@ -124,7 +149,7 @@ export default function AkunLintasKlienAdmin() {
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Segarkan
           </button>
           <button type="button" onClick={() => setShowForm((v) => !v)} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 shadow-sm">
-            <Plus className="w-4 h-4" /> {showForm ? 'Tutup Form' : 'Buat Akun Admin Desa'}
+            <Plus className="w-4 h-4" /> {showForm ? 'Tutup Form' : 'Buat Akun Desa / Wilayah'}
           </button>
         </div>
       </div>
@@ -134,7 +159,7 @@ export default function AkunLintasKlienAdmin() {
           { label: 'Total Akun Klien', val: nonSuAccounts.length, icon: Users, color: 'text-slate-700 bg-slate-100' },
           { label: 'Admin Utama (ADM)', val: nonSuAccounts.filter((a) => a.grup_kode === 'ADM').length, icon: ShieldCheck, color: 'text-blue-600 bg-blue-50' },
           { label: 'Perangkat & Staf', val: nonSuAccounts.filter((a) => ['KADES', 'SEKDES', 'STAF'].includes(a.grup_kode)).length, icon: UserCog, color: 'text-emerald-600 bg-emerald-50' },
-          { label: 'Instansi Klien', val: clients.length, icon: Building2, color: 'text-amber-600 bg-amber-50' },
+          { label: 'Akun Wilayah (KAB/KEC)', val: nonSuAccounts.filter((a) => ['KAB', 'KEC'].includes(a.grup_kode)).length, icon: Building2, color: 'text-amber-600 bg-amber-50' },
         ].map((kpi) => {
           const Icon = kpi.icon;
           return (
@@ -150,47 +175,33 @@ export default function AkunLintasKlienAdmin() {
       </div>
       {showForm && (
         <form onSubmit={handleCreate} className="bg-white p-5 rounded-2xl border border-blue-200 shadow-sm space-y-4 text-xs">
-          <div className="font-bold text-sm text-slate-900">Buat Akun Pengelola Klien Baru</div>
-          <div className="grid md:grid-cols-3 gap-3">
-            <div>
-              <label className="block font-semibold text-slate-700 mb-1">Pilih Klien Desa (App ID) *</label>
-              <select required value={form.app_id} onChange={(e) => setForm({ ...form, app_id: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white">
-                <option value="">-- Pilih Desa Klien --</option>
-                {clients.map((c) => (
-                  <option key={c.app_id} value={c.app_id}>{c.nama_desa} ({c.app_id})</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block font-semibold text-slate-700 mb-1">Nama Lengkap *</label>
-              <input required type="text" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} placeholder="Admin Desa Kertamulya" className="w-full px-3 py-2 border border-slate-200 rounded-xl" />
-            </div>
-            <div>
-              <label className="block font-semibold text-slate-700 mb-1">Kode Grup RBAC *</label>
-              <select value={form.grup_kode} onChange={(e) => setForm({ ...form, grup_kode: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white">
-                <option value="ADM">ADM (Admin Desa Utama)</option>
-                <option value="KADES">KADES (Kepala Desa)</option>
-                <option value="SEKDES">SEKDES (Sekretaris Desa)</option>
-                <option value="STAF">STAF (Perangkat / Operator)</option>
-              </select>
-            </div>
-            <div>
-              <label className="block font-semibold text-slate-700 mb-1">Email Login *</label>
-              <input required type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="admin@kertamulya.desa.id" className="w-full px-3 py-2 border border-slate-200 rounded-xl" />
-            </div>
-            <div>
-              <label className="block font-semibold text-slate-700 mb-1">Kata Sandi Awal *</label>
-              <input required type="text" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder="Minimal 6 karakter" className="w-full px-3 py-2 border border-slate-200 rounded-xl" />
-            </div>
-            <div>
-              <label className="block font-semibold text-slate-700 mb-1">Jabatan</label>
-              <input type="text" value={form.jabatan} onChange={(e) => setForm({ ...form, jabatan: e.target.value })} placeholder="Operator Desa" className="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div className="font-bold text-sm text-slate-900">Buat Akun Pengelola Baru (Standar Kode Kemendagri)</div>
+            <div className="inline-flex p-1 rounded-xl bg-slate-100 text-xs font-bold">
+              <button type="button" onClick={() => { setFormTab('desa'); setForm({ app_id: '', full_name: '', email: '', password: '', grup_kode: 'ADM', jabatan: 'Admin Desa', kabupaten: '', kecamatan: '' }); }} className={`px-3 py-1.5 rounded-lg ${formTab === 'desa' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600'}`}>1. Akun Desa (10 Digit)</button>
+              <button type="button" onClick={() => { setFormTab('wilayah'); setForm({ app_id: '', full_name: '', email: '', password: '', grup_kode: 'KAB', jabatan: 'Admin Dinas PMD / Diskominfo', kabupaten: '', kecamatan: '' }); }} className={`px-3 py-1.5 rounded-lg ${formTab === 'wilayah' ? 'bg-blue-700 text-white shadow-sm' : 'text-slate-600'}`}>2. Akun Wilayah Kemendagri (Kab / Kec)</button>
             </div>
           </div>
-          <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold">Batal</button>
-            <button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700">Simpan Akun</button>
-          </div>
+          {formTab === 'desa' ? (
+            <div className="grid md:grid-cols-3 gap-3">
+              <div><label className="block font-semibold text-slate-700 mb-1">Pilih Klien Desa (10 Digit Kemendagri) *</label><select required value={form.app_id} onChange={(e) => setForm({ ...form, app_id: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white"><option value="">-- Pilih Desa Klien --</option>{clients.map((c) => <option key={c.app_id} value={c.app_id}>{c.nama_desa} ({c.app_id})</option>)}</select></div>
+              <div><label className="block font-semibold text-slate-700 mb-1">Kode Grup Perangkat Desa *</label><select value={form.grup_kode} onChange={(e) => setForm({ ...form, grup_kode: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white"><option value="ADM">ADM (Admin Desa Utama)</option><option value="KADES">KADES (Kepala Desa)</option><option value="SEKDES">SEKDES (Sekretaris Desa)</option><option value="STAF">STAF (Perangkat / Operator)</option></select></div>
+              <div><label className="block font-semibold text-slate-700 mb-1">Nama Lengkap *</label><input required type="text" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} placeholder="Admin Desa Tagog Apu" className="w-full px-3 py-2 border border-slate-200 rounded-xl" /></div>
+              <div><label className="block font-semibold text-slate-700 mb-1">Email Login *</label><input required type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="admin@desa.id" className="w-full px-3 py-2 border border-slate-200 rounded-xl" /></div>
+              <div><label className="block font-semibold text-slate-700 mb-1">Kata Sandi Awal *</label><input required type="text" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder="Minimal 6 karakter" className="w-full px-3 py-2 border border-slate-200 rounded-xl" /></div>
+              <div><label className="block font-semibold text-slate-700 mb-1">Jabatan</label><input type="text" value={form.jabatan} onChange={(e) => setForm({ ...form, jabatan: e.target.value })} placeholder="Operator Desa" className="w-full px-3 py-2 border border-slate-200 rounded-xl" /></div>
+            </div>
+          ) : (
+            <div className="grid md:grid-cols-3 gap-3">
+              <div><label className="block font-semibold text-slate-700 mb-1">Level Otoritas Wilayah *</label><select value={form.grup_kode} onChange={(e) => { const g = e.target.value; setForm({ ...form, grup_kode: g, app_id: '', jabatan: g === 'KAB' ? 'Admin Dinas PMD / Diskominfo' : 'Camat / Kasi Pemerintahan' }); }} className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white"><option value="KAB">KAB — Kabupaten (4 Digit Kemendagri)</option><option value="KEC">KEC — Kecamatan (6 Digit Kemendagri)</option></select></div>
+              <div><label className="block font-semibold text-slate-700 mb-1">{form.grup_kode === 'KAB' ? 'Kode Kabupaten Kemendagri (4 Digit) *' : 'Kode Kecamatan Kemendagri (6 Digit) *'}</label><input required list={form.grup_kode === 'KAB' ? 'kemendagri-kab-list' : 'kemendagri-kec-list'} value={form.app_id} onChange={(e) => { const val = e.target.value; if (form.grup_kode === 'KAB') { const f = refKabupaten.find((r) => r.kode === val); setForm({ ...form, app_id: val, kabupaten: f ? `Kabupaten ${f.nama}` : form.kabupaten }); } else { const f = refKecamatan.find((r) => r.kode === val); setForm({ ...form, app_id: val, kecamatan: f ? f.nama : form.kecamatan, kabupaten: f ? `Kabupaten ${f.kabupaten}` : form.kabupaten }); } }} placeholder={form.grup_kode === 'KAB' ? 'Contoh: 3217 atau 7110' : 'Contoh: 321708'} className="w-full px-3 py-2 border border-slate-200 rounded-xl font-mono" /><datalist id="kemendagri-kab-list">{refKabupaten.map((k) => <option key={k.kode} value={k.kode}>{k.kode} — Kabupaten {k.nama}</option>)}</datalist><datalist id="kemendagri-kec-list">{refKecamatan.map((k) => <option key={k.kode} value={k.kode}>{k.kode} — Kec. {k.nama} (Kab. {k.kabupaten})</option>)}</datalist></div>
+              <div><label className="block font-semibold text-slate-700 mb-1">Nama Wilayah Administratif *</label><input required type="text" value={form.grup_kode === 'KAB' ? form.kabupaten : form.kecamatan} onChange={(e) => form.grup_kode === 'KAB' ? setForm({ ...form, kabupaten: e.target.value }) : setForm({ ...form, kecamatan: e.target.value })} placeholder={form.grup_kode === 'KAB' ? 'Kabupaten Bandung Barat / Boltim' : 'Kecamatan Padalarang'} className="w-full px-3 py-2 border border-slate-200 rounded-xl" /></div>
+              <div><label className="block font-semibold text-slate-700 mb-1">Nama Pejabat / Admin Wilayah *</label><input required type="text" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} placeholder="Dinas PMD / Diskominfo / Camat" className="w-full px-3 py-2 border border-slate-200 rounded-xl" /></div>
+              <div><label className="block font-semibold text-slate-700 mb-1">Email Login *</label><input required type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="pmd@kabupaten.go.id" className="w-full px-3 py-2 border border-slate-200 rounded-xl" /></div>
+              <div><label className="block font-semibold text-slate-700 mb-1">Kata Sandi Awal *</label><input required type="text" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder="Minimal 6 karakter" className="w-full px-3 py-2 border border-slate-200 rounded-xl" /></div>
+            </div>
+          )}
+          <div className="flex justify-end gap-2"><button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold">Batal</button><button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700">Simpan Akun</button></div>
         </form>
       )}
 

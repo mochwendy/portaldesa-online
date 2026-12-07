@@ -131,7 +131,7 @@ export default function UserAccounts() {
       ]);
 
       const akunData = akunRes.status === 'fulfilled' ? (akunRes.value || {}) : {};
-      let akunItems = Array.isArray(akunData?.items) ? akunData.items : [];
+      let akunItems = (Array.isArray(akunData?.items) ? akunData.items : []).filter((a) => !['KAB', 'KEC'].includes((a.grup_kode || '').toUpperCase()));
       const groupItems = groupRes.status === 'fulfilled' ? (Array.isArray(groupRes.value) ? groupRes.value : []) : [];
       const tenantItems = tenantRes.status === 'fulfilled' && tenantRes.value?.data ? tenantRes.value.data : [];
 

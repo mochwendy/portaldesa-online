@@ -9,6 +9,8 @@ import { getCurrentAppId } from '@/lib/tenantConfig';import { fetchSettings, res
 // Note: ADMDES is an alias that gets normalized to ADM via normalizeGroupKode()
 export const GROUP_CODES = {
   SU: 'SU',
+  KAB: 'KAB',
+  KEC: 'KEC',
   ADM: 'ADM',
   KADES: 'KADES',
   SEKDES: 'SEKDES',
@@ -19,6 +21,8 @@ export const GROUP_CODES = {
 
 export const GROUP_LABELS = {
   SU: 'Super Admin (Pemilik Aplikasi)',
+  KAB: 'Pemerintah Kabupaten (Dinas PMD / Diskominfo)',
+  KEC: 'Pemerintah Kecamatan (Camat / Kasi)',
   ADM: 'Admin Desa (Administrator Tingkat Desa)',
   KADES: 'Kepala Desa',
   SEKDES: 'Sekretaris Desa',
@@ -483,6 +487,10 @@ export const AuthProvider = ({ children }) => {
               role_label = 'Super Admin';
               isSuper = true;
               is_admin = true;
+            } else if (kode === 'KAB' || kode === 'KEC') {
+              role_level = 2;
+              role_label = kode === 'KAB' ? 'Eksekutif Kabupaten' : 'Eksekutif Kecamatan';
+              is_admin = true;
             } else if (kode === 'ADM' || kode === 'KADES' || kode === 'SEKDES' || kode === 'STAF') {
               role_level = 2; // ADMIN_DESA
               role_label = 'Admin Desa';
@@ -505,7 +513,13 @@ export const AuthProvider = ({ children }) => {
         }
       } else {
         // Fallback: If grup_kode indicates admin privileges
-        if (matched.grup_kode && matched.grup_kode.includes('admin')) {
+        const upperMatchedKode = (matched.grup_kode || '').toUpperCase();
+        if (upperMatchedKode === 'KAB' || upperMatchedKode === 'KEC') {
+          role_level = 2;
+          role_label = upperMatchedKode === 'KAB' ? 'Eksekutif Kabupaten' : 'Eksekutif Kecamatan';
+          grup_nama = upperMatchedKode === 'KAB' ? 'Pemerintah Kabupaten' : 'Pemerintah Kecamatan';
+          is_admin = true;
+        } else if (matched.grup_kode && matched.grup_kode.includes('admin')) {
           role_level = 2; // ADMIN_DESA
           role_label = 'Admin Desa';
           is_admin = true;
