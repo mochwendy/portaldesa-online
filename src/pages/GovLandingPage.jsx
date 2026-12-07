@@ -930,7 +930,7 @@ export default function GovLandingPage() {
                 </div>
               </div>
               <p className="text-slate-400 leading-relaxed max-w-md">
-                Platform Tata Kelola Informasi, Layanan SUKET, dan Inovasi Digital Pemerintah Desa. Mendukung kemandirian digital desa, penguatan ekosistem website resmi desa, serta pelayanan publik yang transparan dan akuntabel.
+                One-Stop Solution Tata Kelola Pemerintahan Desa & Interoperabilitas Wilayah. Mewujudkan otonomi digital desa, penguatan ekosistem asset dan infrastruktur digital Desa (desa.id), serta pelayanan publik dan pengelolaan pembangunan yang transparan, akuntabel, dan terintegrasi.
               </p>
               <span className="inline-block px-3 py-1 rounded-lg bg-white/5 border border-white/10 font-mono text-[11px] text-sky-300">kelola-desa.id</span>
             </div>

@@ -230,3 +230,6 @@
 - **Agregasi Data Produksi Riil:** `WilayahDashboard.jsx` terhubung langsung ke tabel produksi Supabase (`WebsiteSetting`, `ProfilDesa`, `Penduduk` dengan paginasi penuh >1.000 baris, `SuratKeterangan`, `APBDes`, dan `Aspirasi`) dengan pemetaan alias desa aktif (`TAGOGAPU_ALIASES` dan `CEMPAKA_ALIASES`) serta sinkronisasi status `Aktif (Live)` vs `Non-Aktif (Demo)`.
 - **Normalisasi Nama Wilayah:** Penyeragaman otomatis awalan `Kec.` / `Kab.` serta perbandingan filter *case-insensitive* agar seluruh desa pada suatu kecamatan maupun kabupaten tampil akurat 100%.
 - **Status Lingkungan:** Tersimpan bersih dan terverifikasi `npm run build` di lokal (`/Users/macpro-2014/Documents/kelola_desa_id/Code`), siap untuk pengujian lanjutan atau rilis saat Anda perintahkan nanti.
+
+### 12. Penyempurnaan Narasi Footer Visi-Misi Platform (`src/pages/GovLandingPage.jsx` — 7 Desember 2026)
+- Memperbarui deskripsi *footer* menjadi: *"One-Stop Solution Tata Kelola Pemerintahan Desa & Interoperabilitas Wilayah. Mewujudkan otonomi digital desa, penguatan ekosistem asset dan infrastruktur digital Desa (desa.id), serta pelayanan publik dan pengelolaan pembangunan yang transparan, akuntabel, dan terintegrasi."*
