@@ -67,28 +67,26 @@ const navItems = [
   { to: '/admin/realisasi', label: 'Realisasi Pembangunan', icon: HardHat, module: 'realisasi' },
   { to: '/admin/aset-desa', label: 'Aset & Tanah Kas Desa', icon: Landmark, module: 'aset_desa' },
 
-  { section: 'Kesejahteraan, Ekonomi & Informasi' },
+  { section: 'Kesejahteraan / Kesra' },
   { to: '/admin/bansos', label: 'Bantuan Sosial', icon: HeartHandshake, module: 'bansos' },
   { to: '/admin/umkm', label: 'UMKM & BUMDes', icon: Store, module: 'umkm' },
+
+  { section: 'Kelembagaan' },
+  { to: '/admin/profil-desa', label: 'Profil Desa', icon: Building2, module: 'profil' },
+  { to: '/admin/perangkat', label: 'Perangkat Desa', icon: Building2, module: 'perangkat' },
   { to: '/admin/berita', label: 'Berita Desa', icon: Newspaper, module: 'berita' },
   { to: '/admin/pengumuman', label: 'Pengumuman', icon: Newspaper, module: 'pengumuman' },
 
-  { section: 'Kelembagaan & Pengaturan Sistem' },
-  { to: '/admin/profil-desa', label: 'Profil Desa', icon: Building2, module: 'profil' },
-  { to: '/admin/perangkat', label: 'Perangkat Desa', icon: Building2, module: 'perangkat' },
+  { section: 'Pengaturan Sistem' },
   { to: '/admin/menu-portal', label: 'Pengaturan Menu Portal', icon: Menu, module: 'menu_portal' },
   { to: '/admin/pengaturan-website', label: 'Pengaturan Aplikasi', icon: Globe, module: 'website' },
   { to: '/admin/integrasi', label: 'Integrasi Sistem', icon: Globe, module: 'integrasi' },
-  {
-    label: 'Pengaturan Pengguna',
-    icon: ShieldCheck,
-    children: [
-      { to: '/admin/pengguna/grup', label: 'Grup & Hak Akses', icon: ShieldCheck, module: 'pengguna_grup' },
-      { to: '/admin/pengguna/akun', label: 'Akun Pengguna', icon: UserCog, module: 'pengguna_akun' },
-    ],
-  },
   { to: '/admin/helpdesk-klien', label: 'Helpdesk & Bantuan', icon: LifeBuoy, module: 'dashboard' },
   { to: '/admin/manajemen-modul', label: 'Manajemen Klien', icon: Sliders, module: 'website', superAdminOnly: true },
+
+  { section: 'Pengaturan Pengguna' },
+  { to: '/admin/pengguna/grup', label: 'Grup & Hak Akses', icon: ShieldCheck, module: 'pengguna_grup' },
+  { to: '/admin/pengguna/akun', label: 'Akun Pengguna', icon: UserCog, module: 'pengguna_akun' },
 ];
 
 // Platform SaaS Control Center nav items (only shown in Super User Control Center mode)
@@ -317,7 +315,7 @@ const pageLabel = allItems.find((item) => item.to === location.pathname)?.label 
                   >
                     <span className="flex items-center gap-2 min-w-0">
                       <span className="w-1 h-3.5 rounded-full bg-blue-600 shrink-0" />
-                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-700 truncate">
+                      <span className="text-[9.5px] font-black uppercase tracking-wide text-slate-700">
                         {item.section}
                       </span>
                     </span>
@@ -410,7 +408,7 @@ const pageLabel = allItems.find((item) => item.to === location.pathname)?.label 
           </div>
           <div className="flex flex-col gap-2 w-full">
             {!isSuperUserControlCenter ? (
-              <Link
+              <Link target="_blank" rel="noopener noreferrer"
                 to={(() => { const id = getCurrentAppId(); return id && id !== 'default' ? `/?app_id=${id}` : '/'; })()}
                 className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors w-full justify-center"
               >
