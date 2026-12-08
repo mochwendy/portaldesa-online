@@ -145,6 +145,45 @@ const FIVE_PILLARS = [
   }
 ];
 
+function KomitmenStempelMark({ dark = false }) {
+  return (
+    <div
+      className={`flex w-full items-center gap-3.5 px-4 py-3 rounded-2xl border-2 border-dashed shadow-md select-none ${
+        dark
+          ? 'bg-slate-900/95 border-amber-400/80 text-white'
+          : 'bg-gradient-to-r from-amber-50 via-white to-blue-50 border-amber-500/85 text-slate-900'
+      }`}
+    >
+      <div className="w-12 h-12 rounded-full bg-gradient-to-br from-amber-300 via-amber-500 to-amber-600 p-0.5 shrink-0 shadow-sm">
+        <div className="w-full h-full rounded-full overflow-hidden bg-white flex items-center justify-center">
+          <img
+            src="/logo-kelola-desa.png"
+            alt="Logo Kelola Desa ID"
+            className="w-full h-full object-cover scale-110"
+          />
+        </div>
+      </div>
+      <div className="flex-1 text-center leading-snug">
+        <div className="flex items-center justify-center gap-1.5">
+          <span className={`text-[10px] sm:text-[11px] font-black uppercase tracking-widest ${dark ? 'text-amber-300' : 'text-blue-800'}`}>
+            KELOLA DESA ID
+          </span>
+          <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+          <span className={`text-[9px] sm:text-[10px] font-bold uppercase tracking-wider ${dark ? 'text-slate-400' : 'text-slate-500'}`}>
+            KOMITMEN UTUH
+          </span>
+        </div>
+        <div className={`text-xs sm:text-sm font-black tracking-tight mt-0.5 ${dark ? 'text-white' : 'text-slate-950'}`}>
+          &ldquo;DIGITALISASI TIDAK SETENGAH HATI&rdquo;
+        </div>
+        <div className={`text-[10px] sm:text-[11px] font-semibold mt-0.5 ${dark ? 'text-slate-300' : 'text-slate-600'}`}>
+          Satu Ekosistem Utuh: Desa Mandiri, Wilayah Terkendali
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function GovLandingPage() {
   const [activeRole, setActiveRole] = useState('kades');
   const [heroTab, setHeroTab] = useState('perangkat');
@@ -153,7 +192,7 @@ export default function GovLandingPage() {
   const [searchDesa, setSearchDesa] = useState('');
   const [selectedDesa, setSelectedDesa] = useState(null);
   const [formData, setFormData] = useState({
-    nama: '', jabatan: 'Kepala Desa', whatsapp: '', wilayah: '', websiteDesa: '', paket: 'on_premise_desa', kategoriMitra: 'pemerintah-daerah', catatan: ''
+    nama: '', jabatan: 'Pemerintah Desa', whatsapp: '', wilayah: '', websiteDesa: '', paket: 'on_premise_desa', kategoriMitra: 'pemerintah-daerah', catatan: ''
   });
   const [submitting, setSubmitting] = useState(false);
   const [submittedSuccess, setSubmittedSuccess] = useState(false);
@@ -228,6 +267,7 @@ export default function GovLandingPage() {
 
           <nav className="hidden lg:flex items-center gap-5 text-xs font-semibold text-slate-600">
             <a href="#sinergi" className="hover:text-blue-700">Sinergi .desa.id</a>
+            <a href="#kendali-wilayah" className="hover:text-blue-700">Kendali Wilayah</a>
             <a href="#perangkat" className="hover:text-blue-700">Tupoksi Perangkat</a>
             <a href="#modul" className="hover:text-blue-700">20 Modul</a>
             <a href="#implementasi" className="hover:text-blue-700">Alur Kerjasama</a>
@@ -289,7 +329,10 @@ export default function GovLandingPage() {
           </div>
 
           {/* Right Live Status Panel with 3 Interactive Tabs */}
-          <div className="lg:col-span-5">
+          <div className="lg:col-span-5 space-y-4">
+            <div className="w-full">
+              <KomitmenStempelMark dark={true} />
+            </div>
             <div className="bg-slate-900 rounded-3xl border border-slate-800 shadow-2xl overflow-hidden text-white">
               {/* Browser Window Top Bar */}
               <div className="px-4 py-3 bg-slate-950 border-b border-slate-800 flex items-center justify-between gap-2">
@@ -328,7 +371,7 @@ export default function GovLandingPage() {
                     onClick={() => setHeroTab('transparansi')}
                     className={`py-2 px-2 rounded-xl transition-all ${heroTab === 'transparansi' ? 'bg-blue-600 text-white shadow' : 'text-slate-400 hover:text-white'}`}
                   >
-                    Transparansi
+                    Kendali Wilayah
                   </button>
                 </div>
               </div>
@@ -340,12 +383,12 @@ export default function GovLandingPage() {
                     <span className="font-bold text-blue-300">
                       {heroTab === 'perangkat' && 'Ruang Kerja Tupoksi Perangkat'}
                       {heroTab === 'warga' && 'Output Layanan Mandiri Warga'}
-                      {heroTab === 'transparansi' && 'Akuntabilitas & Keamanan Data'}
+                      {heroTab === 'transparansi' && 'Kendali Eksekutif Wilayah'}
                     </span>
                     <span className="px-2.5 py-0.5 rounded-full bg-blue-500/20 border border-blue-400/30 text-[10px] font-bold text-blue-200">
                       {heroTab === 'perangkat' && '7 Grup RBAC'}
                       {heroTab === 'warga' && 'Aktif 24/7'}
-                      {heroTab === 'transparansi' && 'Verified'}
+                      {heroTab === 'transparansi' && 'KAB / KEC'}
                     </span>
                   </div>
 
@@ -364,10 +407,10 @@ export default function GovLandingPage() {
                         { label: 'Berita & Nomor Darurat', value: 'Akses Cepat HP' },
                       ],
                       transparansi: [
-                        { label: 'Publikasi APBDes', value: 'Infografis Real-Time' },
-                        { label: 'Realisasi Pembangunan', value: 'Progres & Foto Fisik' },
-                        { label: 'Keamanan Akun Admin', value: 'SSL & MFA Aktif' },
-                        { label: 'Privasi Data Warga', value: 'Sensor NIK Otomatis' },
+                        { label: 'Early Warning System', value: 'Prioritas Pembinaan' },
+                        { label: 'Konsolidasi APBDes & Aset', value: 'Real-Time Lintas Desa' },
+                        { label: 'Penduduk, Bansos & UMKM', value: 'Satu Data Kemendagri' },
+                        { label: 'Direktori Siaga & Rakor', value: 'PDF Resmi Siap Cetak' },
                       ],
                     }[heroTab]).map((card) => (
                       <div key={card.label} className="p-3 rounded-xl bg-slate-900/90 border border-slate-700/70">
@@ -482,6 +525,87 @@ export default function GovLandingPage() {
               <p className="text-xs text-slate-600 leading-relaxed">
                 Pemantauan skor keterisian data, publikasi APBDes, respons aspirasi warga, dan keaktifan Layanan SUKET untuk evaluasi serta lomba desa digital.
               </p>
+            </div>
+          </div>
+
+          {/* Blok Unggulan: Kendali Eksekutif Wilayah (Kecamatan & Kabupaten) */}
+          <div id="kendali-wilayah" className="mt-10 rounded-3xl bg-slate-950 text-white p-6 sm:p-10 border border-slate-800 shadow-xl space-y-8">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+              <div className="max-w-3xl space-y-3">
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-600/20 border border-blue-500/40 text-blue-300 text-[11px] font-extrabold uppercase tracking-wider">
+                    Kendali Eksekutif Wilayah (Kecamatan &amp; Kabupaten)
+                  </div>
+                  <span className="px-2.5 py-1 rounded-full bg-amber-400/15 border border-amber-400/40 text-amber-300 text-[10px] font-extrabold uppercase tracking-wider">
+                    ★ Digitalisasi Tidak Setengah Hati
+                  </span>
+                </div>
+                <h3 className="text-xl sm:text-3xl font-extrabold tracking-tight leading-snug">
+                  Satu Layar Pemantauan Tata Kelola Desa untuk Pimpinan Daerah, Dinas PMD, Diskominfo &amp; Camat
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                  Tanpa membebani perangkat desa dengan laporan manual berulang. Seluruh data kependudukan, realisasi APBDes, pelayanan SUKET, bantuan sosial, aset desa, hingga kesiapsiagaan darurat teragregasi otomatis berdasarkan kode wilayah resmi Kemendagri.
+                </p>
+              </div>
+              <div className="shrink-0">
+                <a
+                  href="#kontak"
+                  onClick={() => {
+                    setFormMode('demo');
+                    setFormData((prev) => ({
+                      ...prev,
+                      jabatan: 'Pemerintah Kabupaten / Kota (Dinas PMD / Diskominfo / Bappeda)',
+                      catatan: prev.catatan || 'Permohonan Demo & Presentasi Kendali Eksekutif Wilayah (Kecamatan / Kabupaten)',
+                    }));
+                  }}
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg transition-colors"
+                >
+                  Ajukan Demo Kendali Wilayah
+                </a>
+              </div>
+            </div>
+
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="p-5 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2">
+                <div className="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">01 • Early Warning System</div>
+                <h4 className="text-sm font-extrabold text-white">Peringatan Dini Pembinaan Desa</h4>
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  Mendeteksi otomatis desa dengan serapan APBDes rendah, tunggakan aspirasi warga, atau keterisian data dasar yang belum optimal sebagai prioritas pembinaan Camat, Dinas PMD &amp; Diskominfo.
+                </p>
+              </div>
+
+              <div className="p-5 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2">
+                <div className="text-[10px] font-extrabold uppercase tracking-wider text-blue-400">02 • Konsolidasi Sosial &amp; Ekonomi</div>
+                <h4 className="text-sm font-extrabold text-white">Satu Data Penduduk, Bansos &amp; UMKM</h4>
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  Rekapitulasi jumlah jiwa, KK, piramida usia, mata pencaharian utama, sebaran penerima Bantuan Sosial (KPM per program), serta unit UMKM desa aktif dalam satu dasbor terpadu.
+                </p>
+              </div>
+
+              <div className="p-5 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2">
+                <div className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">03 • Keuangan &amp; Kekayaan Desa</div>
+                <h4 className="text-sm font-extrabold text-white">APBDes, Proyek Fisik &amp; Aset Desa</h4>
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  Memantau pagu vs realisasi belanja APBDes, progres proyek pembangunan fisik, usulan Musdus/RKPDes, hingga inventarisasi Aset &amp; Tanah Kas Desa lintas kecamatan.
+                </p>
+              </div>
+
+              <div className="p-5 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2">
+                <div className="text-[10px] font-extrabold uppercase tracking-wider text-rose-400">04 • Siaga Wilayah &amp; Rakor</div>
+                <h4 className="text-sm font-extrabold text-white">Direktori Darurat &amp; Laporan PDF</h4>
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  Menghimpun kontak posko siaga desa (Ambulans, Babinsa, Bhabinkamtibmas, Puskesmas), rekapitulasi per kecamatan, ekspor CSV, serta cetak laporan eksekutif PDF siap tanda tangan Rakor.
+                </p>
+              </div>
+            </div>
+
+            <div className="pt-4 border-t border-slate-800/90 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[11px] text-slate-400">
+              <div>
+                <strong className="text-slate-200">Otonomi Penuh di Desa, Kendali Terstandar di Wilayah:</strong> Desa memegang kendali penuh operasional &amp; domain <strong className="text-blue-300">.desa.id</strong>, sementara Kecamatan &amp; Kabupaten memperoleh visibilitas kinerja real-time.
+              </div>
+              <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-amber-300 font-bold shrink-0">
+                Terintegrasi Kode Wilayah Kemendagri
+              </span>
             </div>
           </div>
         </div>
@@ -873,13 +997,16 @@ export default function GovLandingPage() {
           <div className="lg:col-span-7 bg-slate-50 rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-sm">
             <div className="grid grid-cols-2 gap-2 p-1 bg-slate-200/70 rounded-xl text-xs font-bold mb-5">
               <button type="button" onClick={() => { setFormMode('demo'); setSubmittedSuccess(false); }} className={`py-2.5 rounded-lg transition-all ${formMode === 'demo' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600'}`}>
-                Permohonan Demo Desa
+                Permohonan Demo kelola.desa.id
               </button>
               <button type="button" onClick={() => { setFormMode('mitra'); setSubmittedSuccess(false); }} className={`py-2.5 rounded-lg transition-all ${formMode === 'mitra' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600'}`}>
                 Pendaftaran Mitra Wilayah
               </button>
             </div>
 
+            <div className="mb-4">
+              <KomitmenStempelMark dark={false} />
+            </div>
             <h3 className="text-xl font-extrabold text-slate-900">
               {formMode === 'demo' ? 'Formulir Pengajuan Demo & Implementasi KELOLA DESA ID' : 'Formulir Pendaftaran Mitra Wilayah'}
             </h3>
@@ -901,14 +1028,13 @@ export default function GovLandingPage() {
                   </div>
                   {formMode === 'demo' ? (
                     <div>
-                      <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-700 mb-1">Jabatan *</label>
+                      <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-700 mb-1">Instansi / Lembaga *</label>
                       <select value={formData.jabatan} onChange={(e) => setFormData({ ...formData, jabatan: e.target.value })} className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl">
-                        <option value="Kepala Desa">Kepala Desa</option>
-                        <option value="Sekretaris Desa">Sekretaris Desa</option>
-                        <option value="Kaur / Kasi / Perangkat Desa">Kaur / Kasi / Perangkat Desa</option>
-                        <option value="Kepala Dusun / RW / RT">Kepala Dusun / RW / RT</option>
-                        <option value="Admin / Operator Website Desa">Admin / Operator Website Desa</option>
-                        <option value="Pengurus BUMDes">Pengurus BUMDes</option>
+                        <option value="Pemerintah Desa">Pemerintah Desa</option>
+                        <option value="Pemerintah Kecamatan">Pemerintah Kecamatan</option>
+                        <option value="Pemerintah Kabupaten / Kota (Dinas PMD / Diskominfo / Bappeda)">Pemerintah Kabupaten / Kota (Dinas PMD / Diskominfo / Bappeda)</option>
+                        <option value="BUMDes / Lembaga Kemasyarakatan Desa">BUMDes / Lembaga Kemasyarakatan Desa</option>
+                        <option value="Perorangan">Perorangan</option>
                       </select>
                     </div>
                   ) : (
@@ -930,7 +1056,7 @@ export default function GovLandingPage() {
                     <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-700 mb-1">
                       {formMode === 'demo' ? 'Nama Desa & Kabupaten *' : 'Cakupan Kabupaten / Provinsi *'}
                     </label>
-                    <input type="text" required placeholder={formMode === 'demo' ? 'Contoh: Desa Tagogapu, Kab. Bandung Barat' : 'Contoh: Provinsi Jawa Barat'} value={formData.wilayah} onChange={(e) => setFormData({ ...formData, wilayah: e.target.value })} className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl" />
+                    <input type="text" required placeholder={formMode === 'demo' ? 'Contoh: Kec. Padalarang / Desa Tagogapu, Kab. Bandung Baratrat' : 'Contoh: Provinsi Jawa Barat'} value={formData.wilayah} onChange={(e) => setFormData({ ...formData, wilayah: e.target.value })} className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl" />
                   </div>
                   <div>
                     <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-700 mb-1">Nomor WhatsApp Aktif *</label>
