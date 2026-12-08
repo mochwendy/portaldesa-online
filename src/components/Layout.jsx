@@ -52,24 +52,33 @@ const ALL_MODULES = {
 };
 
 const navItems = [
+  { section: 'Menu Utama' },
   { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true, module: 'dashboard' },
+
+  { section: 'Pelayanan & Kependudukan' },
   { to: '/admin/penduduk', label: 'Data Penduduk', icon: Users, module: 'penduduk' },
   { to: '/admin/surat', label: 'Layanan Surat', icon: FileText, module: 'surat' },
-  { to: '/admin/pembangunan', label: 'Usulan Pembangunan', icon: ClipboardList, module: 'pembangunan' },
-  { to: '/admin/realisasi', label: 'Realisasi Pembangunan', icon: HardHat, module: 'realisasi' },
-  { to: '/admin/apbdes', label: 'Transparansi APBDes', icon: Wallet, module: 'apbdes' },
-  { to: '/admin/umkm', label: 'UMKM & BUMDes', icon: Store, module: 'umkm' },
-  { to: '/admin/bansos', label: 'Bantuan Sosial', icon: HeartHandshake, module: 'bansos' },
-  { to: '/admin/aset-desa', label: 'Aset & Tanah Kas Desa', icon: Landmark, module: 'aset_desa' },
-  { to: '/admin/berita', label: 'Berita Desa', icon: Newspaper, module: 'berita' },
-  { to: '/admin/perangkat', label: 'Perangkat Desa', icon: Building2, module: 'perangkat' },
-  { to: '/admin/pengumuman', label: 'Pengumuman', icon: Newspaper, module: 'pengumuman' },
   { to: '/admin/aspirasi', label: 'Aspirasi Warga', icon: MessagesSquare, module: 'aspirasi' },
   { to: '/admin/kontak-darurat', label: 'Nomor Darurat', icon: Phone, module: 'kontak_darurat' },
+
+  { section: 'Keuangan, Pembangunan & Aset' },
+  { to: '/admin/apbdes', label: 'Transparansi APBDes', icon: Wallet, module: 'apbdes' },
+  { to: '/admin/pembangunan', label: 'Usulan Pembangunan', icon: ClipboardList, module: 'pembangunan' },
+  { to: '/admin/realisasi', label: 'Realisasi Pembangunan', icon: HardHat, module: 'realisasi' },
+  { to: '/admin/aset-desa', label: 'Aset & Tanah Kas Desa', icon: Landmark, module: 'aset_desa' },
+
+  { section: 'Kesejahteraan, Ekonomi & Informasi' },
+  { to: '/admin/bansos', label: 'Bantuan Sosial', icon: HeartHandshake, module: 'bansos' },
+  { to: '/admin/umkm', label: 'UMKM & BUMDes', icon: Store, module: 'umkm' },
+  { to: '/admin/berita', label: 'Berita Desa', icon: Newspaper, module: 'berita' },
+  { to: '/admin/pengumuman', label: 'Pengumuman', icon: Newspaper, module: 'pengumuman' },
+
+  { section: 'Kelembagaan & Pengaturan Sistem' },
   { to: '/admin/profil-desa', label: 'Profil Desa', icon: Building2, module: 'profil' },
-  { to: '/admin/integrasi', label: 'Integrasi Sistem', icon: Globe, module: 'integrasi' },
+  { to: '/admin/perangkat', label: 'Perangkat Desa', icon: Building2, module: 'perangkat' },
   { to: '/admin/menu-portal', label: 'Pengaturan Menu Portal', icon: Menu, module: 'menu_portal' },
   { to: '/admin/pengaturan-website', label: 'Pengaturan Aplikasi', icon: Globe, module: 'website' },
+  { to: '/admin/integrasi', label: 'Integrasi Sistem', icon: Globe, module: 'integrasi' },
   {
     label: 'Pengaturan Pengguna',
     icon: ShieldCheck,
@@ -105,6 +114,8 @@ const platformSaaSNavItems = [
 
 export default function Layout() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [collapsedSections, setCollapsedSections] = useState({});
+  const toggleSection = (sec) => setCollapsedSections((prev) => ({ ...prev, [sec]: !prev[sec] }));
   
   const location = useLocation();
   const navigate = useNavigate();
@@ -168,7 +179,8 @@ export default function Layout() {
   // Filter navItems by BOTH active_modules (WebsiteSetting) AND group.permissions
   // Super Admin (SU) sees ALL modules regardless of active_modules setting
   // Other groups (ADM, KADES, SEKDES, STAF, WARGA, GUEST) see only modules that are BOTH active in WebsiteSetting AND allowed by group.permissions
-  const filteredNavItems = activeNavItems.filter((item) => {
+  const rawFilteredNavItems = activeNavItems.filter((item) => {
+    if (item.section) return true;
     // Super admin only items (Kontrol Modul Aplikasi)
     if (item.superAdminOnly && !isSuperAdmin) return false;
 
@@ -221,7 +233,13 @@ export default function Layout() {
     return !isModuleActive(item.module) ? false : localCanAccess(item.module, 'view');
   });
 
-  const allItems = filteredNavItems.flatMap((item) => (item.children ? item.children : [item]));
+  const filteredNavItems = rawFilteredNavItems.filter((item, idx, arr) => {
+    if (!item.section) return true;
+    const nextItem = arr[idx + 1];
+    return Boolean(nextItem && !nextItem.section);
+  });
+
+  const allItems = filteredNavItems.filter((item) => !item.section).flatMap((item) => (item.children ? item.children : [item]));
   const currentModule = allItems.find((item) => item.to === location.pathname)?.module;
   // Block access if not super-admin and no permission OR module not active
   const blocked = !loading && currentModule && (!localCanAccess(currentModule, 'view') || !isModuleActive(currentModule)) && !isSuperAdmin && !admFallback;
@@ -278,16 +296,38 @@ const pageLabel = allItems.find((item) => item.to === location.pathname)?.label 
           </div>
         </div>
 
-        <nav className="flex-1 overflow-y-auto p-4 space-y-1">
+        <nav className="flex-1 overflow-y-auto px-3.5 py-4 space-y-1">
           {loading && (
             <div className="flex items-center justify-center py-10">
               <Loader2 className="w-5 h-5 animate-spin text-slate-500/40" />
             </div>
           )}
-          {!loading && filteredNavItems.map((item) => {
-            if (item.section) {
-              return <div key={`section-${item.section}`} className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 px-3 pt-4 pb-1">{item.section}</div>;
-            }
+          {!loading && (() => {
+            let currentSec = 'Menu Utama';
+            return filteredNavItems.map((item) => {
+              if (item.section) {
+                currentSec = item.section;
+                const isCollapsed = Boolean(collapsedSections[item.section]);
+                return (
+                  <button
+                    key={`section-${item.section}`}
+                    type="button"
+                    onClick={() => toggleSection(item.section)}
+                    className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 mt-3.5 first:mt-0 mb-1 rounded-lg bg-slate-100/90 hover:bg-slate-200/70 border border-slate-200/70 transition-colors text-left"
+                  >
+                    <span className="flex items-center gap-2 min-w-0">
+                      <span className="w-1 h-3.5 rounded-full bg-blue-600 shrink-0" />
+                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-700 truncate">
+                        {item.section}
+                      </span>
+                    </span>
+                    <span className="text-[10px] font-bold text-slate-400 shrink-0">
+                      {isCollapsed ? '+' : '−'}
+                    </span>
+                  </button>
+                );
+              }
+              if (collapsedSections[currentSec]) return null;
             if (item.children) {
               // Filter children by active_modules AND permissions
               // For Super Admin (SU): show ALL children without active_modules check
@@ -349,8 +389,9 @@ const pageLabel = allItems.find((item) => item.to === location.pathname)?.label 
                   <item.icon className={`w-5 h-5 flex-shrink-0 ${itemIsActive ? 'text-blue-600' : 'text-slate-600'}`} />
                   {item.label}
                 </NavLink>
-            );
-          })}
+              );
+            });
+          })()}
         </nav>
 
         <div className="p-4 border-t border-slate-200/80 space-y-3 flex flex-col">
