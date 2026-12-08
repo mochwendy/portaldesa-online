@@ -98,6 +98,7 @@ import SaasCmsAdmin from '@/pages/admin/SaasCmsAdmin';
 import TagihanLisensiAdmin from '@/pages/admin/TagihanLisensiAdmin';
 import MitraWilayahAdmin from '@/pages/admin/MitraWilayahAdmin';
 import AkunLintasKlienAdmin from '@/pages/admin/AkunLintasKlienAdmin';
+import PenggunaOfficialAdmin from '@/pages/admin/PenggunaOfficialAdmin';
 import HelpdeskKlienAdmin from '@/pages/admin/HelpdeskKlienAdmin';
 import HelpdeskPusatAdmin from '@/pages/admin/HelpdeskPusatAdmin';
 import SaasOfficialDashboard from '@/pages/admin/SaasOfficialDashboard';
@@ -211,6 +212,7 @@ const AuthenticatedApp = () => {
           <Route path="/admin/log-aktivitas" element={<LogAktivitasPusatAdmin />} />
           <Route path="/admin/mitra-wilayah" element={<MitraWilayahAdmin />} />
           <Route path="/admin/akun-lintas-klien" element={<AkunLintasKlienAdmin />} />
+          <Route path="/admin/pengguna-official" element={<PenggunaOfficialAdmin />} />
           <Route path="/admin/helpdesk-klien" element={<HelpdeskKlienAdmin />} />
           <Route path="/admin/helpdesk-pusat" element={<HelpdeskPusatAdmin />} />
         </Route>

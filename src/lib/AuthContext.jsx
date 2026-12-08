@@ -229,10 +229,10 @@ export const AuthProvider = ({ children }) => {
           if (parsedUser.grup_kode === 'SU' || parsedUser.email === SUPER_ADMIN_CREDENTIALS.email) {
             parsedUser.role_level = 3;
             parsedUser.role_label = 'Super Admin';
-            parsedUser.full_name = 'Pemilik Aplikasi';
+            parsedUser.full_name = parsedUser.full_name || 'Pemilik Aplikasi';
             parsedUser.grup_nama = 'Super Admin';
             parsedUser.grup_kode = 'SU';
-            parsedUser.jabatan = 'Pemilik Aplikasi';
+            parsedUser.jabatan = parsedUser.jabatan || 'Pemilik Aplikasi';
             parsedUser.isSuperAdmin = true;
             parsedUser.is_admin = true;
             parsedUser.permissions = {};
@@ -358,7 +358,42 @@ export const AuthProvider = ({ children }) => {
       const input = emailOrUsername.trim().toLowerCase();
       const providedPassword = password.trim();
 
-      // Check for super admin first
+      // 1. Cek akun jalur official (app_id = 'official') di UserAccount terlebih dahulu
+      const { data: officialRows } = await supabase
+        .from('UserAccount')
+        .select('*')
+        .eq('app_id', 'official')
+        .or(`username.ilike.${emailOrUsername.trim()},email.ilike.${emailOrUsername.trim()}`);
+      if (Array.isArray(officialRows) && officialRows.length > 0) {
+        const offRow = officialRows.find((r) => r.password === providedPassword && r.status !== 'inactive' && r.status !== 'nonaktif');
+        if (offRow) {
+          const gCode = (offRow.group_code || 'SU').toUpperCase();
+          const userObj = {
+            id: offRow.id,
+            email: offRow.email,
+            full_name: offRow.full_name || offRow.nama || offRow.username,
+            role_level: ROLE_LEVELS.SUPER_ADMIN,
+            role_label: offRow.jabatan || 'Tim Official',
+            status: 'aktif',
+            isSuperAdmin: true,
+            grup_nama: offRow.jabatan || gCode,
+            grup_kode: 'SU',
+            official_role: gCode,
+            jabatan: offRow.jabatan || 'Tim Official',
+            permissions: {},
+            all_permissions: {},
+          };
+          const token = 'simdesta-token-official-' + Date.now();
+          localStorage.setItem('simdesta_auth_token', token);
+          localStorage.setItem('simdesta_auth_user', JSON.stringify(userObj));
+          window.dispatchEvent(new Event('storage'));
+          setUser(userObj);
+          setIsAuthenticated(true);
+          return { success: true, user: userObj, role: 'SUPER_ADMIN', isSuper: true };
+        }
+      }
+
+      // 2. Fallback Super Admin default jika belum dikustomisasi di database
       if ((input === SUPER_ADMIN_CREDENTIALS.email || input === 'superadmin') && 
           providedPassword === SUPER_ADMIN_CREDENTIALS.password) {
         const userObj = {

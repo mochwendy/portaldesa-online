@@ -108,6 +108,7 @@ const platformSaaSNavItems = [
   { to: '/admin/tagihan-lisensi', label: 'Tagihan, Kontrak & Lisensi', icon: FileCheck2, module: 'website', superAdminOnly: true },
   { to: '/admin/log-aktivitas', label: 'Log Aktivitas Lintas Klien', icon: Activity, module: 'website', superAdminOnly: true },
   { to: '/admin/cms-saas', label: 'Pengaturan Halaman Depan', icon: Globe, module: 'website', superAdminOnly: true },
+  { to: '/admin/pengguna-official', label: 'Pengguna & Mitra Official', icon: ShieldCheck, module: 'website', superAdminOnly: true },
 ];
 
 export default function Layout() {
@@ -143,7 +144,7 @@ export default function Layout() {
   // True when: on /admin/manajemen-modul route OR in SAAS_MARKETING mode (no tenant context)
   const tenantResolution = useMemo(() => resolveTenantFromHost(), [location.href]);
   const isSaasMarketingMode = tenantResolution.mode === 'SAAS_MARKETING';
-  const isManajemenModulRoute = location.pathname === '/admin/manajemen-modul' || location.pathname === '/admin/permohonan-saas' || location.pathname === '/admin/cms-saas' || location.pathname === '/admin/tagihan-lisensi' || location.pathname === '/admin/mitra-wilayah' || location.pathname === '/admin/akun-lintas-klien' || location.pathname === '/admin/helpdesk-pusat' || location.pathname === '/admin/proposal-generator' || location.pathname === '/admin/log-aktivitas' || location.pathname === '/admin/pengguna' || location.pathname === '/admin/pengguna/grup';
+  const isManajemenModulRoute = location.pathname === '/admin/manajemen-modul' || location.pathname === '/admin/permohonan-saas' || location.pathname === '/admin/cms-saas' || location.pathname === '/admin/tagihan-lisensi' || location.pathname === '/admin/mitra-wilayah' || location.pathname === '/admin/akun-lintas-klien' || location.pathname === '/admin/helpdesk-pusat' || location.pathname === '/admin/proposal-generator' || location.pathname === '/admin/log-aktivitas' || location.pathname === '/admin/pengguna' || location.pathname === '/admin/pengguna/grup' || location.pathname === '/admin/pengguna-official';
   const isSuperUserControlCenter = isSuperAdmin && (isManajemenModulRoute || isSaasMarketingMode);
 
   // Update favicon in Super User Control Center mode

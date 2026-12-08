@@ -55,6 +55,16 @@ const ALL_MODULES = {
   kontak_darurat: 'Nomor Darurat',
 };
 
+const MODULE_CATEGORIES = [
+  { title: 'Menu Utama', keys: ['dashboard'] },
+  { title: 'Pelayanan & Kependudukan', keys: ['penduduk', 'surat', 'aspirasi', 'kontak_darurat'] },
+  { title: 'Keuangan, Pembangunan & Aset', keys: ['apbdes', 'pembangunan', 'realisasi', 'aset_desa'] },
+  { title: 'Kesejahteraan / Kesra', keys: ['bansos', 'umkm'] },
+  { title: 'Kelembagaan', keys: ['profil', 'perangkat', 'berita', 'pengumuman'] },
+  { title: 'Pengaturan Sistem', keys: ['menu_portal', 'website', 'integrasi'] },
+  { title: 'Pengaturan Pengguna', keys: ['pengguna_grup', 'pengguna_akun'] },
+];
+
 const moduleDescriptions = {
   dashboard: '[PIC: Kades & Sekdes] Ringkasan eksekutif, indikator kinerja & monitoring desa',
   penduduk: '[PIC: Kasi Pemerintahan & Kadus] Satu data kependudukan, KK & mutasi warga',
@@ -984,7 +994,7 @@ const [isGeneratingCredential, setIsGeneratingCredential] = useState(false);
           <div className="grid gap-4 md:grid-cols-2">
             <div className="grid gap-2">
               <div className="flex items-center justify-between">
-                <Label htmlFor="subdomain">Subdomain Portal (.portaldesa.online) *</Label>
+                <Label htmlFor="subdomain">Subdomain Portal (.kelola-desa.id) *</Label>
                 <Button
                   type="button"
                   variant="link"
@@ -993,13 +1003,13 @@ const [isGeneratingCredential, setIsGeneratingCredential] = useState(false);
                   onClick={() => {
                     const client = clients.find(c => c.app_id === selectedAppId);
                     if (client) {
-                      setNewClientSubdomain(generateSubdomain(client.nama_desa));
+                      setNewClientSubdomain(generateSubdomain(client.app_id || client.nama_desa));
                     }
                   }}
                   disabled={isSavingClientConfig}
                 >
                   <Sparkles className="w-3 h-3 mr-1" />
-                  Generate dari Nama Desa
+                  Generate dari Kode Desa
                 </Button>
               </div>
               <div className="flex items-center gap-2">
@@ -1018,10 +1028,10 @@ const [isGeneratingCredential, setIsGeneratingCredential] = useState(false);
                   disabled={isSavingClientConfig}
                   className="flex-1"
                 />
-                <span className="text-sm text-muted-foreground whitespace-nowrap">.portaldesa.online</span>
+                <span className="text-sm text-muted-foreground whitespace-nowrap">.kelola-desa.id</span>
               </div>
               <p className="text-xs text-muted-foreground">
-                Slug unik untuk URL SaaS. Otomatis terisi dari nama desa. Bisa diedit (huruf kecil, angka, tanda hubung).
+                Slug unik untuk URL SaaS (.kelola-desa.id). Otomatis dari kode desa (Master ID) atau bisa diketik manual menggunakan nama desa.
               </p>
             </div>
             <div className="grid gap-2">
@@ -1044,7 +1054,7 @@ const [isGeneratingCredential, setIsGeneratingCredential] = useState(false);
                 />
               </div>
               <p className="text-xs text-muted-foreground">
-                Opsional. Format: <code>namadesa.desa.id</code>. Butuh CNAME ke portaldesa.online di DNS provider.
+                Opsional. Format: <code>namadesa.desa.id</code>. Butuh CNAME ke kelola-desa.id di DNS provider.
               </p>
             </div>
           </div>
@@ -1061,29 +1071,68 @@ const [isGeneratingCredential, setIsGeneratingCredential] = useState(false);
           </TableRow>
         </TableHeader>
         <TableBody>
-          {Object.entries(ALL_MODULES).map(([key, name]) => {
-            const isEnabled = enabledModules.includes(key);
-            const isDashboard = key === 'dashboard';
+          {MODULE_CATEGORIES.map((cat) => {
+            const catKeys = cat.keys.filter((k) => ALL_MODULES[k]);
+            const activeInCat = catKeys.filter((k) => enabledModules.includes(k)).length;
+            const toggleableKeys = catKeys.filter((k) => k !== 'dashboard');
+            const allToggleableOn = toggleableKeys.length > 0 && toggleableKeys.every((k) => enabledModules.includes(k));
             return (
-              <TableRow key={key} className="border-b hover:bg-primary/5">
-                <TableCell className="font-medium">
-                  {name}
-                </TableCell>
-                <TableCell className="text-muted-foreground text-sm">
-                  {moduleDescriptions[key]}
-                </TableCell>
-                <TableCell className="text-center">
-                  <Switch
-                    checked={isEnabled}
-                    onCheckedChange={() => handleToggle(key)}
-                    disabled={isDashboard}
-                    aria-label={isEnabled ? `Nonaktifkan ${name}` : `Aktifkan ${name}`}
-                  />
-                </TableCell>
-                <TableCell className="text-center text-xs text-muted-foreground">
-                  {isDashboard && <span className="text-primary">Wajib</span>}
-                </TableCell>
-              </TableRow>
+              <React.Fragment key={cat.title}>
+                <TableRow className="bg-slate-100/90 hover:bg-slate-100/90 border-y border-slate-200/80">
+                  <TableCell colSpan={2} className="py-2.5">
+                    <div className="flex items-center gap-2">
+                      <span className="w-1.5 h-4 rounded-full bg-blue-600 shrink-0" />
+                      <span className="text-xs font-black uppercase tracking-wider text-slate-800">{cat.title}</span>
+                      <span className="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[10px] font-bold text-slate-600">
+                        {activeInCat} / {catKeys.length} Aktif
+                      </span>
+                    </div>
+                  </TableCell>
+                  <TableCell colSpan={2} className="py-2.5 text-right">
+                    {toggleableKeys.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          toggleableKeys.forEach((k) => {
+                            const currentlyOn = enabledModules.includes(k);
+                            if (allToggleableOn && currentlyOn) handleToggle(k);
+                            if (!allToggleableOn && !currentlyOn) handleToggle(k);
+                          });
+                        }}
+                        className="text-[11px] font-bold text-blue-700 hover:text-blue-900 underline-offset-2 hover:underline"
+                      >
+                        {allToggleableOn ? 'Nonaktifkan Kategori' : 'Aktifkan Kategori'}
+                      </button>
+                    )}
+                  </TableCell>
+                </TableRow>
+                {catKeys.map((key) => {
+                  const name = ALL_MODULES[key];
+                  const isEnabled = enabledModules.includes(key);
+                  const isDashboard = key === 'dashboard';
+                  return (
+                    <TableRow key={key} className="border-b hover:bg-primary/5">
+                      <TableCell className="font-medium pl-6">
+                        {name}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground text-sm">
+                        {moduleDescriptions[key]}
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <Switch
+                          checked={isEnabled}
+                          onCheckedChange={() => handleToggle(key)}
+                          disabled={isDashboard}
+                          aria-label={isEnabled ? `Nonaktifkan ${name}` : `Aktifkan ${name}`}
+                        />
+                      </TableCell>
+                      <TableCell className="text-center text-xs text-muted-foreground">
+                        {isDashboard && <span className="text-primary">Wajib</span>}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </React.Fragment>
             );
           })}
         </TableBody>
@@ -1153,7 +1202,7 @@ const [isGeneratingCredential, setIsGeneratingCredential] = useState(false);
                   disabled={isCreatingClient}
                   className="flex-1"
                 />
-                <span className="text-sm text-muted-foreground whitespace-nowrap">.portaldesa.online</span>
+                <span className="text-sm text-muted-foreground whitespace-nowrap">.kelola-desa.id</span>
               </div>
               <p className="text-xs text-muted-foreground">
                 Otomatis terisi dari nama desa. Bisa diedit manual (huruf kecil, angka, tanda hubung).
@@ -1172,7 +1221,7 @@ const [isGeneratingCredential, setIsGeneratingCredential] = useState(false);
                 />
               </div>
               <p className="text-xs text-muted-foreground">
-                Opsional. Format: <code>namadesa.desa.id</code>. Butuh CNAME ke portaldesa.online.
+                Opsional. Format: <code>namadesa.desa.id</code>. Butuh CNAME ke kelola-desa.id.
               </p>
             </div>
           </div>
