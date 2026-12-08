@@ -34,7 +34,7 @@ function QrVerifikasiCkk({ nomorSurat, tujuan, penandatangan }) {
 
   return (
     <div className="pt-3 print:pt-1 flex justify-end break-inside-avoid">
-      <div className="w-72 text-center space-y-1.5">
+      <div className="ttd-box w-72 text-center space-y-1.5 flex flex-col items-center">
         <div>
           <p>Hormat kami,</p>
           <p className="font-bold text-slate-900">PT CINTA KARYA KITA (PT CKK)</p>
@@ -107,6 +107,8 @@ export default function ProposalGeneratorAdmin() {
           @page { size: A4 portrait; margin: 12mm 15mm; }
           html, body { background: #ffffff !important; height: auto !important; overflow: visible !important; }
           body * { visibility: hidden !important; }
+          #proposal-print-area p, #proposal-print-area li { text-align: justify !important; }
+          #proposal-print-area .ttd-box p, #proposal-print-area .ttd-box span { text-align: center !important; }
           #proposal-print-area, #proposal-print-area * { visibility: visible !important; }
           #proposal-print-area {
             position: absolute !important;
@@ -295,15 +297,17 @@ export default function ProposalGeneratorAdmin() {
 
           {mode === 'pengantar' ? (
             <div className="space-y-3 print:space-y-2 text-xs sm:text-[13px] print:text-[11px] leading-relaxed print:leading-[1.4] text-slate-800">
-              <div className="flex justify-between mb-4">
-                <div>
-                  <p>Nomor : <span className="font-mono font-semibold">{pengantarForm.nomor_surat}</span></p>
-                  <p>Lampiran : 1 (Satu) Berkas Proposal Teknis &amp; Ringkasan Eksekutif</p>
-                  <p>Perihal : <strong className="text-slate-900">Permohonan Audiensi &amp; Presentasi Tata Kelola Digital Desa (KELOLA DESA ID)</strong></p>
+              <div className="mb-4 space-y-0.5">
+                <div className="flex justify-between">
+                  <div>
+                    <p>Nomor : <span className="font-mono font-semibold">{pengantarForm.nomor_surat}</span></p>
+                    <p>Lampiran : 1 (Satu) Berkas Proposal Teknis &amp; Ringkasan Eksekutif</p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p>{pengantarForm.tanggal}</p>
+                  </div>
                 </div>
-                <div className="text-right shrink-0">
-                  <p>{pengantarForm.tanggal}</p>
-                </div>
+                <p className="w-full">Perihal : <strong className="text-slate-900">Permohonan Audiensi &amp; Presentasi Tata Kelola Digital Desa (KELOLA DESA ID)</strong></p>
               </div>
 
               <div className="mb-4">
@@ -315,36 +319,38 @@ export default function ProposalGeneratorAdmin() {
               </div>
 
               <p>Dengan hormat,</p>
-              <p>
+              <p className="text-justify leading-relaxed">
                 Dalam rangka mendukung percepatan transformasi digital pemerintahan desa, peningkatan kualitas pelayanan publik di tingkat desa, serta terwujudnya satu data pembangunan desa yang terstandar di lingkungan Pemerintah <strong>{pengantarForm.kabupaten}</strong>, bersama ini kami dari <strong>PT Cinta Karya Kita (PT CKK)</strong> selaku pengembang resmi platform <strong>KELOLA DESA ID</strong> (<code>https://kelola-desa.id</code>) mengajukan permohonan waktu untuk melaksanakan audiensi dan paparan teknis (<em>demonstrasi langsung</em>).
               </p>
-              <p>
+              <p className="text-justify leading-relaxed">
                 <strong>KELOLA DESA ID</strong> merupakan <em>One-Stop Solution</em> Tata Kelola Pemerintahan Desa &amp; Interoperabilitas Wilayah yang dirancang selaras dengan prinsip <strong>Otonomi Digital Desa (Amanat UU Desa)</strong> dengan keunggulan utama:
               </p>
-              <ol className="list-decimal pl-5 space-y-1.5">
+              <ol className="list-decimal pl-5 space-y-1.5 text-justify">
                 <li><strong>Penguat Ekosistem Aset &amp; Infrastruktur Digital Desa (.desa.id):</strong> Bekerja melengkapi dan memperkaya fungsi website resmi <code>.desa.id</code> yang dimiliki desa tanpa menggantikannya, sekaligus memperkuatnya dengan portal layanan interaktif warga.</li>
                 <li><strong>Meja Kerja Digital 20 Modul dalam 5 Pilar:</strong> Mendukung tupoksi seluruh perangkat desa mencakup administrasi kependudukan, layanan surat keterangan mandiri ber-QR, transparansi APBDes, realisasi pembangunan, bansos, aset desa, hingga etalase UMKM.</li>
-                <li><strong>Dasbor Eksekutif Wilayah Kabupaten &amp; Kecamatan (Kode Kemendagri):</strong> Pemantauan indeks kematangan digital desa, capaian layanan publik, serta ekspor rekap data terstandar lintas instansi tanpa input ulang manual.</li>
+                <li><strong>Kendali Eksekutif Wilayah Kabupaten &amp; Kecamatan (Kode Kemendagri):</strong> Dilengkapi <em>Early Warning System</em> pembinaan desa, konsolidasi Satu Data Penduduk, Bansos (KPM), APBDes &amp; proyek fisik, Inventarisasi Aset Desa, Direktori Siaga Darurat lintas desa, Rekap Per Kecamatan, serta Cetak Laporan Eksekutif PDF siap Rakor tanpa input ulang manual.</li>
                 <li><strong>Kesiapan Kepatuhan, Keamanan &amp; Payung Hukum:</strong> Mendukung skema <em>On-Premise</em> pusat data daerah, Jejak Audit (<em>Audit Trail</em>), kesiapan integrasi TTE BSrE, serta pendampingan penyusunan draf regulasi <strong>PERDES</strong> dan <strong>PERKADES (Juklak/Juknis)</strong>.</li>
               </ol>
-              <p>
+              <p className="text-justify leading-relaxed">
                 Besar harapan kami Bapak/Ibu berkenan menjadwalkan waktu paparan (baik secara luring maupun daring) pada waktu yang Bapak/Ibu tentukan. Untuk koordinasi teknis dan penjadwalan, tim kami dapat dihubungi melalui <strong>{pengantarForm.kontak_pic}</strong>.
               </p>
-              <p>Demikian permohonan ini kami sampaikan. Atas perhatian, dukungan, dan kerja sama Bapak/Ibu, kami ucapkan terima kasih.</p>
+              <p className="text-justify leading-relaxed">Demikian permohonan ini kami sampaikan. Atas perhatian, dukungan, dan kerja sama Bapak/Ibu, kami ucapkan terima kasih.</p>
 
               <QrVerifikasiCkk nomorSurat={pengantarForm.nomor_surat} tujuan={pengantarForm.kabupaten} penandatangan={pengantarForm.nama_penandatangan} />
             </div>
           ) : mode === 'desa' ? (
             <>
-              <div className="flex justify-between text-xs mb-6">
-                <div>
-                  <p>Nomor : <span className="font-mono font-semibold">{form.nomor_surat}</span></p>
-                  <p>Lampiran : 1 (Satu) Berkas Katalog Modul</p>
-                  <p>Perihal : <strong className="text-slate-900">Penawaran Implementasi Sistem Informasi Desa (KELOLA DESA)</strong></p>
+              <div className="text-xs mb-6 space-y-0.5">
+                <div className="flex justify-between">
+                  <div>
+                    <p>Nomor : <span className="font-mono font-semibold">{form.nomor_surat}</span></p>
+                    <p>Lampiran : 1 (Satu) Berkas Katalog Modul</p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p>{form.tanggal}</p>
+                  </div>
                 </div>
-                <div className="text-right">
-                  <p>{form.tanggal}</p>
-                </div>
+                <p className="w-full">Perihal : <strong className="text-slate-900">Penawaran Implementasi Sistem Informasi Desa (KELOLA DESA ID)</strong></p>
               </div>
 
               <div className="mb-5 text-xs">
@@ -353,7 +359,7 @@ export default function ProposalGeneratorAdmin() {
                 <p>Di {form.kabupaten}</p>
               </div>
 
-              <p className="mb-4 text-xs">
+              <p className="mb-4 text-xs text-justify leading-relaxed">
                 Dengan hormat, dalam rangka mendukung percepatan transformasi digital pemerintahan desa sebagai <strong>One-Stop Solution Tata Kelola Pemerintahan Desa</strong>, bersama ini kami mengajukan penawaran implementasi platform <strong>KELOLA DESA ID</strong> yang dirancang sebagai mesin kerja digital harian bagi seluruh perangkat desa (Kades, Sekdes, Kaur, Kasi, dan Kadus), penguat fungsi website resmi desa (<strong>.desa.id</strong>), penyelenggara <strong>Layanan SUKET</strong> mandiri ber-QR, serta didukung kanal <strong>Helpdesk terpadu</strong> dengan rincian sebagai berikut:
               </p>
 
@@ -390,13 +396,25 @@ export default function ProposalGeneratorAdmin() {
                 )}
               </div>
 
+              <div className="my-4 p-4 rounded-xl bg-slate-900 text-white border border-slate-800 text-xs space-y-2">
+                <div className="flex items-center justify-between border-b border-slate-700/80 pb-2">
+                  <span className="font-extrabold text-amber-300 uppercase tracking-wider text-[10px]">
+                    Komitmen Implementasi: KELOLA DESA ID — &ldquo;DIGITALISASI TIDAK SETENGAH HATI&rdquo;
+                  </span>
+                  <span className="text-[10px] text-blue-300 font-bold">Satu Ekosistem Utuh</span>
+                </div>
+                <p className="text-[11px] text-slate-200 leading-relaxed">
+                  <strong>Kendali Eksekutif Wilayah (Kecamatan &amp; Kabupaten):</strong> Seluruh data operasional desa (Kependudukan, SUKET ber-QR, APBDes, Proyek Fisik, Bansos KPM, UMKM, Inventarisasi Aset Desa, serta Direktori Siaga Darurat) teragregasi otomatis per kode wilayah Kemendagri lengkap dengan <em>Early Warning System</em> dan Cetak Laporan Eksekutif PDF siap Rakor.
+                </p>
+              </div>
+
               {form.catatan_khusus && (
                 <p className="text-xs text-slate-600 mb-6">
                   <strong>Keterangan Tambahan:</strong> {form.catatan_khusus}
                 </p>
               )}
 
-              <p className="text-xs mb-8">
+              <p className="text-xs mb-8 text-justify leading-relaxed">
                 Demikian surat penawaran ini kami sampaikan. Kami siap menjadwalkan sesi presentasi dan simulasi langsung bersama jajaran perangkat desa/instansi Bapak/Ibu. Atas perhatian dan kerja samanya, kami ucapkan terima kasih.
               </p>
 
@@ -404,15 +422,17 @@ export default function ProposalGeneratorAdmin() {
             </>
           ) : (
             <>
-              <div className="flex justify-between text-xs mb-6">
-                <div>
-                  <p>Nomor : <span className="font-mono font-semibold">{partnerForm.nomor_surat}</span></p>
-                  <p>Lampiran : 1 (Satu) Berkas Skema Kemitraan</p>
-                  <p>Perihal : <strong className="text-slate-900">Penawaran Kemitraan Wilayah — Program Implementasi Desa Digital KELOLA DESA</strong></p>
+              <div className="text-xs mb-6 space-y-0.5">
+                <div className="flex justify-between">
+                  <div>
+                    <p>Nomor : <span className="font-mono font-semibold">{partnerForm.nomor_surat}</span></p>
+                    <p>Lampiran : 1 (Satu) Berkas Skema Kemitraan</p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p>{partnerForm.tanggal}</p>
+                  </div>
                 </div>
-                <div className="text-right">
-                  <p>{partnerForm.tanggal}</p>
-                </div>
+                <p className="w-full">Perihal : <strong className="text-slate-900">Penawaran Kemitraan Wilayah — Program Implementasi Desa Digital KELOLA DESA ID</strong></p>
               </div>
 
               <div className="mb-5 text-xs">
@@ -421,7 +441,7 @@ export default function ProposalGeneratorAdmin() {
                 <p>Wilayah Cakupan: {partnerForm.wilayah_cakupan}</p>
               </div>
 
-              <p className="mb-4 text-xs">
+              <p className="mb-4 text-xs text-justify leading-relaxed">
                 Dengan hormat, dalam rangka memperluas percepatan digitalisasi pemerintahan desa di seluruh wilayah Indonesia, PT Cinta Karya Kita mengajukan penawaran <strong>Kemitraan Strategis Wilayah</strong> kepada lembaga/organisasi Bapak/Ibu sebagai mitra implementasi dan pendampingan desa pada cakupan wilayah tersebut. Skema kerja sama terstruktur sebagai berikut:
               </p>
 
@@ -477,7 +497,7 @@ export default function ProposalGeneratorAdmin() {
                 </tbody>
               </table>
 
-              <p className="text-xs mb-8">
+              <p className="text-xs mb-8 text-justify leading-relaxed">
                 Demikian penawaran kemitraan ini kami sampaikan. Kami siap menjadwalkan sesi presentasi dan penjelasan skema kemitraan bersama jajaran pimpinan lembaga/organisasi Bapak/Ibu. Atas perhatian dan kerja samanya, kami ucapkan terima kasih.
               </p>
 
