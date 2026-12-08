@@ -227,10 +227,11 @@ export const AuthProvider = ({ children }) => {
           const parsedUser = JSON.parse(customUser);
           // Ensure super_admin role is preserved on refresh
           if (parsedUser.grup_kode === 'SU' || parsedUser.email === SUPER_ADMIN_CREDENTIALS.email) {
+            const isSubOfficial = parsedUser.official_role && parsedUser.official_role !== 'SU';
             parsedUser.role_level = 3;
-            parsedUser.role_label = 'Super Admin';
+            parsedUser.role_label = isSubOfficial ? (parsedUser.role_label || parsedUser.jabatan) : 'Super Admin';
             parsedUser.full_name = parsedUser.full_name || 'Pemilik Aplikasi';
-            parsedUser.grup_nama = 'Super Admin';
+            parsedUser.grup_nama = isSubOfficial ? (parsedUser.grup_nama || parsedUser.jabatan) : 'Super Admin';
             parsedUser.grup_kode = 'SU';
             parsedUser.jabatan = parsedUser.jabatan || 'Pemilik Aplikasi';
             parsedUser.isSuperAdmin = true;
@@ -358,28 +359,35 @@ export const AuthProvider = ({ children }) => {
       const input = emailOrUsername.trim().toLowerCase();
       const providedPassword = password.trim();
 
-      // 1. Cek akun jalur official (app_id = 'official') di UserAccount terlebih dahulu
-      const { data: officialRows } = await supabase
-        .from('UserAccount')
-        .select('*')
-        .eq('app_id', 'official')
-        .or(`username.ilike.${emailOrUsername.trim()},email.ilike.${emailOrUsername.trim()}`);
-      if (Array.isArray(officialRows) && officialRows.length > 0) {
-        const offRow = officialRows.find((r) => r.password === providedPassword && r.status !== 'inactive' && r.status !== 'nonaktif');
+      // 1. Cek akun jalur official (app_id = 'official') di AkunAkses terlebih dahulu
+      const allAkunRows = await createSupabaseEntity('AkunAkses').list('created_at', 500).catch(() => []);
+      const officialRows = (Array.isArray(allAkunRows) ? allAkunRows : []).filter(
+        (r) => String(r.app_id || '').toLowerCase() === 'official' &&
+          (String(r.email || '').trim().toLowerCase() === input || String(r.username || '').trim().toLowerCase() === input)
+      );
+      if (officialRows.length > 0) {
+        const offRow = officialRows.find((r) => r.password === providedPassword && String(r.status || '').toLowerCase() !== 'inactive' && String(r.status || '').toLowerCase() !== 'nonaktif');
         if (offRow) {
-          const gCode = (offRow.group_code || 'SU').toUpperCase();
+          const gCode = (offRow.grup_kode || offRow.group_code || 'SU').toUpperCase();
+          const officialLabels = {
+            SU: 'Super Admin (Direksi / Owner)',
+            OFFICIAL_SUPPORT: 'Staf Onboarding & Helpdesk',
+            OFFICIAL_SALES: 'Tim Marketing & Kemitraan',
+            OFFICIAL_MITRA: 'Mitra Wilayah',
+          };
+          const resolvedTitle = offRow.jabatan || officialLabels[gCode] || 'Tim Official';
           const userObj = {
             id: offRow.id,
             email: offRow.email,
             full_name: offRow.full_name || offRow.nama || offRow.username,
             role_level: ROLE_LEVELS.SUPER_ADMIN,
-            role_label: offRow.jabatan || 'Tim Official',
+            role_label: resolvedTitle,
             status: 'aktif',
             isSuperAdmin: true,
-            grup_nama: offRow.jabatan || gCode,
+            grup_nama: resolvedTitle,
             grup_kode: 'SU',
             official_role: gCode,
-            jabatan: offRow.jabatan || 'Tim Official',
+            jabatan: resolvedTitle,
             permissions: {},
             all_permissions: {},
           };

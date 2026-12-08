@@ -3,7 +3,7 @@ import {
   ShieldCheck, UserPlus, Edit3, Trash2, KeyRound,
   CheckCircle2, XCircle, Building2, Users, RefreshCw
 } from 'lucide-react';
-import { supabase } from '@/lib/supabaseClient';
+import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import { useAuth, SUPER_ADMIN_CREDENTIALS } from '@/lib/AuthContext';
 import { useToast } from '@/components/ui/use-toast';
 
@@ -30,13 +30,12 @@ export default function PenggunaOfficialAdmin() {
   const loadOfficialAccounts = async () => {
     setLoading(true);
     try {
-      const { data, error } = await supabase
-        .from('UserAccount')
-        .select('*')
-        .eq('app_id', 'official')
-        .order('created_at', { ascending: true });
-      if (error) throw error;
-      setAccounts(Array.isArray(data) ? data : []);
+      const akunEntity = createSupabaseEntity('AkunAkses');
+      const allRows = await akunEntity.list('created_at', 500);
+      const list = (Array.isArray(allRows) ? allRows : [])
+        .filter((r) => String(r.app_id || '').toLowerCase() === 'official')
+        .map((r) => ({ ...r, group_code: (r.grup_kode || r.group_code || 'SU').toUpperCase() }));
+      setAccounts(list);
     } catch (err) {
       console.error(err);
       setAccounts([]);
@@ -103,27 +102,32 @@ export default function PenggunaOfficialAdmin() {
     setSaving(true);
     try {
       const roleMeta = OFFICIAL_ROLES.find((r) => r.code === form.group_code);
+      const resolvedRole = editingRow?.isRootOwner ? 'SU' : form.group_code;
+      const resolvedTitle = form.jabatan.trim() || roleMeta?.label || 'Tim Official';
       const payload = {
         app_id: 'official',
+        kode_wilayah: 'official',
         full_name: form.full_name.trim(),
         nama: form.full_name.trim(),
         username: (form.username.trim() || form.email.split('@')[0]).toLowerCase(),
         email: form.email.trim().toLowerCase(),
-        group_code: editingRow?.isRootOwner ? 'SU' : form.group_code,
-        jabatan: form.jabatan.trim() || roleMeta?.label || 'Tim Official',
-        status: editingRow?.isRootOwner ? 'active' : form.status,
+        grup_kode: resolvedRole,
+        group_code: resolvedRole,
+        grup_nama: resolvedTitle,
+        jabatan: resolvedTitle,
+        status: editingRow?.isRootOwner ? 'Aktif' : (form.status === 'inactive' ? 'Nonaktif' : 'Aktif'),
+        is_active: editingRow?.isRootOwner ? true : form.status !== 'inactive',
       };
       if (form.password.trim()) {
         payload.password = form.password.trim();
       } else if (!editingRow?.id && editingRow?.isRootOwner) {
         payload.password = SUPER_ADMIN_CREDENTIALS.password;
       }
+      const akunEntity = createSupabaseEntity('AkunAkses');
       if (editingRow?.id) {
-        const { error } = await supabase.from('UserAccount').update(payload).eq('id', editingRow.id);
-        if (error) throw error;
+        await akunEntity.update(editingRow.id, payload);
       } else {
-        const { error } = await supabase.from('UserAccount').insert([payload]);
-        if (error) throw error;
+        await akunEntity.create(payload);
       }
       toast({ title: 'Berhasil Disimpan', description: `Akun official ${payload.full_name} telah diperbarui.` });
       setShowModal(false);
@@ -142,8 +146,7 @@ export default function PenggunaOfficialAdmin() {
     }
     if (!window.confirm(`Hapus akun official "${row.full_name || row.email}"?`)) return;
     try {
-      const { error } = await supabase.from('UserAccount').delete().eq('id', row.id);
-      if (error) throw error;
+      await createSupabaseEntity('AkunAkses').delete(row.id);
       toast({ title: 'Akun Dihapus', description: 'Akun official telah dihapus.' });
       await loadOfficialAccounts();
     } catch (err) {
@@ -232,7 +235,7 @@ export default function PenggunaOfficialAdmin() {
                     <tr key={acc.id} className="hover:bg-slate-50/80">
                       <td className="px-4 py-3">
                         <div className="font-bold text-slate-900">{acc.full_name || acc.nama}</div>
-                        <div className="text-[11px] text-slate-500">{acc.jabatan || '-'}</div>
+                        <div className="text-[11px] text-slate-500">{roleMeta?.label || acc.group_code || 'Tim Official'}</div>
                       </td>
                       <td className="px-4 py-3">
                         <div className="font-medium text-slate-800">{acc.email}</div>

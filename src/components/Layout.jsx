@@ -178,7 +178,17 @@ export default function Layout() {
   // Filter navItems by BOTH active_modules (WebsiteSetting) AND group.permissions
   // Super Admin (SU) sees ALL modules regardless of active_modules setting
   // Other groups (ADM, KADES, SEKDES, STAF, WARGA, GUEST) see only modules that are BOTH active in WebsiteSetting AND allowed by group.permissions
+  const OFFICIAL_ROLE_ROUTES = {
+    OFFICIAL_SUPPORT: ['/admin', '/admin/manajemen-modul', '/admin/akun-lintas-klien', '/admin/pengguna/grup', '/admin/pengguna', '/admin/helpdesk-pusat', '/admin/log-aktivitas'],
+    OFFICIAL_SALES: ['/admin', '/wilayah/dashboard', '/admin/permohonan-saas', '/admin/mitra-wilayah', '/admin/proposal-generator'],
+    OFFICIAL_MITRA: ['/admin', '/wilayah/dashboard', '/admin/mitra-wilayah', '/admin/proposal-generator'],
+  };
+  const officialRole = (user?.official_role || 'SU').toUpperCase();
+  const allowedOfficialPaths = isSuperUserControlCenter && officialRole !== 'SU' ? (OFFICIAL_ROLE_ROUTES[officialRole] || ['/admin']) : null;
+
   const rawFilteredNavItems = activeNavItems.filter((item) => {
+    if (item.section) return true;
+    if (allowedOfficialPaths && item.to && !allowedOfficialPaths.includes(item.to)) return false;
     if (item.section) return true;
     // Super admin only items (Kontrol Modul Aplikasi)
     if (item.superAdminOnly && !isSuperAdmin) return false;
@@ -241,7 +251,14 @@ export default function Layout() {
   const allItems = filteredNavItems.filter((item) => !item.section).flatMap((item) => (item.children ? item.children : [item]));
   const currentModule = allItems.find((item) => item.to === location.pathname)?.module;
   // Block access if not super-admin and no permission OR module not active
-  const blocked = !loading && currentModule && (!localCanAccess(currentModule, 'view') || !isModuleActive(currentModule)) && !isSuperAdmin && !admFallback;
+  const officialRouteBlocked = Boolean(allowedOfficialPaths && location.pathname.startsWith('/admin') && !allowedOfficialPaths.includes(location.pathname));
+  const blocked = !officialRouteBlocked && (!loading && currentModule && (!localCanAccess(currentModule, 'view') || !isModuleActive(currentModule)) && !isSuperAdmin && !admFallback);
+
+  useEffect(() => {
+    if (officialRouteBlocked) {
+      navigate('/admin', { replace: true });
+    }
+  }, [officialRouteBlocked, navigate]);
 
   
 const pageLabel = allItems.find((item) => item.to === location.pathname)?.label || 'KELOLA DESA';
@@ -400,10 +417,14 @@ const pageLabel = allItems.find((item) => item.to === location.pathname)?.label 
             </div>
             <div className="min-w-0 text-xs">
               <p className="font-semibold text-slate-900 truncate">
-                {isSuperAdmin ? 'Pemilik Aplikasi' : (user?.full_name || 'Pengguna')}
+                {user?.full_name || (isSuperAdmin ? 'Pemilik Aplikasi' : 'Pengguna')}
               </p>
               <p className="text-slate-500/70 truncate">
-                {isSuperAdmin ? 'Pemilik Aplikasi — Super Admin' : `${accountLabel} · ${roleLabel}`}
+                {isSuperAdmin
+                  ? (user?.official_role && user.official_role !== 'SU'
+                      ? `${user?.jabatan || user?.role_label || 'Tim Official'}`
+                      : 'Pemilik Aplikasi — Super Admin')
+                  : `${accountLabel} · ${roleLabel}`}
               </p>
             </div>
           </div>
