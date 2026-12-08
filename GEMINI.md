@@ -238,11 +238,16 @@
 - **Pendampingan Regulasi (`src/pages/GovLandingPage.jsx` & `src/pages/admin/ProposalGeneratorAdmin.jsx`):** Menambahkan banner khusus **Pendampingan Penyusunan Regulasi PERDES & PERKADES (Juklak / Juknis)** di bawah seksi *Alur Implementasi & Kerja Sama Pemerintah Desa* serta menyertakannya dalam proposal PDF resmi.
 - **Penyempurnaan UI Desktop:** Menyejajarkan proporsi tinggi kartu formulir pengajuan demo dengan kolom kiri dan memperbarui warna teks narasi visi-misi *footer* menjadi kuning emas (`text-amber-300`).
 
-### 13. Banner Pendampingan Regulasi PERDES/PERKADES & Penyempurnaan UI Footer/Kontak (7 Desember 2026)
-- **Pendampingan Regulasi (`src/pages/GovLandingPage.jsx` & `src/pages/admin/ProposalGeneratorAdmin.jsx`):** Menambahkan banner khusus **Pendampingan Penyusunan Regulasi PERDES & PERKADES (Juklak / Juknis)** di bawah seksi *Alur Implementasi & Kerja Sama Pemerintah Desa* serta menyertakannya dalam proposal PDF resmi.
-- **Penyempurnaan UI Desktop:** Menyejajarkan proporsi tinggi kartu formulir pengajuan demo dengan kolom kiri dan memperbarui warna teks narasi visi-misi *footer* menjadi kuning emas (`text-amber-300`).
-
 ### 14. Pembaruan Generator Penawaran Resmi PDF: Surat Pengantar Audiensi, Dropdown Jenis Dokumen & QR E-Document (8 Desember 2026)
 - **Dropdown Jenis Dokumen (`src/pages/admin/ProposalGeneratorAdmin.jsx`):** Mengubah navigasi jenis dokumen menjadi *dropdown list* yang mencakup **1. Surat Penawaran Implementasi (Desa / Daerah)**, **2. Surat Pengantar Audiensi (Dinas PMD / Diskominfo)**, dan **3. Surat Penawaran Kemitraan Wilayah**.
 - **QR Code Verifikasi E-Document Ber-Logo PT CKK:** Menambahkan komponen SVG lokal `QrVerifikasiCkk` dengan logo PT CKK di tengah untuk seluruh 3 tipe dokumen resmi.
 - **Optimasi Cetak & Simpan PDF A4 (`@media print`):** Mengatur `#proposal-print-area` agar mencetak bersih 1 halaman penuh ukuran A4 Portrait tanpa terpotong elemen layout admin.
+
+
+### 15. Pembaruan Form Official KELOLA DESA ID, Import Dataset Kemendagri Jawa Barat & Penguatan Eksekutif Wilayah (8 Desember 2026)
+- **Form Pengajuan Official (`src/pages/GovLandingPage.jsx`):** Memperbarui judul formulir menjadi **Formulir Pengajuan Demo & Implementasi KELOLA DESA ID** serta menambahkan kolom input opsional **URL Website Desa Anda (opsional)** yang terintegrasi ke database prospek dan pesan otomatis WhatsApp.
+- **Import Dataset Wilayah Kepmendagri Jawa Barat (`src/data/masterDesaKemendagri.js` & `src/components/admin/MasterDesaReferensiDialog.jsx`):** Memperluas referensi wilayah dari 27 desa Kec. Padalarang menjadi **5.957 desa/kelurahan se-Provinsi Jawa Barat** sesuai Kepmendagri 2025, serta menaikkan batas *fetch* dialog referensi menjadi 10.000 baris.
+- **Pengayaan & Sistem Pendukung Keputusan Dashboard Wilayah (`src/pages/wilayah/WilayahDashboard.jsx`):**
+  - Menambahkan **Panel Peringatan Dini & Prioritas Pembinaan Wilayah** (*Rekomendasi Tindak Lanjut Camat / Dinas PMD / Diskominfo*).
+  - Menambahkan tab **Rekap Per Kecamatan**, **Modal Detail Cepat Per Desa** (daftar realisasi pembangunan & aspirasi terbaru), serta tombol **Cetak Laporan PDF** siap tanda tangan pejabat wilayah.
+  - Memperkaya konsolidasi demografi (KK, Wajib KTP, komposisi gender, kelompok usia Anak/Produktif/Lansia, Top 5 Mata Pencaharian), nominal pagu vs realisasi APBDes & progres fisik, breakdown status SUKET, rincian 3 status Aspirasi Warga, UMKM, dan publikasi berita desa.

@@ -39,7 +39,7 @@ export default function MasterDesaReferensiDialog({ open, onOpenChange, onSelect
     try {
       if (typeof window !== 'undefined' && window.__SUPABASE_CONFIGURED__) {
         const entity = createSupabaseEntity('master_desa_kemendagri');
-        const list = await entity.list('nama_desa', 1000);
+        const list = await entity.list('nama_desa', 10000);
         if (list && list.length > 0) {
           setMasterList(list.map(item => item.data || item));
         } else {

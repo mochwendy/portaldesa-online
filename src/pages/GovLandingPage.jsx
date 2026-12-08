@@ -153,7 +153,7 @@ export default function GovLandingPage() {
   const [searchDesa, setSearchDesa] = useState('');
   const [selectedDesa, setSelectedDesa] = useState(null);
   const [formData, setFormData] = useState({
-    nama: '', jabatan: 'Kepala Desa', whatsapp: '', wilayah: '', paket: 'on_premise_desa', kategoriMitra: 'pemerintah-daerah', catatan: ''
+    nama: '', jabatan: 'Kepala Desa', whatsapp: '', wilayah: '', websiteDesa: '', paket: 'on_premise_desa', kategoriMitra: 'pemerintah-daerah', catatan: ''
   });
   const [submitting, setSubmitting] = useState(false);
   const [submittedSuccess, setSubmittedSuccess] = useState(false);
@@ -179,8 +179,13 @@ export default function GovLandingPage() {
       ? `${selectedDesa.nama_desa}${selectedDesa.kecamatan ? `, Kec. ${selectedDesa.kecamatan}` : ''}`
       : formData.wilayah;
 
-    const jenisLabel = formMode === 'mitra' ? 'Pendaftaran Mitra Wilayah' : 'Permohonan Demo & Penawaran Desa';
+    const jenisLabel = formMode === 'mitra' ? 'Pendaftaran Mitra Wilayah' : 'Permohonan Demo & Implementasi KELOLA DESA ID';
     const peranLabel = formMode === 'mitra' ? `Kategori: ${formData.kategoriMitra}` : `Jabatan: ${formData.jabatan}`;
+    const webUrl = formData.websiteDesa?.trim();
+    const gabunganCatatan = [
+      formMode === 'demo' && webUrl ? `Website Desa: ${webUrl}` : '',
+      formData.catatan?.trim() || '',
+    ].filter(Boolean).join(' | ');
 
     await createSaasLead({
       jenis: formMode,
@@ -188,7 +193,7 @@ export default function GovLandingPage() {
       whatsapp: formData.whatsapp,
       wilayah: wilayahText,
       paket: formMode === 'mitra' ? formData.kategoriMitra : formData.paket,
-      catatan: formData.catatan,
+      catatan: gabunganCatatan,
     });
 
     const targetWa = (cms.whatsapp_number || '6281313768569').replace(/[^0-9]/g, '');
@@ -198,6 +203,7 @@ export default function GovLandingPage() {
       `• Nama: ${formData.nama}`,
       `• ${peranLabel}`,
       `• Wilayah: ${wilayahText}`,
+      formMode === 'demo' && webUrl ? `• Website Desa: ${webUrl}` : '',
       `• No. WhatsApp: ${formData.whatsapp}`,
       formData.catatan ? `• Catatan: ${formData.catatan}` : '',
     ].filter(Boolean).join('\n');
@@ -875,7 +881,7 @@ export default function GovLandingPage() {
             </div>
 
             <h3 className="text-xl font-extrabold text-slate-900">
-              {formMode === 'demo' ? 'Formulir Pengajuan Demo & Penawaran Desa' : 'Formulir Pendaftaran Mitra Wilayah'}
+              {formMode === 'demo' ? 'Formulir Pengajuan Demo & Implementasi KELOLA DESA ID' : 'Formulir Pendaftaran Mitra Wilayah'}
             </h3>
             <p className="mt-1 text-xs text-slate-600">
               Isi data berikut untuk menjadwalkan presentasi daring/luring atau meminta proposal penawaran resmi bagi instansi Anda.
@@ -931,6 +937,12 @@ export default function GovLandingPage() {
                     <input type="tel" required placeholder="0812xxxxxxxx" value={formData.whatsapp} onChange={(e) => setFormData({ ...formData, whatsapp: e.target.value })} className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl" />
                   </div>
                 </div>
+                {formMode === 'demo' && (
+                  <div>
+                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-700 mb-1">URL Website Desa Anda (opsional)</label>
+                    <input type="text" placeholder="Contoh: https://namadesa.desa.id" value={formData.websiteDesa} onChange={(e) => setFormData({ ...formData, websiteDesa: e.target.value })} className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl" />
+                  </div>
+                )}
                 <div>
                   <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-700 mb-1">Catatan Tambahan (Opsional)</label>
                   <textarea rows={5} placeholder="Tuliskan informasi domain .desa.id yang sudah dimiliki, kebutuhan khusus desa/kabupaten, atau jadwal presentasi yang diharapkan..." value={formData.catatan} onChange={(e) => setFormData({ ...formData, catatan: e.target.value })} className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl" />
