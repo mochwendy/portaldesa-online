@@ -57,6 +57,7 @@ function EmptyState({ icon: Icon, title, message }) {
 
 export default function Dashboard() {
   const [openDesaWizard, setOpenDesaWizard] = useState(false);
+  const [openBillingModal, setOpenBillingModal] = useState(false);
   const { user } = useAuth();
   const { isModuleActive, loading: modulesLoading } = useActiveModules();
   
@@ -214,18 +215,7 @@ export default function Dashboard() {
   return (
     <div className="space-y-6">
 
-      <div className="mb-6 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <span className="text-[11px] font-bold uppercase tracking-wider text-blue-100 block">Panduan Perangkat Desa</span>
-          <h2 className="text-base sm:text-lg font-bold mt-0.5">Lengkapi Identitas & Pengaturan Awal Portal Desa Anda</h2>
-          <p className="text-xs text-blue-100 mt-0.5">Gunakan Wizard Setup 4 Langkah untuk mengisi kop surat, struktur perangkat, dan kontak WhatsApp layanan warga.</p>
-        </div>
-        <button type="button" onClick={() => setOpenDesaWizard(true)} className="px-4 py-2.5 rounded-xl bg-white text-blue-700 text-xs font-bold hover:bg-blue-50 shadow-sm shrink-0">
-          Buka Wizard Setup Desa
-        </button>
-      </div>
       <DesaSetupWizardModal open={openDesaWizard} onClose={() => setOpenDesaWizard(false)} />
-      <TenantBillingNotice />
 
       {/* Hero */}
       <div className="bg-gradient-to-r from-slate-900 via-blue-900 to-blue-700 rounded-2xl shadow-sm p-6 lg:p-8 text-white relative overflow-hidden">
@@ -238,26 +228,67 @@ export default function Dashboard() {
           <p className="text-white/70 mt-2 max-w-2xl text-sm lg:text-base">
             Tata Kelola Layanan Dan Inovasi Digital Pemerintah Desa
           </p>
-          <div className="flex flex-wrap gap-3 mt-5">
-            {isModuleActive('surat') && (
-              <Link
-                to="/admin/surat"
-                className="inline-flex items-center gap-2 bg-blue-50 text-blue-700 px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-blue-100 transition-colors"
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mt-5">
+            <div className="flex flex-wrap gap-3">
+              {isModuleActive('surat') && (
+                <Link
+                  to="/admin/surat"
+                  className="inline-flex items-center gap-2 bg-blue-50 text-blue-700 px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-blue-100 transition-colors"
+                >
+                  <FileText className="w-4 h-4" /> Layanan Suket
+                </Link>
+              )}
+              {isModuleActive('apbdes') && (
+                <Link
+                  to="/admin/apbdes"
+                  className="inline-flex items-center gap-2 bg-white/20 text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-white/30 transition-colors"
+                >
+                  <Wallet className="w-4 h-4" /> Lihat APBDes
+                </Link>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 lg:justify-end">
+              <button
+                type="button"
+                onClick={() => setOpenDesaWizard(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-bold transition-colors"
               >
-                <FileText className="w-4 h-4" /> Layanan Suket
-              </Link>
-            )}
-            {isModuleActive('apbdes') && (
-              <Link
-                to="/admin/apbdes"
-                className="inline-flex items-center gap-2 bg-white/20 text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-white/30 transition-colors"
+                <Sparkles className="w-3.5 h-3.5 text-amber-300" /> Wizard Setup Desa
+              </button>
+              <button
+                type="button"
+                onClick={() => setOpenBillingModal(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold shadow-sm transition-colors"
               >
-                <Wallet className="w-4 h-4" /> Lihat APBDes
-              </Link>
-            )}
+                <Crown className="w-3.5 h-3.5" /> Info Paket &amp; Tagihan
+              </button>
+            </div>
           </div>
         </div>
       </div>
+
+      {openBillingModal && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-2xl w-full overflow-hidden">
+            <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+              <div className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
+                <Crown className="w-4 h-4 text-amber-500" /> Informasi Lisensi, Masa Aktif &amp; Tagihan Desa
+              </div>
+              <button
+                type="button"
+                onClick={() => setOpenBillingModal(false)}
+                className="px-3 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-600 hover:text-slate-900"
+              >
+                Tutup
+              </button>
+            </div>
+            <div className="p-6">
+              <TenantBillingNotice />
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Executive KPI Indicators */}
       <ExecutiveKPIIndicators data={data} />
