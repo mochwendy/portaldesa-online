@@ -356,7 +356,7 @@ export async function sendPengajuanNotification(surat) {
     return { success: false, reason: 'no_phone' };
   }
 
-  const message = buildPengajuanMessage(surat);
+  const message = await buildPengajuanMessage(surat);
   const waMeLink = buildWaMeLink(surat.no_telepon, message);
 
   console.log('[WA Service] Sending pengajuan notification to:', surat.no_telepon);
