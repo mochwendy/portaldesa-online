@@ -1,7 +1,7 @@
 import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import { loadLocalData } from './localData';
 import { isSupabaseConfigured } from '@/lib/supabaseClient';
-import { getCurrentAppId, TAGOGAPU_ALIASES } from './tenantConfig';
+import { getCurrentAppId, TAGOGAPU_ALIASES, CANONICAL_TAGOGAPU_ID, resolveCanonicalAppId } from './tenantConfig';
 import { supabase } from '@/lib/supabaseClient';
 
 export const FONT_OPTIONS = ['Plus Jakarta Sans', 'Inter', 'Poppins', 'Merriweather'];
@@ -103,7 +103,8 @@ export function subscribeSettings(listener) {
 }
 
 export async function fetchSettings(force = false, appId = null) {
-  const targetAppId = appId || getCurrentAppId();
+  const rawAppId = appId || getCurrentAppId();
+  const targetAppId = resolveCanonicalAppId(rawAppId);
 
   // If appId changed, force refresh
   if (currentAppId !== targetAppId) {
@@ -131,8 +132,30 @@ export async function fetchSettings(force = false, appId = null) {
           if (listErr) throw listErr;
           const arr = Array.isArray(rows) ? rows : [];
           const tagogRows = arr.filter(r => TAGOGAPU_ALIASES.includes((r.app_id || r.data?.app_id || '').trim().toLowerCase()) || !(r.app_id || r.data?.app_id));
-          tagogRows.sort((a, b) => new Date(b.updated_at || 0) - new Date(a.updated_at || 0));
-          chosen = tagogRows[0];
+          tagogRows.sort((a, b) => {
+            const aId = (a.app_id || a.data?.app_id || '').trim().toLowerCase();
+            const bId = (b.app_id || b.data?.app_id || '').trim().toLowerCase();
+            const tDiff = new Date(b.updated_at || 0) - new Date(a.updated_at || 0);
+            if (tDiff !== 0) return tDiff;
+            if (aId === CANONICAL_TAGOGAPU_ID && bId !== CANONICAL_TAGOGAPU_ID) return -1;
+            if (bId === CANONICAL_TAGOGAPU_ID && aId !== CANONICAL_TAGOGAPU_ID) return 1;
+            return 0;
+          });
+          // Merge non-empty values across historical Tagog Apu rows so logo_url never disappears
+          const mergedTagog = {};
+          for (let i = tagogRows.length - 1; i >= 0; i--) {
+            const rowObj = tagogRows[i]?.data && typeof tagogRows[i].data === 'object' ? tagogRows[i].data : tagogRows[i];
+            if (!rowObj) continue;
+            Object.entries(rowObj).forEach(([k, v]) => {
+              if (v !== '' && v !== null && v !== undefined && !(Array.isArray(v) && v.length === 0)) {
+                mergedTagog[k] = v;
+              } else if (mergedTagog[k] === undefined) {
+                mergedTagog[k] = v;
+              }
+            });
+          }
+          const canonicalRow = tagogRows.find(r => (r.app_id || r.data?.app_id || '').trim().toLowerCase() === CANONICAL_TAGOGAPU_ID) || tagogRows[0];
+          chosen = canonicalRow ? { ...canonicalRow, data: { ...mergedTagog, app_id: CANONICAL_TAGOGAPU_ID } } : null;
         } else {
           // Non-Tagog client: filter by data->>app_id (JSONB column) explicitly
           const entity = createSupabaseEntity('WebsiteSetting');
@@ -458,7 +481,7 @@ export async function syncWithWebsiteSetting(newSettings) {
     throw new Error('Supabase not configured');
   }
 
-  const targetAppId = newSettings?.app_id || getCurrentAppId();
+  const targetAppId = resolveCanonicalAppId(newSettings?.app_id || getCurrentAppId());
   const { data: rows, error: fetchErr } = await supabase
     .from('WebsiteSetting')
     .select('*')

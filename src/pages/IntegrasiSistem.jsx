@@ -174,8 +174,7 @@ export default function IntegrasiSistem() {
   const [waConfig, setWaConfig] = useState({
     wa_enabled: false,
     wa_provider: 'fonnte',
-    wa_api_url: '',
-    wa_api_token: '',
+    wa_api_url: 'https://api.fonnte.com/send',
     wa_sender_id: '',
   });
   const [loadingWa, setLoadingWa] = useState(true);
@@ -193,18 +192,18 @@ export default function IntegrasiSistem() {
       let supabaseLoaded = false;
 
       if (isSupabaseConfigured()) {
-        const { supabase } = await import('@/lib/supabaseClient');
-        const { data, error } = await supabase
-          .from('WebsiteSetting')
-          .select('*')
-          .limit(1)
-          .maybeSingle();
+        const entity = createSupabaseEntity('WebsiteSetting');
+        const rows = await entity.list('-updated_date', 1);
+        const data = rows?.[0] || null;
         
-        console.log('[IntegrasiSistem] Raw row:', data, 'Parsed cfg:', data?.data || data || {});
+        console.log('[IntegrasiSistem] Tenant row:', data);
         
-        if (data && !error) {
-          const cfg = data?.data || data || {};
-          const waSettings = cfg.wa || {};
+        if (data) {
+          const waSettings =
+            data?.wa ||
+            data?.data?.wa ||
+            data?.data?.data?.wa ||
+            (data?.wa_api_url || data?.wa_enabled !== undefined ? data : {});
           
           // Support fallback: wa_sender_id or wa_sender
           const senderId = waSettings.wa_sender_id ?? waSettings.wa_sender ?? '';
@@ -212,7 +211,7 @@ export default function IntegrasiSistem() {
           const config = {
             wa_enabled: Boolean(waSettings.wa_enabled),
             wa_provider: String(waSettings.wa_provider || 'fonnte').toLowerCase(),
-            wa_api_url: waSettings.wa_api_url ?? '',
+            wa_api_url: (waSettings.wa_api_url && /fonn?te\.com/i.test(waSettings.wa_api_url)) ? 'https://api.fonnte.com/send' : (waSettings.wa_api_url ?? ''),
             wa_api_token: waSettings.wa_api_token ?? '',
             wa_sender_id: senderId,
           };
@@ -287,25 +286,35 @@ export default function IntegrasiSistem() {
         if (rows.length > 0) {
           // Update existing record - merge with existing data to preserve other settings
           const existing = rows[0];
-          const existingData = existing.data || {};
-          const mergedData = { ...existingData, wa: {
-            wa_enabled: waConfig.wa_enabled,
-            wa_provider: normalizeProvider(waConfig.wa_provider),
-            wa_api_url: waConfig.wa_api_url,
-            wa_api_token: waConfig.wa_api_token,
-            wa_sender_id: waConfig.wa_sender_id,
-          } };
+          const { id, created_at, updated_at, created_date, updated_date, ...cleanExisting } = existing;
+          const mergedData = {
+            ...cleanExisting,
+            wa: {
+              wa_enabled: Boolean(waConfig.wa_enabled),
+              wa_provider: normalizeProvider(waConfig.wa_provider),
+              wa_api_url: (() => {
+                const rawUrl = String(waConfig.wa_api_url || '').trim();
+                const prov = normalizeProvider(waConfig.wa_provider);
+                if (prov === 'fonnte' && (!rawUrl || /fonn?te\.com/i.test(rawUrl))) {
+                  return 'https://api.fonnte.com/send';
+                }
+                return rawUrl;
+              })(),
+              wa_api_token: String(waConfig.wa_api_token || "").trim(),
+              wa_sender_id: String(waConfig.wa_sender_id || "").trim(),
+            },
+          };
           
           result = await entity.update(existing.id, mergedData);
         } else {
           // Create new record
-          result = await entity.create({ data: { wa: {
+          result = await entity.create({ wa: {
             wa_enabled: waConfig.wa_enabled,
             wa_provider: normalizeProvider(waConfig.wa_provider),
             wa_api_url: waConfig.wa_api_url,
             wa_api_token: waConfig.wa_api_token,
             wa_sender_id: waConfig.wa_sender_id,
-          } } });
+          } });
         }
         
         // Check if operation actually succeeded (entity.update/create return null on error)
@@ -379,7 +388,7 @@ export default function IntegrasiSistem() {
       <div className="bg-card rounded-2xl border border-border p-6 mb-8">
         <h3 className="font-bold text-lg mb-6">Konfigurasi WhatsApp Gateway</h3>
         
-        <form onSubmit={(e) => { e.preventDefault(); saveWaConfig(); }} className="space-y-6">
+        <form autoComplete="off" onSubmit={(e) => { e.preventDefault(); saveWaConfig(); }} className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
               <label className="block mb-2 font-medium">Aktifkan Notifikasi WhatsApp Otomatis</label>
@@ -423,7 +432,7 @@ export default function IntegrasiSistem() {
             <div className="md:col-span-2">
               <label className="block mb-2 font-medium">API Token / Authorization Key</label>
               <Input
-                type="password"
+                type="text" autoComplete="new-password"
                 value={waConfig.wa_api_token}
                 onChange={(e) => setWaConfig(c => ({ ...c, wa_api_token: e.target.value }))}
                 placeholder="Masukkan token API"

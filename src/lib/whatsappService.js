@@ -49,19 +49,16 @@ async function getWaGatewayConfig() {
 
   if (isSupabaseConfigured()) {
     try {
-      const { supabase } = await import('@/lib/supabaseClient');
-      const { data: row, error } = await supabase
-        .from('WebsiteSetting')
-        .select('*')
-        .limit(1)
-        .maybeSingle();
+      const { createSupabaseEntity } = await import('@/api/supabaseAdapter');
+      const rows = await createSupabaseEntity('WebsiteSetting').list('-updated_date', 1);
+      const row = rows?.[0] || null;
 
-      if (row && !error) {
+      if (row) {
         const rawData = typeof row?.data === 'string' ? JSON.parse(row.data) : (row?.data || {});
         const settings = { ...row, ...rawData };
 
         // Match IntegrasiSistem.jsx keys: wa_api_url, wa_api_token, wa_sender_id, wa_provider, wa_enabled
-        const waSettings = settings.wa || {};
+        const waSettings = row?.wa || settings?.wa || settings?.data?.wa || {};
         if (waSettings.wa_api_url) apiUrl = waSettings.wa_api_url;
         else if (settings.wa_api_url) apiUrl = settings.wa_api_url;
         else if (settings.wa_gateway_url) apiUrl = settings.wa_gateway_url;
@@ -288,12 +285,17 @@ export async function sendViaGateway(to, message, config) {
 
   switch (provider) {
     case 'fonnte':
-      headers.Authorization = apiToken; // Fonnte uses raw token
-      payload = {
-        target: normalizedPhone,
-        message,
-        ...(senderId && { country_code: senderId })
+      if (!apiUrl || !apiUrl.includes("/send")) {
+        apiUrl = "https://api.fonnte.com/send";
+      }
+      headers = {
+        Authorization: String(apiToken || "").trim(),
       };
+      const formParams = new URLSearchParams();
+      formParams.append("target", normalizedPhone);
+      formParams.append("message", message);
+      formParams.append("countryCode", "62");
+      payload = formParams;
       break;
     case 'wablas':
       headers.Authorization = `Bearer ${apiToken}`; // Wablas uses Bearer token
@@ -329,14 +331,14 @@ export async function sendViaGateway(to, message, config) {
   const response = await fetch(apiUrl, {
     method: 'POST',
     headers,
-    body: JSON.stringify(payload),
+    body: payload instanceof URLSearchParams ? payload : JSON.stringify(payload),
   });
 
   const result = await response.json().catch(() => ({ success: true }));
   console.log('[WA Service] Gateway response:', result);
 
   if (!response.ok || result.status === false) {
-    const errorMsg = result.message || result.error || `WA Gateway error: ${response.status} ${response.statusText}`;
+    const errorMsg = result.reason || result.message || result.error || `WA Gateway error: ${response.status} ${response.statusText}`;
     throw new Error(errorMsg);
   }
 

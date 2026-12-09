@@ -293,7 +293,7 @@ function applyJsonbFilter(queryBuilder, queryObj) {
 
 
 const TENANT_EXEMPT_TABLES = new Set(["WebsiteSetting", "master_desa_kemendagri", "UserGroup", "AkunAkses"]);
-const TAGOGAPU_ALIASES = ['3217082005', 'default', 'tagogapu', 'portal-tagogapu', 'simdesta-premium'];
+const TAGOGAPU_ALIASES = ['3217082005', 'default', 'tagogapu', 'tagogapu-kelola', 'portal-tagogapu', 'simdesta-premium'];
 
 function applyTenantIsolation(queryBuilder, tableName, explicitAppId = null) {
     if (TENANT_EXEMPT_TABLES.has(tableName)) return queryBuilder;
@@ -301,7 +301,7 @@ function applyTenantIsolation(queryBuilder, tableName, explicitAppId = null) {
     
     // If activeAppId is in TAGOGAPU_ALIASES, include 3217082005, default, tagogapu, portal-tagogapu, simdesta-premium, AND null app_id
     if (TAGOGAPU_ALIASES.includes(activeAppId)) {
-        return queryBuilder.or('data->>app_id.in.(3217082005,default,tagogapu,portal-tagogapu,simdesta-premium),data->>app_id.is.null');
+        return queryBuilder.or('data->>app_id.in.(3217082005,default,tagogapu,tagogapu-kelola,portal-tagogapu,simdesta-premium),data->>app_id.is.null');
     }
     
     // For other clients (like 3217082001 Kertamulya), enforce strict isolation

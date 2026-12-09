@@ -122,14 +122,15 @@ export default function AspirasiForm() {
 
       const ticketData = result.data;
 
-      if (ticketData?.no_telepon) {
+      const targetPhone = ticketData?.no_telepon || ticketData?.no_wa || form.no_telepon;
+      if (targetPhone) {
         try {
           await sendAspirasiPengajuanNotification({
-            nama: ticketData.nama || form.nama,
-            no_telepon: ticketData.no_telepon,
-            kategori: ticketData.kategori || form.kategori,
-            judul: ticketData.judul || form.judul,
-            nomor_tiket: ticketData.nomor_tiket,
+            nama: ticketData?.nama || form.nama,
+            no_telepon: targetPhone,
+            kategori: ticketData?.kategori || form.kategori,
+            judul: ticketData?.judul || form.judul,
+            nomor_tiket: ticketData?.nomor_tiket || ticketData?.id || "-",
           });
         } catch (waErr) {
           console.error('Gagal mengirim notifikasi WhatsApp:', waErr);

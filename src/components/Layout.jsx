@@ -431,7 +431,15 @@ const pageLabel = allItems.find((item) => item.to === location.pathname)?.label 
           <div className="flex flex-col gap-2 w-full">
             {!isSuperUserControlCenter ? (
               <Link target="_blank" rel="noopener noreferrer"
-                to={(() => { const id = getCurrentAppId(); return id && id !== 'default' ? `/?app_id=${id}` : '/'; })()}
+                to={(() => {
+                  const host = typeof window !== 'undefined' ? window.location.hostname.toLowerCase() : '';
+                  const isDedicatedTenantHost =
+                    host.endsWith('.desa.id') || host.endsWith('.localhost') ||
+                    (host.endsWith('.kelola-desa.id') && !['kelola-desa.id', 'www.kelola-desa.id', 'app.kelola-desa.id', 'staging.kelola-desa.id', 'portal.kelola-desa.id'].includes(host));
+                  if (isDedicatedTenantHost) return '/';
+                  const id = getCurrentAppId();
+                  return id && id !== 'default' ? `/?app_id=${id}` : '/';
+                })()}
                 className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors w-full justify-center"
               >
                 <Globe className="w-4 h-4 flex-shrink-0" />

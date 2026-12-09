@@ -33,7 +33,7 @@ async function loadDemografiSummary() {
 
 export async function fetchPendudukStats({ force = false } = {}) {
   const activeAppId = String(getCurrentAppId() || "default").trim().toLowerCase();
-  const TAGOGAPU_ALIASES = ['3217082005', 'default', 'tagogapu', 'portal-tagogapu', 'simdesta-premium'];
+  const TAGOGAPU_ALIASES = ['3217082005', 'default', 'tagogapu', 'tagogapu-kelola', 'portal-tagogapu', 'simdesta-premium'];
   const isLegacyTagogapu = TAGOGAPU_ALIASES.includes(activeAppId);
   if (!force && statsCache && statsCacheAppId === activeAppId && Date.now() - statsCacheAt < STATS_TTL) return statsCache;
 

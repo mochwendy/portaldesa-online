@@ -6,7 +6,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { useToast } from '@/components/ui/use-toast';
 import { Loader2, Save } from 'lucide-react';
 import { DEFAULT_SETTINGS, setSettingsCache, syncWithWebsiteSetting, fetchSettings } from '@/lib/websiteSettings';
-import { getCurrentAppId } from '@/lib/tenantConfig';
+import { getCurrentAppId, TAGOGAPU_ALIASES, resolveCanonicalAppId } from '@/lib/tenantConfig';
 import { supabase } from '@/lib/supabaseClient';
 import IdentitasTab from '@/components/website/IdentitasTab';
 import TampilanTab from '@/components/website/TampilanTab';
@@ -19,12 +19,12 @@ export default function PengaturanWebsite() {
   const [recordId, setRecordId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const currentAppId = String(getCurrentAppId() || '').trim();
+  const currentAppId = resolveCanonicalAppId(getCurrentAppId());
 
   useEffect(() => {
     (async () => {
       try {
-        const targetAppId = String(getCurrentAppId() || '').trim();
+        const targetAppId = resolveCanonicalAppId(getCurrentAppId());
         const entity = createSupabaseEntity('WebsiteSetting');
         // Load ALL rows for this tenant, pick the most recently updated one
         const res = await entity.filter({ app_id: targetAppId }, { limit: 100 });
@@ -63,16 +63,29 @@ export default function PengaturanWebsite() {
   const handleSave = async () => {
     setSaving(true);
     try {
-      const currentAppId = String(getCurrentAppId() || '').trim();
-      // Direct supabase calls to ensure exact JSONB filtering and proper error handling
-      const { data: rows, error: fetchErr } = await supabase
+      const currentAppId = resolveCanonicalAppId(getCurrentAppId());
+      // Direct supabase calls to ensure exact JSONB filtering and single-source-of-truth for Tagog Apu
+      const { data: allRows, error: fetchErr } = await supabase
         .from('WebsiteSetting')
         .select('*')
-        .eq('data->>app_id', currentAppId)
         .order('updated_at', { ascending: false })
         .limit(100);
 
       if (fetchErr) throw fetchErr;
+
+      const isTagog = TAGOGAPU_ALIASES.includes(currentAppId);
+      const rows = (Array.isArray(allRows) ? allRows : []).filter((r) => {
+        const rid = String(r?.app_id || r?.data?.app_id || '').trim().toLowerCase();
+        return isTagog ? (TAGOGAPU_ALIASES.includes(rid) || !rid) : rid === currentAppId;
+      });
+      // Prioritize canonical 3217082005 row as the single source of truth
+      rows.sort((a, b) => {
+        const aId = String(a?.app_id || a?.data?.app_id || '').trim().toLowerCase();
+        const bId = String(b?.app_id || b?.data?.app_id || '').trim().toLowerCase();
+        if (aId === currentAppId && bId !== currentAppId) return -1;
+        if (bId === currentAppId && aId !== currentAppId) return 1;
+        return new Date(b.updated_at || 0) - new Date(a.updated_at || 0);
+      });
 
       const payload = {};
       const allKeys = new Set([...Object.keys(DEFAULT_SETTINGS), ...Object.keys(form || {})]);

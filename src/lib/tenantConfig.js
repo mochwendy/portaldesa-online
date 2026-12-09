@@ -8,7 +8,7 @@ const SYSTEM_SUBDOMAINS = ['www', 'app', 'admin', 'api', 'cdn', 'assets', 'stati
 const WORKER_HOST_SUFFIX = '.workers.dev';
 
 // Tagog Apu aliases (all historical app_ids that should share Tagog Apu data)
-export const TAGOGAPU_ALIASES = ['3217082005', 'default', 'tagogapu', 'portal-tagogapu', 'simdesta-premium'];
+export const TAGOGAPU_ALIASES = ['3217082005', 'default', 'tagogapu', 'tagogapu-kelola', 'portal-tagogapu', 'simdesta-premium'];
 
 // Canonical Tagog Apu app_id (Kemendagri 10-digit code)
 export const CANONICAL_TAGOGAPU_ID = '3217082005';
@@ -131,8 +131,10 @@ function clearTenantOverride() {
 function mapSubdomainToAppId(subdomain) {
   // Known mappings (in production, fetch from WebsiteSetting table)
   const knownMappings = {
-    'tagogapu': 'tagogapu',
+    'tagogapu': '3217082005',
+    'tagogapu-kelola': '3217082005',
     'kertamulya': '3217082001',
+    'cempakamekar': '3217082004',
     '3217082005': '3217082005', // Tagog Apu official Kemendagri code
   };
   
@@ -266,7 +268,9 @@ export function resolveTenantFromHost() {
     const slug = namedSubMatch[1];
     const SUBDOMAIN_ALIASES = {
       tagogapu: "3217082005",
+      "tagogapu-kelola": "3217082005",
       kertamulya: "3217082001",
+      cempakamekar: "3217082004",
     };
     const resolvedId = SUBDOMAIN_ALIASES[slug] || slug;
     if (!["www", "app", "admin", "api", "portal", "staging"].includes(slug)) {
@@ -473,6 +477,7 @@ export function getAppIdDisplayName(appId) {
   const names = { 
     tagogapu: 'Desa Tagog Apu',
     '3217082001': 'Desa Kertamulya',
+    '3217082004': 'Desa Cempakamekar',
     '3217082005': 'Desa Tagog Apu',
   };
   return names[appId] || appId;

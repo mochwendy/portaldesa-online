@@ -251,3 +251,9 @@
   - Menambahkan **Panel Peringatan Dini & Prioritas Pembinaan Wilayah** (*Rekomendasi Tindak Lanjut Camat / Dinas PMD / Diskominfo*).
   - Menambahkan tab **Rekap Per Kecamatan**, **Modal Detail Cepat Per Desa** (daftar realisasi pembangunan & aspirasi terbaru), serta tombol **Cetak Laporan PDF** siap tanda tangan pejabat wilayah.
   - Memperkaya konsolidasi demografi (KK, Wajib KTP, komposisi gender, kelompok usia Anak/Produktif/Lansia, Top 5 Mata Pencaharian), nominal pagu vs realisasi APBDes & progres fisik, breakdown status SUKET, rincian 3 status Aspirasi Warga, UMKM, dan publikasi berita desa.
+
+## Pembaruan Arsitektur & Konfigurasi (Desember 2026)
+- **Single Source of Truth Tenant Tagog Apu (`3217082005`)**: Seluruh alias historis (`3217082005`, `tagogapu`, `tagogapu-kelola`, `default`, `portal-tagogapu`, `simdesta-premium`) dinormalisasi ke satu ID kanonik `3217082005` melalui `resolveCanonicalAppId()` di `src/lib/tenantConfig.js`, dengan *smart merge* non-destruktif di `src/lib/websiteSettings.js` dan `src/pages/admin/PengaturanWebsite.jsx` agar aset `logo_url` dan `header_image_url` tidak pernah tertimpa kosong.
+- **Isolasi Tenant Desa Lain**: Tenant `3217082001` (Desa Kertamulya) dan `3217082004` (Desa Cempakamekar) terisolasi ketat berdasarkan kode Kemendagri 10-digit dan terdaftar pada pemetaan subdomain `*.kelola-desa.id` serta custom domain `*.desa.id`.
+- **Clean Portal URL**: Tombol **Lihat Portal** di `src/components/Layout.jsx` otomatis mengarah ke `/` (tanpa parameter `?app_id=`) saat diakses melalui subdomain tenant atau domain `.desa.id`.
+- **WhatsApp Gateway Fonnte**: Default URL endpoint pada `src/pages/IntegrasiSistem.jsx` dan `src/lib/whatsappService.js` menggunakan `https://fonnte.com` secara otomatis dengan proteksi anti-autofill browser pada kolom token.
