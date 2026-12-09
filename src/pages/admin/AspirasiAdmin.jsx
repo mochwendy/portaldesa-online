@@ -1,3 +1,5 @@
+import { getCurrentAppId, getTerminologiWilayah } from '@/lib/tenantConfig';
+import { getSettingsCache } from '@/lib/websiteSettings';
 import React, { useEffect, useState } from 'react';
 import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import PageHeader from '@/components/PageHeader';
@@ -81,7 +83,7 @@ export default function AspirasiAdmin() {
 
   return (
     <div>
-      <PageHeader title="Pengelolaan Aspirasi Warga" subtitle="Tampung, tindak lanjuti, dan jawab aspirasi warga dari portal smart desa">
+      <PageHeader title="Pengelolaan Aspirasi Warga" subtitle={`Tampung, tindak lanjuti, dan jawab aspirasi warga dari ${getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).isKelurahan ? "portal kelurahan" : "portal smart desa"}`}>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" asChild>
             <Link to="/aspirasi" target="_blank">

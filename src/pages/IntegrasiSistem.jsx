@@ -1,3 +1,5 @@
+import { getCurrentAppId, getTerminologiWilayah } from '@/lib/tenantConfig';
+import { getSettingsCache } from '@/lib/websiteSettings';
 import React, { useState, useEffect } from 'react';
 import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import { CheckCircle, AlertCircle, Clock, RefreshCw, Database,
@@ -375,7 +377,7 @@ export default function IntegrasiSistem() {
 
   return (
     <div>
-      <PageHeader title="Integrasi Sistem" subtitle="Status koneksi dan interoperabilitas dengan sistem sektor desa level kabupaten, provinsi, dan nasional" />
+      <PageHeader title="Integrasi Sistem" subtitle={`Status koneksi dan interoperabilitas dengan sistem sektor ${getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).jenis.toLowerCase()} level kabupaten, provinsi, dan nasional`} />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <StatCard icon={CheckCircle} label="Sinkronisasi Berhasil" value={totalBerhasil} accent="bg-emerald-50 text-emerald-600" />

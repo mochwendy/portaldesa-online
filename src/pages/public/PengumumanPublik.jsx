@@ -1,3 +1,6 @@
+import { getValidNamaDesa } from '@/lib/websiteSettings';
+import { getCurrentAppId, getTerminologiWilayah } from '@/lib/tenantConfig';
+import { getSettingsCache } from '@/lib/websiteSettings';
 import React, { useState, useEffect } from 'react';
 import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import { Search, Megaphone, Calendar, Tag, FileText, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -70,9 +73,9 @@ export default function PengumumanPublik() {
         <div className="max-w-7xl mx-auto px-4">
           <div className="flex items-center gap-2 mb-3">
             <Megaphone className="w-8 h-8" />
-            <h1 className="text-3xl md:text-4xl font-extrabold">Pengumuman Desa</h1>
+            <h1 className="text-3xl md:text-4xl font-extrabold">Pengumuman {getTerminologiWilayah(getCurrentAppId(), settings?.nama_desa).jenis}</h1>
           </div>
-          <p className="text-primary-foreground/70">Informasi resmi, kegiatan, dan pengumuman terkini dari Pemerintah {settings?.nama_desa || 'Desa'}</p>
+          <p className="text-primary-foreground/70">Informasi resmi, kegiatan, dan pengumuman terkini dari Pemerintah {getTerminologiWilayah(getCurrentAppId(), settings?.nama_desa).jenis} {getValidNamaDesa(settings)}</p>
         </div>
       </section>
 

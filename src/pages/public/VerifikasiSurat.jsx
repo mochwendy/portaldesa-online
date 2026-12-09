@@ -1,3 +1,6 @@
+import { getValidNamaDesa } from '@/lib/websiteSettings';
+import { getCurrentAppId, getTerminologiWilayah } from '@/lib/tenantConfig';
+import { getSettingsCache } from '@/lib/websiteSettings';
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { supabase, isSupabaseConfigured } from '@/lib/supabaseClient';
@@ -65,7 +68,7 @@ export default function VerifikasiSurat() {
         pdf_file_uri: surat.pdf_file_uri || '',
         waktu_ttd: surat.waktu_ttd || surat.tanggal_surat || new Date().toISOString(),
         profil: {
-          nama_desa: surat.nama_desa || settings?.nama_desa || 'Desa',
+          nama_desa: surat.nama_desa || settings?.nama_desa || getTerminologiWilayah(getCurrentAppId(), settings?.nama_desa).jenis,
           kecamatan: surat.kecamatan || '',
           kabupaten: surat.kabupaten || '',
           provinsi: surat.provinsi || ''
@@ -92,7 +95,7 @@ export default function VerifikasiSurat() {
             <ShieldCheck className="w-8 h-8" /> Verifikasi Keaslian Surat
           </h1>
           <p className="text-primary-foreground/70">
-            Pindai QR pada surat atau masukkan kode verifikasi untuk memastikan surat resmi diterbitkan pemerintah desa melalui SIMDESTA.
+            Pindai QR pada surat atau masukkan kode verifikasi untuk memastikan surat resmi diterbitkan {getTerminologiWilayah(getCurrentAppId(), settings?.nama_desa).instansi.toLowerCase()} melalui {getTerminologiWilayah(getCurrentAppId(), settings?.nama_desa).isKelurahan ? 'KELOLA KELURAHAN' : 'KELOLA DESA'}.
           </p>
         </div>
       </section>

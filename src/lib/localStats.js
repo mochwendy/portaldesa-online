@@ -86,7 +86,7 @@ export async function fetchLocalSuratStats() {
     // Channel-specific counts for consistency with admin
     portalDiajukan: rows.filter(r => (r.channel === 'Portal Warga' || r.channel === 'Portal') && r.status === 'Diajukan').length,
     portalTotal: rows.filter(r => r.channel === 'Portal Warga' || r.channel === 'Portal').length,
-    loketTotal: rows.filter(r => r.channel === 'Loket Desa').length,
+    loketTotal: rows.filter(r => (r.channel === 'Loket Desa' || r.channel === 'Loket Kelurahan')).length,
   };
 }
 

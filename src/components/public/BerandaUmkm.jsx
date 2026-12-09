@@ -1,3 +1,5 @@
+import { getCurrentAppId, getTerminologiWilayah } from '@/lib/tenantConfig';
+import { getValidNamaDesa } from '@/lib/websiteSettings';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ShoppingBag, Tag } from 'lucide-react';
@@ -23,7 +25,7 @@ export default function BerandaUmkm({ items = [] }) {
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
           <h2 className="text-lg font-extrabold">Koleksi Produk UMKM</h2>
-          <p className="text-muted-foreground text-xs">Produk unggulan warga {settings?.nama_desa || 'Desa'}</p>
+          <p className="text-muted-foreground text-xs">Produk unggulan warga {getTerminologiWilayah(getCurrentAppId(), settings?.nama_desa).jenis} {getValidNamaDesa(settings)}</p>
         </div>
         <Link to="/marketplace-umkm" className="text-xs text-primary font-medium flex items-center gap-1 hover:underline">
           Semua Produk <ArrowRight className="w-3.5 h-3.5" />

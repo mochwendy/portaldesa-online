@@ -1,3 +1,5 @@
+import { getCurrentAppId, getTerminologiWilayah } from '@/lib/tenantConfig';
+import { getSettingsCache } from '@/lib/websiteSettings';
 import React, { useState, useEffect, useCallback } from 'react';
 import { createSupabaseEntity, toNumber } from '@/api/supabaseAdapter';
 import { Wallet, TrendingUp, TrendingDown, Filter, Search } from 'lucide-react';
@@ -82,7 +84,7 @@ export default function TransparansiAPBDesPublik() {
             AKUNTABILITAS PUBLIK
           </span>
           <h1 className="text-3xl md:text-4xl font-extrabold text-slate-900 mb-2">Transparansi APBDes</h1>
-          <p className="text-slate-600 text-base max-w-2xl">Anggaran Pendapatan dan Belanja Desa — transparan, akuntabel, dan dapat diakses publik.</p>
+          <p className="text-slate-600 text-base max-w-2xl">{getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).isKelurahan ? 'Dokumen Pelaksanaan Anggaran (DPA) Kelurahan — transparan, akuntabel, dan dapat diakses publik.' : 'Anggaran Pendapatan dan Belanja Desa — transparan, akuntabel, dan dapat diakses publik.'}</p>
         </div>
       </section>
 

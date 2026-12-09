@@ -1,3 +1,5 @@
+import { getCurrentAppId, getTerminologiWilayah } from '@/lib/tenantConfig';
+import { getSettingsCache } from '@/lib/websiteSettings';
 import React, { useEffect, useRef, useState } from 'react';
 import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import { Search, Plus, Pencil, Trash2, Filter, Download, Upload, ChevronLeft, ChevronRight, Loader2, Eye, Calendar } from 'lucide-react';
@@ -185,7 +187,7 @@ export default function Penduduk() {
 
   return (
     <div>
-      <PageHeader title="Data Penduduk" subtitle={`Data kependudukan berbasis Kartu Keluarga (KK) ${settings?.nama_desa || 'Desa'}`}>
+      <PageHeader title="Data Penduduk" subtitle={`Data kependudukan berbasis Kartu Keluarga (KK) ${settings?.nama_desa || getTerminologiWilayah(getCurrentAppId(), settings?.nama_desa).jenis}`}>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => setImportOpen(true)}>
             <Upload className="w-4 h-4 mr-1" /> Impor Excel

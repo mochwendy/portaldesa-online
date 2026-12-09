@@ -1,3 +1,5 @@
+import { getCurrentAppId, getTerminologiWilayah } from '@/lib/tenantConfig';
+import { getSettingsCache } from '@/lib/websiteSettings';
 import React, { useState, useEffect } from 'react';
 import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import { base44 } from '@/api/base44Client';
@@ -83,7 +85,7 @@ export default function ProfilDesa() {
 
   return (
     <div>
-      <PageHeader title="Profil Desa" subtitle="Informasi dasar dan potensi desa untuk publikasi dan integrasi sistem">
+      <PageHeader title={`Profil ${getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).jenis}`} subtitle={`Informasi dasar dan potensi ${getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).jenis.toLowerCase()} untuk publikasi dan integrasi sistem`}>
         <Button onClick={openEdit} className="bg-primary hover:bg-primary/90">
           {profil ? <><Pencil className="w-4 h-4 mr-1" /> Edit Profil</> : <><Plus className="w-4 h-4 mr-1" /> Buat Profil</>}
         </Button>
@@ -185,7 +187,7 @@ export default function ProfilDesa() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>{editingId ? 'Edit Profil Desa' : 'Buat Profil Desa'}</DialogTitle>
+            <DialogTitle>{editingId ? `Edit Profil ${getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).jenis}` : `Buat Profil ${getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).jenis}`}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="grid grid-cols-2 gap-4">

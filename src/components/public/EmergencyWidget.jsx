@@ -1,6 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { createSupabaseEntity } from '@/api/supabaseAdapter.js';
 import { PhoneCall, MessageCircle, ShieldAlert, X, Phone } from 'lucide-react';
+import { getCurrentAppId, getTerminologiWilayah } from '@/lib/tenantConfig';
+import { getSettingsCache, getValidNamaDesa } from '@/lib/websiteSettings';
+
+const NATIONAL_EMERGENCY_CONTACTS = [
+  { id: 'nat-112', nama_layanan: 'Layanan Darurat Terpadu (112)', nama_petugas: 'Call Center Nasional', jabatan: 'Siaga 24 Jam', kategori: 'Darurat Umum', no_telepon: '112' },
+  { id: 'nat-119', nama_layanan: 'Ambulans & Medis Darurat (119)', nama_petugas: 'PSC 119 Kemenkes', jabatan: 'Gawat Darurat Medis', kategori: 'Kesehatan', no_telepon: '119' },
+  { id: 'nat-113', nama_layanan: 'Pemadam Kebakaran (113)', nama_petugas: 'Damkar Siaga', jabatan: 'Penyelamatan & Kebakaran', kategori: 'Kebakaran', no_telepon: '113' },
+];
 
 export default function EmergencyWidget() {
   const [isOpen, setIsOpen] = useState(false);
@@ -26,9 +34,14 @@ export default function EmergencyWidget() {
     window.open(`tel:${number}`, '_self');
   };
 
-  if (loading || contacts.length === 0) {
+  if (loading) {
     return null;
   }
+
+  const displayContacts = contacts.length > 0 ? contacts : NATIONAL_EMERGENCY_CONTACTS;
+  const cachedSettings = getSettingsCache() || {};
+  const term = getTerminologiWilayah(getCurrentAppId(), cachedSettings?.nama_desa);
+  const wilayahLabel = `${term.jenis} ${getValidNamaDesa(cachedSettings)}`;
 
   return (
     <div className="fixed left-4 bottom-24 md:bottom-6 z-50">
@@ -38,7 +51,7 @@ export default function EmergencyWidget() {
             <div className="bg-rose-600 text-white px-4 py-3 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <ShieldAlert className="w-5 h-5" />
-                <span className="font-semibold">Nomor Darurat Desa</span>
+                <span className="font-semibold">Nomor Darurat {term.jenis}</span>
               </div>
               <button
                 onClick={() => setIsOpen(false)}
@@ -49,8 +62,8 @@ export default function EmergencyWidget() {
               </button>
             </div>
             <div className="p-3 space-y-3 max-h-64 overflow-y-auto">
-              {contacts.map((contact) => {
-                const whatsappMessage = encodeURIComponent(`Darurat: Saya membutuhkan bantuan dari ${contact.nama_layanan} di Desa Tagogapu.`);
+              {displayContacts.map((contact) => {
+                const whatsappMessage = encodeURIComponent(`Darurat: Saya membutuhkan bantuan dari ${contact.nama_layanan} di ${wilayahLabel}.`);
                 return (
                   <div key={contact.id} className="bg-slate-50 rounded-xl p-3 border border-slate-100">
                     <div className="flex items-start gap-3">

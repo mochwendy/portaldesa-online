@@ -1,3 +1,5 @@
+import { getCurrentAppId, getTerminologiWilayah } from '@/lib/tenantConfig';
+import { getSettingsCache } from '@/lib/websiteSettings';
 import React, { useState, useEffect } from 'react';
 import { createSupabaseEntity } from '@/api/supabaseAdapter';
 
@@ -31,7 +33,7 @@ const ProfilDesaPublik = () => {
   if (!data) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
-        <p className="text-muted-foreground">Data profil desa tidak ditemukan.</p>
+        <p className="text-muted-foreground">Data profil {getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).jenis.toLowerCase()} tidak ditemukan.</p>
       </div>
     );
   }
@@ -41,7 +43,7 @@ const ProfilDesaPublik = () => {
       <div className="max-w-4xl mx-auto px-4">
         <div className="bg-card rounded-xl border border-border p-6">
           <h1 className="font-heading font-bold text-3xl text-foreground mb-6">
-            Profil Desa {data.nama_desa}
+            Profil {getTerminologiWilayah(getCurrentAppId(), data?.nama_desa).jenis} {data.nama_desa}
           </h1>
           
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
@@ -59,18 +61,18 @@ const ProfilDesaPublik = () => {
                 <p className="text-lg font-medium text-foreground">{data.provinsi}</p>
               </div>
               <div className="space-y-2">
-                <p className="text-sm text-muted-foreground">Kode Desa</p>
+                <p className="text-sm text-muted-foreground">Kode {getTerminologiWilayah(getCurrentAppId(), data?.nama_desa).jenis}</p>
                 <p className="text-lg font-medium text-foreground">{data.kode_desa}</p>
               </div>
             </div>
             
             <div className="space-y-4">
               <div className="space-y-2">
-                <p className="text-sm text-muted-foreground">Kepala Desa</p>
+                <p className="text-sm text-muted-foreground">{getTerminologiWilayah(getCurrentAppId(), data?.nama_desa).pimpinan}</p>
                 <p className="text-lg font-medium text-foreground">{data.kepala_desa}</p>
               </div>
               <div className="space-y-2">
-                <p className="text-sm text-muted-foreground">Sekretaris Desa</p>
+                <p className="text-sm text-muted-foreground">{getTerminologiWilayah(getCurrentAppId(), data?.nama_desa).sekretaris}</p>
                 <p className="text-lg font-medium text-foreground">{data.sekretaris_desa}</p>
               </div>
               <div className="space-y-2">

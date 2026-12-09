@@ -1,3 +1,5 @@
+import { getCurrentAppId, getTerminologiWilayah } from '@/lib/tenantConfig';
+import { getSettingsCache } from '@/lib/websiteSettings';
 import React, { useState, useEffect } from 'react';
 import { supabase, isSupabaseConfigured } from '@/lib/supabaseClient';
 import { FileDown, Loader2, ShieldAlert, FileText } from 'lucide-react';
@@ -44,7 +46,7 @@ export default function UnduhSurat() {
         
         // Check if PDF file URI exists
         if (!suratData.pdf_file_uri) {
-          setErr('Berkas PDF surat belum tersedia. Silakan hubungi petugas desa.');
+          setErr(`Berkas PDF surat belum tersedia. Silakan hubungi petugas ${getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).jenis.toLowerCase()}.`);
           setLoading(false);
           return;
         }
@@ -79,7 +81,7 @@ export default function UnduhSurat() {
         <div className="w-14 h-14 mx-auto rounded-2xl bg-primary/10 text-primary flex items-center justify-center mb-4">
           <FileText className="w-7 h-7" />
         </div>
-        <h1 className="text-xl font-heading font-bold text-foreground">Unduh Surat Desa</h1>
+        <h1 className="text-xl font-heading font-bold text-foreground">Unduh Surat {getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).jenis}</h1>
         <p className="text-sm text-muted-foreground mt-1">
           Surat keterangan yang telah ditandatangani secara elektronik (QR).
         </p>

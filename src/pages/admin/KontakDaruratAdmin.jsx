@@ -1,3 +1,5 @@
+import { getCurrentAppId, getTerminologiWilayah } from '@/lib/tenantConfig';
+import { getSettingsCache } from '@/lib/websiteSettings';
 import React, { useState, useEffect } from 'react';
 import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import { Plus, Pencil, Trash2, Phone, MessageCircle, Search, X, ShieldAlert } from 'lucide-react';
@@ -84,7 +86,7 @@ export default function KontakDaruratAdmin() {
 
   return (
     <div>
-      <PageHeader title="Kelola Nomor Darurat Desa" subtitle="CMS — kelola daftar nomor darurat (Ambulans, Bhabinkamtibmas, Babinsa, Bidan, Damkar, dll.) untuk website publik">
+      <PageHeader title={`Kelola Nomor Darurat ${getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).jenis}`} subtitle="CMS — kelola daftar nomor darurat (Ambulans, Bhabinkamtibmas, Babinsa, Bidan, Damkar, dll.) untuk website publik">
         <Button onClick={openAdd} className="bg-primary hover:bg-primary/90">
           <Plus className="w-4 h-4 mr-1" /> Tambah Kontak Darurat
         </Button>

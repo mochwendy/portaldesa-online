@@ -1,3 +1,5 @@
+import { getSettingsCache } from '@/lib/websiteSettings';
+import { getCurrentAppId, getTerminologiWilayah } from '@/lib/tenantConfig';
 import { FileText, MapPin, Wallet, Users, Store, ArrowRight, MessagesSquare, ShoppingBag, ClipboardList, ChevronUp, ChevronDown, Calendar } from "lucide-react";
 import React, { useState, useEffect } from 'react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
@@ -107,9 +109,9 @@ export default function Beranda() {
 
   const services = [
     { to: '/layanan-surat', icon: FileText, label: 'Layanan Surat', desc: 'Ajukan surat keterangan online' },
-    { to: '/marketplace-umkm', icon: ShoppingBag, label: 'Marketplace UMKM', desc: 'Produk dari warga desa' },
-    { to: '/rencana-pembangunan', icon: ClipboardList, label: 'Rencana Pembangunan', desc: 'Usulan & RKPDes tahunan' },
-    { to: '/transparansi-apbdes', icon: Wallet, label: 'Transparansi APBDes', desc: 'Anggaran & realisasi desa' },
+    { to: '/marketplace-umkm', icon: ShoppingBag, label: 'Marketplace UMKM', desc: `Produk dari warga ${getTerminologiWilayah(getCurrentAppId(), settings?.nama_desa).jenis.toLowerCase()}` },
+    { to: '/rencana-pembangunan', icon: ClipboardList, label: 'Rencana Pembangunan', desc: getTerminologiWilayah(getCurrentAppId(), settings?.nama_desa).isKelurahan ? 'Usulan & Renja tahunan' : 'Usulan & RKPDes tahunan' },
+    { to: '/transparansi-apbdes', icon: Wallet, label: `Transparansi ${getTerminologiWilayah(getCurrentAppId(), settings?.nama_desa).anggaran}`, desc: `Anggaran & realisasi ${getTerminologiWilayah(getCurrentAppId(), settings?.nama_desa).jenis.toLowerCase()}` },
   ];
 
   if (loading) {
@@ -148,7 +150,7 @@ export default function Beranda() {
                   ? 'bg-blue-950/75 text-blue-200 border border-blue-400/30 backdrop-blur-sm'
                   : 'bg-blue-100 text-blue-800'
               }`}>
-                PORTAL DIGITAL RESMI DESA
+                PORTAL DIGITAL RESMI {getTerminologiWilayah(getCurrentAppId(), settings?.nama_desa).jenis.toUpperCase()}
               </span>
               <h1 className={`text-2xl sm:text-3xl md:text-5xl font-extrabold tracking-tight mb-4 ${
                 hasHeaderImage ? 'text-white drop-shadow-md' : 'text-slate-900'
@@ -187,7 +189,7 @@ export default function Beranda() {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {[
             { icon: Users, label: 'Penduduk', value: totalPenduduk.toLocaleString('id-ID'), sub: `${lakiLaki}L / ${perempuan}P · ${totalKK} KK`, module: 'penduduk' },
-            { icon: Store, label: 'UMKM Aktif', value: umkmItems.length, sub: 'Marketplace desa', module: 'umkm' },
+            { icon: Store, label: 'UMKM Aktif', value: umkmItems.length, sub: `Marketplace ${getTerminologiWilayah(getCurrentAppId(), settings?.nama_desa).jenis.toLowerCase()}`, module: 'umkm' },
             {
               icon: FileText,
               label: 'Layanan Surat',
@@ -220,7 +222,7 @@ export default function Beranda() {
         <div className="text-center max-w-2xl mx-auto mb-8">
           <span className="text-teal-600 text-xs font-bold uppercase tracking-wider bg-teal-50 px-3 py-1 rounded-full">FITUR UTAMA</span>
           <h2 className="text-2xl md:text-3xl font-extrabold text-slate-900 mt-2">Layanan Publik Digital</h2>
-          <p className="text-slate-600 text-sm mt-1">Akses berbagai layanan pemerintahan desa secara transparan dan efisien</p>
+          <p className="text-slate-600 text-sm mt-1">Akses berbagai layanan pemerintahan {getTerminologiWilayah(getCurrentAppId(), settings?.nama_desa).jenis.toLowerCase()} secara transparan dan efisien</p>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {services.map((s) => {
@@ -266,8 +268,8 @@ export default function Beranda() {
       {isModuleActive('penduduk') && (
         <section className="w-full px-4 py-6" style={{ width: '100%', maxWidth: '100%', display: 'block' }}>
           <div className="mb-4" style={{ width: '100%', maxWidth: '100%', display: 'block' }}>
-            <span className="text-teal-600 text-xs font-bold uppercase tracking-wider bg-teal-50 px-3 py-1 rounded-full">STATISTIK DESA</span>
-            <h2 className="text-2xl md:text-3xl font-extrabold text-slate-900 mt-2">Data Kependudukan Desa</h2>
+            <span className="text-teal-600 text-xs font-bold uppercase tracking-wider bg-teal-50 px-3 py-1 rounded-full">STATISTIK {getTerminologiWilayah(getCurrentAppId(), settings?.nama_desa).jenis.toUpperCase()}</span>
+            <h2 className="text-2xl md:text-3xl font-extrabold text-slate-900 mt-2">Data Kependudukan {getTerminologiWilayah(getCurrentAppId(), settings?.nama_desa).jenis}</h2>
             <p className="text-slate-600 text-sm">Demografi warga berdasarkan basis data kependudukan terkini</p>
           </div>
           <div className="mb-6" style={{ width: '100%', maxWidth: '100%', display: 'block' }}>
@@ -309,9 +311,9 @@ export default function Beranda() {
             {isModuleActive('apbdes') && (
               <div className="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
                 <div>
-                  <span className="text-teal-600 text-xs font-bold uppercase tracking-wider bg-teal-50 px-3 py-1 rounded-full">KEUANGAN DESA</span>
-                  <h3 className="font-extrabold text-xl text-slate-900 mt-2 mb-1">APBDes 2026</h3>
-                  <p className="text-sm text-slate-500 mb-4">Ringkasan anggaran pendapatan dan belanja desa</p>
+                  <span className="text-teal-600 text-xs font-bold uppercase tracking-wider bg-teal-50 px-3 py-1 rounded-full">KEUANGAN {getTerminologiWilayah(getCurrentAppId(), settings?.nama_desa).jenis.toUpperCase()}</span>
+                  <h3 className="font-extrabold text-xl text-slate-900 mt-2 mb-1">{getTerminologiWilayah(getCurrentAppId(), settings?.nama_desa).anggaran} 2026</h3>
+                  <p className="text-sm text-slate-500 mb-4">{getTerminologiWilayah(getCurrentAppId(), settings?.nama_desa).isKelurahan ? 'Ringkasan dokumen pelaksanaan anggaran kelurahan' : 'Ringkasan anggaran pendapatan dan belanja desa'}</p>
                   
                   <div className="space-y-4">
                     <div className="flex items-center justify-between p-4 rounded-xl bg-emerald-50/80 border border-emerald-100">
@@ -331,7 +333,7 @@ export default function Beranda() {
                   </div>
                 </div>
                 <Link to="/transparansi-apbdes" className="mt-5 inline-flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-teal-50 text-teal-700 font-semibold text-sm hover:bg-teal-100 transition-colors">
-                  Lihat Rincian Transparansi APBDes <ArrowRight className="w-4 h-4" />
+                  Lihat Rincian Transparansi {getTerminologiWilayah(getCurrentAppId(), settings?.nama_desa).anggaran} <ArrowRight className="w-4 h-4" />
                 </Link>
               </div>
             )}
@@ -352,8 +354,8 @@ export default function Beranda() {
             <div className="flex justify-between items-start mb-6">
               <div>
                 <span className="text-teal-600 text-xs font-bold uppercase tracking-wider bg-teal-50 px-3 py-1 rounded-full">RENCANA PEMBANGUNAN</span>
-                <h3 className="font-extrabold text-xl text-slate-900 mt-2 mb-1">Usulan Pembangunan (RKPDesa)</h3>
-                <p className="text-sm text-slate-500 mb-4">Rencana kerja pembangunan desa tahunan yang disusun secara partisipatif</p>
+                <h3 className="font-extrabold text-xl text-slate-900 mt-2 mb-1">Usulan Pembangunan ({getTerminologiWilayah(getCurrentAppId(), settings?.nama_desa).isKelurahan ? 'Renja Kelurahan' : 'RKPDesa'})</h3>
+                <p className="text-sm text-slate-500 mb-4">Rencana kerja pembangunan {getTerminologiWilayah(getCurrentAppId(), settings?.nama_desa).jenis.toLowerCase()} tahunan yang disusun secara partisipatif</p>
               </div>
               <Link to="/rencana-pembangunan" className="inline-flex items-center gap-2 text-teal-600 font-medium text-sm hover:text-teal-700 transition-colors">
                 Lihat Detail <ArrowRight className="w-4 h-4" />
@@ -367,7 +369,7 @@ export default function Beranda() {
                 <p className="text-sm sm:text-lg font-extrabold text-teal-900">{usulanStats.total.toLocaleString('id-ID')}</p>
               </div>
               <div className="rounded-xl bg-emerald-50/80 border border-emerald-100 p-4">
-                <p className="text-xs font-medium text-emerald-800">Disetujui / Masuk RKP</p>
+                <p className="text-xs font-medium text-emerald-800">Disetujui / Masuk {getTerminologiWilayah(getCurrentAppId(), settings?.nama_desa).isKelurahan ? 'Renja' : 'RKP'}</p>
                 <p className="text-sm sm:text-lg font-extrabold text-emerald-900">{usulanStats.disetujui.toLocaleString('id-ID')}</p>
               </div>
               <div className="rounded-xl bg-amber-50/80 border border-amber-100 p-4">

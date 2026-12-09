@@ -5,6 +5,7 @@ import { Image } from '@/components/ui/image';
 import useWebsiteSettings from '@/hooks/useWebsiteSettings';
 import useActiveModules from '@/hooks/useActiveModules';
 import { DEFAULT_FOOTER_LINKS, parseFooterLinks, getValidNamaDesa, getLogoUrl } from '@/lib/websiteSettings';
+import { getCurrentAppId, getTerminologiWilayah } from '@/lib/tenantConfig';
 
 // Module to route mapping for public pages (footer links)
 const FOOTER_MODULE_ROUTES = {
@@ -28,9 +29,11 @@ export default function PublicFooter() {
   const savedLinks = parseFooterLinks(settings.footer_links);
   const links = savedLinks.length > 0 ? savedLinks : DEFAULT_FOOTER_LINKS;
   const narasi = settings.footer_narasi || '';
+  const term = getTerminologiWilayah(getCurrentAppId(), settings?.nama_desa);
+  const brandFooter = term.isKelurahan ? 'KELOLA KELURAHAN' : 'KELOLA DESA';
   const copyright =
     settings.footer_copyright ||
-    `© ${new Date().getFullYear()} SIMDESTA - PEMERINTAH DESA ${getValidNamaDesa(settings).toUpperCase()}.`;
+    `© ${new Date().getFullYear()} ${brandFooter} - ${term.instansi.toUpperCase()} ${getValidNamaDesa(settings).toUpperCase()}.`;
 
   // Filter links by active modules
   const filteredLinks = useMemo(() => {
@@ -64,7 +67,7 @@ export default function PublicFooter() {
               </div>
               <div>
                 <h3 className="font-extrabold text-lg">{getValidNamaDesa(settings)}</h3>
-                <p className="text-xs text-primary-foreground/60">Pemerintah Desa {getValidNamaDesa(settings)}</p>
+                <p className="text-xs text-primary-foreground/60">{term.instansi} {getValidNamaDesa(settings)}</p>
               </div>
             </div>
             <p className="text-sm text-primary-foreground/70 leading-relaxed text-justify">{narasi}</p>

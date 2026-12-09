@@ -1,7 +1,7 @@
 import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import { isSupabaseConfigured, supabase } from '@/lib/supabaseClient';
 import { fetchSettings, getSettingsCache, resolveNamaDesa } from '@/lib/websiteSettings';
-import { getCurrentAppId } from '@/lib/tenantConfig';
+import { getCurrentAppId, getTerminologiWilayah } from '@/lib/tenantConfig';
 
 async function getNamaDesa() {
   try {
@@ -131,6 +131,7 @@ async function getWaGatewayConfig() {
 
 async function buildPengajuanMessage(surat) {
   const namaDesa = await getNamaDesa();
+  const instansi = await getKonteksInstansi();
   return `Yth. Bapak/Ibu ${surat.nama_pemohon || 'Warga'},
 
 Pengajuan surat Anda telah *DITERIMA* dan sedang menunggu verifikasi:
@@ -141,13 +142,14 @@ Pengajuan surat Anda telah *DITERIMA* dan sedang menunggu verifikasi:
 
 Status: *MENUNGGU VERIFIKASI*
 
-Silakan tunggu notifikasi selanjutnya. Jika ada pertanyaan, hubungi Kantor Desa ${namaDesa}.
+Silakan tunggu notifikasi selanjutnya. Jika ada pertanyaan, hubungi Kantor ${instansi?.jenis || 'Desa'} ${namaDesa}.
 
-— Pemerintah Desa ${namaDesa}`;
+— ${instansi?.instansi || 'Pemerintah Desa'} ${namaDesa}`;
 }
 
 async function buildStatusUpdateMessage(surat, statusLama, statusBaru) {
   const namaDesa = await getNamaDesa();
+  const instansi = await getKonteksInstansi();
   const statusLabel = {
     'Diproses': 'DIPROSES',
     'Disetujui': 'DISETUJUI',
@@ -159,7 +161,7 @@ async function buildStatusUpdateMessage(surat, statusLama, statusBaru) {
   if (statusBaru === 'Selesai' && surat.nomor_surat) {
     const tipeTtd = surat.tipe_ttd || 'Manual';
     if (tipeTtd === 'Manual') {
-      detail = `\n📄 Nomor Surat: ${surat.nomor_surat}\nSurat telah selesai diproses. Silakan ambil berkas surat langsung di Kantor Desa ${namaDesa} pada jam kerja dengan menunjukkan Kode Registrasi: ${surat.nomor_surat}.`;
+      detail = `\n📄 Nomor Surat: ${surat.nomor_surat}\nSurat telah selesai diproses. Silakan ambil berkas surat langsung di Kantor ${instansi?.jenis || 'Desa'} ${namaDesa} pada jam kerja dengan menunjukkan Kode Registrasi: ${surat.nomor_surat}.`;
     } else {
       // Digital atau TTE / QR SIMDESTA - kirim link PDF jika tersedia
       const pdfUrl = surat.pdf_url || surat.public_pdf_url || '';
@@ -231,7 +233,7 @@ async function buildStatusUpdateMessage(surat, statusLama, statusBaru) {
         
         detail = `\n📄 Nomor Surat: ${surat.nomor_surat}\n📄 *Unduh Berkas Surat PDF:*\n\n${cleanPublicUrl}\n\nSurat ini sah dan dapat divalidasi melalui QR Code / portal desa tanpa harus mengambil fisik ke kantor desa.`;
       } else {
-        detail = `\n📄 Nomor Surat: ${surat.nomor_surat}\nSurat telah selesai diproses. Silakan ambil berkas surat di Kantor Desa ${namaDesa} pada jam kerja (PDF sedang diproses).`;
+        detail = `\n📄 Nomor Surat: ${surat.nomor_surat}\nSurat telah selesai diproses. Silakan ambil berkas surat di Kantor ${instansi?.jenis || 'Desa'} ${namaDesa} pada jam kerja (PDF sedang diproses).`;
       }
     }
   } else if (statusBaru === 'Ditolak' && surat.catatan_penolakan) {
@@ -248,7 +250,7 @@ Status pengajuan surat Anda telah diperbarui:
 🔢 Kode Registrasi: ${surat.nomor_surat || surat.kode_registrasi || '-'}
 📊 Status: *${statusLabel}*${detail}
 
-— Pemerintah Desa ${namaDesa}`;
+— ${instansi?.instansi || 'Pemerintah Desa'} ${namaDesa}`;
 }
 
 export async function sendViaGateway(to, message, config) {
@@ -449,9 +451,10 @@ export async function sendTestWhatsApp(config, to, message) {
 
 async function buildAspirasiPengajuanMessage(aspirasi) {
   const namaDesa = await getNamaDesa();
+  const instansi = await getKonteksInstansi();
   return `Yth. Bapak/Ibu ${aspirasi.nama || 'Warga'},
 
-Terima kasih atas ${aspirasi.kategori || 'aspirasi'} yang Anda sampaikan melalui Portal Desa ${namaDesa}.
+Terima kasih atas ${aspirasi.kategori || 'aspirasi'} yang Anda sampaikan melalui Portal ${instansi?.jenis || 'Desa'} ${namaDesa}.
 
 🎫 Nomor Tiket: ${aspirasi.nomor_tiket || '-'}
 📌 Judul: ${aspirasi.judul || '-'}
@@ -459,9 +462,9 @@ Terima kasih atas ${aspirasi.kategori || 'aspirasi'} yang Anda sampaikan melalui
 
 Status: *DITERIMA* - Aspirasi Anda telah tercatat dan akan segera ditinjau oleh perangkat desa.
 
-Silakan tunggu notifikasi selanjutnya. Jika ada pertanyaan, hubungi Kantor Desa ${namaDesa}.
+Silakan tunggu notifikasi selanjutnya. Jika ada pertanyaan, hubungi Kantor ${instansi?.jenis || 'Desa'} ${namaDesa}.
 
-— Pemerintah Desa ${namaDesa}`;
+— ${instansi?.instansi || 'Pemerintah Desa'} ${namaDesa}`;
 }
 
 async function sendAspirasiPengajuanNotification(aspirasi) {

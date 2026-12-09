@@ -1,3 +1,5 @@
+import { getCurrentAppId, getTerminologiWilayah } from '@/lib/tenantConfig';
+import { getSettingsCache } from '@/lib/websiteSettings';
 import React, { useState, useEffect } from 'react';
 import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import {
@@ -75,7 +77,7 @@ export default function MenuPortalFormDialog({ open, onOpenChange, editingItem, 
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{editingItem ? 'Edit Menu' : 'Tambah Menu'}</DialogTitle>
-          <DialogDescription>Atur menu navigasi portal publik Smart Desa</DialogDescription>
+          <DialogDescription>Atur menu navigasi portal publik {getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).isKelurahan ? 'Kelurahan' : 'Smart Desa'}</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">

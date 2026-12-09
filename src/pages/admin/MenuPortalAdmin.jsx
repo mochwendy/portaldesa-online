@@ -1,3 +1,5 @@
+import { getCurrentAppId, getTerminologiWilayah } from '@/lib/tenantConfig';
+import { getSettingsCache } from '@/lib/websiteSettings';
 import React, { useState, useEffect, useCallback } from 'react';
 import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import { base44 } from '@/api/base44Client';
@@ -6,12 +8,26 @@ import MenuPortalFormDialog from '@/components/menu/MenuPortalFormDialog';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, Plus, Pencil, Trash2, Eye, EyeOff, GripVertical, Menu as MenuIcon } from 'lucide-react';
+import { Loader2, Plus, Pencil, Trash2, Eye, EyeOff, GripVertical, Menu as MenuIcon, ArrowUp, ArrowDown } from 'lucide-react';
 
 const KATEGORI_LABELS = {
   menu_utama: 'Menu Utama',
   menu_footer: 'Menu Footer',
 };
+
+const DEFAULT_PORTAL_MENUS = (isKelurahan = false) => [
+  { label: 'Beranda', path: '/', kategori: 'menu_utama', urutan: 1, published: true, is_external: false },
+  { label: isKelurahan ? 'Profil Kelurahan' : 'Profil Desa', path: '/profil-desa', kategori: 'menu_utama', urutan: 2, published: true, is_external: false },
+  { label: isKelurahan ? 'Perangkat Kelurahan' : 'Perangkat Desa', path: '/perangkat-desa', kategori: 'menu_utama', urutan: 3, published: true, is_external: false },
+  { label: 'Berita', path: '/berita', kategori: 'menu_utama', urutan: 4, published: true, is_external: false },
+  { label: 'Pengumuman', path: '/pengumuman', kategori: 'menu_utama', urutan: 5, published: true, is_external: false },
+  { label: 'Rencana Pembangunan', path: '/rencana-pembangunan', kategori: 'menu_utama', urutan: 6, published: true, is_external: false },
+  { label: 'Realisasi Pembangunan', path: '/realisasi-pembangunan', kategori: 'menu_utama', urutan: 7, published: true, is_external: false },
+  { label: isKelurahan ? 'Transparansi DPA Kelurahan' : 'Transparansi APBDes', path: '/transparansi-apbdes', kategori: 'menu_utama', urutan: 8, published: true, is_external: false },
+  { label: 'Layanan Surat', path: '/layanan-surat', kategori: 'menu_utama', urutan: 9, published: true, is_external: false },
+  { label: 'Marketplace UMKM', path: '/marketplace-umkm', kategori: 'menu_utama', urutan: 10, published: true, is_external: false },
+  { label: 'Aspirasi Warga', path: '/aspirasi', kategori: 'menu_utama', urutan: 11, published: true, is_external: false },
+];
 
 export default function MenuPortalAdmin() {
   const [menus, setMenus] = useState([]);
@@ -20,6 +36,64 @@ export default function MenuPortalAdmin() {
   const [editing, setEditing] = useState(null);
   const [togglingId, setTogglingId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
+  const [seeding, setSeeding] = useState(false);
+  const [dragIndex, setDragIndex] = useState(null);
+  const [reordering, setReordering] = useState(false);
+
+  const persistOrder = async (nextList) => {
+    const normalized = nextList.map((item, idx) => ({ ...item, urutan: idx + 1 }));
+    setMenus(normalized);
+    setReordering(true);
+    try {
+      const menuPortalEntity = createSupabaseEntity('MenuPortal');
+      for (const item of normalized) {
+        await menuPortalEntity.update(item.id, { urutan: item.urutan });
+      }
+    } catch (e) {
+      console.error('Failed to save menu order:', e);
+    } finally {
+      setReordering(false);
+    }
+  };
+
+  const handleMoveMenu = async (index, direction) => {
+    const targetIdx = index + direction;
+    if (targetIdx < 0 || targetIdx >= menus.length) return;
+    const copy = [...menus];
+    const [moved] = copy.splice(index, 1);
+    copy.splice(targetIdx, 0, moved);
+    await persistOrder(copy);
+  };
+
+  const handleDropRow = async (dropIdx) => {
+    if (dragIndex === null || dragIndex === dropIdx) {
+      setDragIndex(null);
+      return;
+    }
+    const copy = [...menus];
+    const [dragged] = copy.splice(dragIndex, 1);
+    copy.splice(dropIdx, 0, dragged);
+    setDragIndex(null);
+    await persistOrder(copy);
+  };
+
+  const handleSeedDefaultMenus = async () => {
+    setSeeding(true);
+    try {
+      const isKel = getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).isKelurahan;
+      const menuPortalEntity = createSupabaseEntity('MenuPortal');
+      const existingPaths = new Set(menus.map((m) => String(m.path || '').trim()));
+      const missingItems = DEFAULT_PORTAL_MENUS(isKel).filter((item) => !existingPaths.has(item.path));
+      for (const item of missingItems) {
+        await menuPortalEntity.create(item);
+      }
+      await load();
+    } catch (e) {
+      console.error('Failed to seed default menus:', e);
+    } finally {
+      setSeeding(false);
+    }
+  };
 
   const load = useCallback(async () => {
     try {
@@ -40,7 +114,7 @@ export default function MenuPortalAdmin() {
   const handleTogglePublish = async (menu) => {
     setTogglingId(menu.id);
     try {
-      await base44.entities.MenuPortal.update(menu.id, { published: !menu.published });
+      await createSupabaseEntity('MenuPortal').update(menu.id, { published: !menu.published });
       setMenus((prev) => prev.map((m) => (m.id === menu.id ? { ...m, published: !m.published } : m)));
     } catch (e) {
       console.error(e);
@@ -53,7 +127,7 @@ export default function MenuPortalAdmin() {
     if (!window.confirm(`Hapus menu "${menu.label}"?`)) return;
     setDeletingId(menu.id);
     try {
-      await base44.entities.MenuPortal.delete(menu.id);
+      await createSupabaseEntity('MenuPortal').delete(menu.id);
       setMenus((prev) => prev.filter((m) => m.id !== menu.id));
     } catch (e) {
       console.error(e);
@@ -78,8 +152,16 @@ export default function MenuPortalAdmin() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Pengaturan Menu Portal" subtitle="Kelola menu navigasi portal publik Smart Desa — atur publish/unpublish setiap menu">
-        <Button onClick={openAdd}><Plus className="w-4 h-4" /> Tambah Menu</Button>
+      <PageHeader title="Pengaturan Menu Portal" subtitle={`Kelola menu navigasi portal publik ${getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).isKelurahan ? "Kelurahan" : "Smart Desa"} — atur publish/unpublish setiap menu`}>
+        <div className="flex items-center gap-2">
+          {menus.length < 11 && (
+            <Button variant="outline" onClick={handleSeedDefaultMenus} disabled={seeding}>
+              {seeding ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+              {seeding ? 'Melengkapi Menu...' : (menus.length === 0 ? 'Isi Menu Bawaan' : 'Lengkapi Menu Bawaan')}
+            </Button>
+          )}
+          <Button onClick={openAdd}><Plus className="w-4 h-4" /> Tambah Menu</Button>
+        </div>
       </PageHeader>
 
       {/* Stats */}
@@ -123,15 +205,34 @@ export default function MenuPortalAdmin() {
               </tr>
             </thead>
             <tbody>
-              {menus.map((m) => (
-                <tr key={m.id} className="border-t border-border hover:bg-muted/30">
-                  <td className="px-4 py-3 text-muted-foreground/40"><GripVertical className="w-4 h-4" /></td>
+              {menus.map((m, idx) => (
+                <tr
+                  key={m.id}
+                  draggable
+                  onDragStart={() => setDragIndex(idx)}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={() => handleDropRow(idx)}
+                  className={`border-t border-border hover:bg-muted/30 transition-colors ${dragIndex === idx ? 'opacity-50 bg-primary/5' : ''}`}
+                >
+                  <td className="px-4 py-3 text-muted-foreground/60 cursor-grab active:cursor-grabbing" title="Seret baris untuk mengubah urutan">
+                    <GripVertical className="w-4 h-4" />
+                  </td>
                   <td className="px-4 py-3 font-medium">{m.label}</td>
                   <td className="px-4 py-3 text-muted-foreground font-mono text-xs">{m.path}</td>
                   <td className="px-4 py-3">
                     <Badge variant="secondary" className="text-xs">{KATEGORI_LABELS[m.kategori] || m.kategori}</Badge>
                   </td>
-                  <td className="px-4 py-3 text-center text-muted-foreground">{m.urutan ?? 0}</td>
+                  <td className="px-4 py-3 text-center">
+                    <div className="inline-flex items-center gap-1">
+                      <span className="text-muted-foreground font-mono text-xs w-5">{idx + 1}</span>
+                      <Button variant="ghost" size="icon" className="h-6 w-6" disabled={idx === 0 || reordering} onClick={() => handleMoveMenu(idx, -1)} title="Geser naik">
+                        <ArrowUp className="w-3 h-3" />
+                      </Button>
+                      <Button variant="ghost" size="icon" className="h-6 w-6" disabled={idx === menus.length - 1 || reordering} onClick={() => handleMoveMenu(idx, 1)} title="Geser turun">
+                        <ArrowDown className="w-3 h-3" />
+                      </Button>
+                    </div>
+                  </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center justify-center gap-2">
                       <Switch

@@ -2,6 +2,8 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { HardHat, Wallet, TrendingUp, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { toNumber } from '@/api/supabaseAdapter';
+import { getCurrentAppId, getTerminologiWilayah } from '@/lib/tenantConfig';
+import { getSettingsCache } from '@/lib/websiteSettings';
 
 const formatRupiah = (n) =>
   new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n || 0);
@@ -31,7 +33,7 @@ export default function BerandaRealisasi({ items = [] }) {
     <section className="max-w-7xl mx-auto px-4 py-12">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
         <div>
-          <h2 className="text-2xl font-extrabold">Realisasi Pembangunan Desa</h2>
+          <h2 className="text-2xl font-extrabold">Realisasi Pembangunan {getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).jenis}</h2>
           <p className="text-muted-foreground text-sm mt-1">Transparansi progres fisik & anggaran kegiatan pembangunan</p>
         </div>
         <Link to="/realisasi-pembangunan" className="inline-flex items-center gap-2 text-primary font-semibold text-sm hover:underline">

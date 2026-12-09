@@ -1,3 +1,5 @@
+import { getCurrentAppId, getTerminologiWilayah } from '@/lib/tenantConfig';
+import { getSettingsCache } from '@/lib/websiteSettings';
 import React, { useRef, useState, useEffect } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -109,7 +111,7 @@ export default function IdentitasTab({ form, onChange }) {
               showFileName={true}
             />
             <p className="text-xs text-muted-foreground max-w-sm">
-              Disarankan PNG berlatar transparan atau kotak. Logo tampil pada header dan footer portal smart desa.
+              Disarankan PNG berlatar transparan atau kotak. Logo tampil pada header dan footer {getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).isKelurahan ? 'portal kelurahan' : 'portal smart desa'}.
             </p>
           </div>
         </div>

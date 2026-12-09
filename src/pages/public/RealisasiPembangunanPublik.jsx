@@ -1,3 +1,6 @@
+import { getValidNamaDesa } from '@/lib/websiteSettings';
+import { getCurrentAppId, getTerminologiWilayah } from '@/lib/tenantConfig';
+import { getSettingsCache } from '@/lib/websiteSettings';
 import React, { useState, useEffect } from 'react';
 import { createSupabaseEntity, toNumber } from '@/api/supabaseAdapter';
 import { HardHat, Wallet, TrendingUp, CheckCircle2, MapPin, Calendar } from 'lucide-react';
@@ -62,9 +65,9 @@ export default function RealisasiPembangunanPublik() {
       <section className="bg-primary text-primary-foreground py-12 px-4">
         <div className="max-w-7xl mx-auto">
           <p className="text-accent font-semibold text-sm uppercase tracking-wider mb-2">Transparansi Pelaksanaan Pembangunan</p>
-          <h1 className="text-3xl md:text-4xl font-extrabold mb-3">Realisasi Pembangunan {settings?.nama_desa || 'Desa'}</h1>
+          <h1 className="text-3xl md:text-4xl font-extrabold mb-3">Realisasi Pembangunan {getTerminologiWilayah(getCurrentAppId(), settings?.nama_desa).jenis} {getValidNamaDesa(settings)}</h1>
           <p className="text-primary-foreground/80 max-w-2xl">
-            Informasi perkembangan pelaksanaan kegiatan pembangunan yang bersumber dari APBDes — lengkap dengan progress, anggaran, dan dokumentasi foto.
+            Informasi perkembangan pelaksanaan kegiatan pembangunan yang bersumber dari {getTerminologiWilayah(getCurrentAppId(), settings?.nama_desa).anggaran} — lengkap dengan progress, anggaran, dan dokumentasi foto.
           </p>
         </div>
       </section>

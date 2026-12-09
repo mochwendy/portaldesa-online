@@ -5,6 +5,7 @@ import { createSupabaseEntity } from '@/api/supabaseAdapter.js';
 import { Image } from '@/components/ui/image';
 import useWebsiteSettings from '@/hooks/useWebsiteSettings';
 import { getValidNamaDesa, getLogoUrl } from '@/lib/websiteSettings';
+import { getCurrentAppId, getTerminologiWilayah } from '@/lib/tenantConfig';
 import { useAuth } from '@/lib/AuthContext';
 import useActiveModules from '@/hooks/useActiveModules';
 
@@ -47,13 +48,18 @@ export default function PublicNavbar() {
     const menuEntity = createSupabaseEntity('MenuPortal');
     menuEntity.filter(
       { published: true, kategori: 'menu_utama' },
-      { sort: 'urutan', limit: 50 }
+      { sort: 'urutan', limit: 100 }
     )
       .then((result) => {
-        if (result && result.items && result.items.length > 0) {
-          const fetchedItems = result.items.map((m) => ({
+        const rawItems = Array.isArray(result) ? result : (result?.items || []);
+        if (rawItems.length > 0) {
+          const sorted = [...rawItems].sort(
+            (a, b) => Number(a?.urutan ?? 999) - Number(b?.urutan ?? 999)
+          );
+          const fetchedItems = sorted.map((m) => ({
             to: m.path,
             label: m.label,
+            urutan: Number(m?.urutan ?? 999),
             end: m.path === '/',
             is_external: !!m.is_external,
           }));
@@ -61,12 +67,29 @@ export default function PublicNavbar() {
         }
       })
       .catch(() => {});
-  }, []);
+  }, [settings?.app_id]);
 
-  // Filter navItems by active_modules
+  const withTenantQuery = (path) => {
+    if (!path || /^https?:\/\//i.test(path)) return path;
+    const host = typeof window !== 'undefined' ? window.location.hostname.toLowerCase() : '';
+    const isDedicatedHost =
+      host.endsWith('.desa.id') ||
+      host.endsWith('.go.id') ||
+      (host.endsWith('.kelola-desa.id') && !['kelola-desa.id', 'www.kelola-desa.id', 'app.kelola-desa.id', 'staging.kelola-desa.id', 'portal.kelola-desa.id'].includes(host));
+    if (isDedicatedHost) return path;
+    const urlAppId = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('app_id') : null;
+    const storedAppId = typeof window !== 'undefined' ? (localStorage.getItem('simdesta_tenant_override') || localStorage.getItem('active_tenant_app_id')) : null;
+    const appId = (urlAppId && urlAppId !== 'reset' ? urlAppId : null) || settings?.app_id || storedAppId || getCurrentAppId();
+    if (!appId || appId === 'default') return path;
+    const sep = path.includes('?') ? '&' : '?';
+    return `${path}${sep}app_id=${encodeURIComponent(appId)}`;
+  };
+
+  // Filter navItems by active_modules and adapt Desa -> Kelurahan labels when applicable
   const filteredNavItems = useMemo(() => {
+    const isKel = getTerminologiWilayah(getCurrentAppId(), settings?.nama_desa).isKelurahan;
     if (modulesLoading) return [];
-    return navItems.filter((item) => {
+    return navItems.map((item) => (isKel ? { ...item, label: String(item.label || '').replace(/Desa/g, 'Kelurahan') } : item)).filter((item) => {
       // External links always shown
       if (item.is_external) return true;
       // Beranda always shown
@@ -78,13 +101,13 @@ export default function PublicNavbar() {
       }
       return true;
     });
-  }, [navItems, isModuleActive, modulesLoading]);
+  }, [navItems, isModuleActive, modulesLoading, settings?.nama_desa]);
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 text-slate-800 shadow-sm">
       <div className="max-w-7xl mx-auto px-4">
         <div className="flex items-center justify-between h-16">
-          <Link to="/" className="flex items-center gap-2.5 flex-shrink-0 mr-4">
+          <Link to={withTenantQuery("/")} className="flex items-center gap-2.5 flex-shrink-0 mr-4">
             <div className="w-10 h-10 rounded-xl bg-teal-50 border border-teal-200 flex items-center justify-center overflow-hidden">
               {getLogoUrl(settings) ? (
                 <Image src={getLogoUrl(settings)} alt="Logo Desa" className="w-full h-full" fittingType="fit" onError={(e) => { e.target.src = '/logo-kelola-desa.png'; }} />
@@ -123,7 +146,7 @@ export default function PublicNavbar() {
                 ) : (
                   <NavLink
                     key={item.to}
-                    to={item.to}
+                    to={withTenantQuery(item.to)}
                     end={item.end}
                     className={({ isActive }) =>
                       `px-2.5 py-1.5 rounded-full text-sm font-medium transition-all whitespace-nowrap ${
@@ -172,7 +195,7 @@ export default function PublicNavbar() {
               ) : (
                 <NavLink
                   key={item.to}
-                  to={item.to}
+                  to={withTenantQuery(item.to)}
                   end={item.end}
                   onClick={() => setMobileOpen(false)}
                   className={({ isActive }) =>

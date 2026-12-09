@@ -1,3 +1,5 @@
+import { getCurrentAppId, getTerminologiWilayah } from '@/lib/tenantConfig';
+import { getSettingsCache } from '@/lib/websiteSettings';
 import React, { useState, useEffect } from 'react';
 import { createSupabaseEntity, toNumber } from '@/api/supabaseAdapter';
 import {
@@ -126,7 +128,7 @@ export default function TransparansiAPBDes() {
 
   return (
     <div>
-      <PageHeader title="Transparansi APBDes" subtitle="Portal transparansi pengelolaan Anggaran Pendapatan dan Belanja Desa real-time">
+      <PageHeader title={`Transparansi ${getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).anggaran}`} subtitle={getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).isKelurahan ? "Portal transparansi pengelolaan Dokumen Pelaksanaan Anggaran (DPA) Kelurahan real-time" : "Portal transparansi pengelolaan Anggaran Pendapatan dan Belanja Desa real-time"}>
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 md:gap-0 w-full">
           <div className="flex items-center gap-3">
             <Button onClick={openAdd} className="bg-primary hover:bg-primary/90">

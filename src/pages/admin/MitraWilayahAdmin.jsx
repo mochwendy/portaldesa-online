@@ -4,6 +4,9 @@ import {
   CheckCircle2, Users, Percent, Search
 } from 'lucide-react';
 import { listSaasPartners, saveSaasPartner, deleteSaasPartner } from '@/lib/saasPartners';
+import { createSupabaseEntity } from '@/api/supabaseAdapter';
+import { sendWhatsAppNotification, buildWaMeLink, normalizePhoneIndonesia } from '@/lib/whatsappService';
+import { useToast } from '@/components/ui/use-toast';
 
 const EMPTY_FORM = {
   nama_mitra: '',
@@ -17,12 +20,59 @@ const EMPTY_FORM = {
   catatan: '',
 };
 
+const generateKodeReferral = (wilayah = '', nama = '') => {
+  const src = (wilayah || nama || 'KDL').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+  const prefix = (src.slice(0, 4) || 'MTR').padEnd(3, 'X');
+  const rand = Math.floor(100 + Math.random() * 900);
+  return `MTR-${prefix}-${rand}`;
+};
+
+const generateMitraCredentials = (kodeReferral, emailInput = '', nama = '') => {
+  const digits = String(kodeReferral || '').replace(/\D/g, '').slice(-4) || String(Math.floor(100 + Math.random() * 900));
+  const username = `mtr${digits}`;
+  const email = String(emailInput || '').trim().toLowerCase() || `${username}@kelola-desa.id`;
+  const passNum = Math.floor(1000 + Math.random() * 9000);
+  const password = `Mitra#${passNum}`;
+  return { email, username, password };
+};
+
 export default function MitraWilayahAdmin() {
   const [partners, setPartners] = useState([]);
   const [form, setForm] = useState(EMPTY_FORM);
   const [editingId, setEditingId] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [sendingWaId, setSendingWaId] = useState(null);
+  const { toast } = useToast();
+
+  const handleSendWaMitra = async (item) => {
+    const rawWa = String(item.whatsapp || '').trim();
+    if (!rawWa) return;
+    const namaMitra = item.nama_mitra && item.nama_mitra !== item.pic_nama ? ` (${item.nama_mitra})` : '';
+    const refLink = item.kode_referral ? `\nLink Referral: https://kelola-desa.id{encodeURIComponent(item.kode_referral)}` : '';
+    const loginInfo = item.login_email
+      ? `\n\n*Akses Portal Mitra:*\n• URL Login: https://kelola-desa.id• Username: ${item.login_username || item.login_email}\n• Kata Sandi: ${item.login_password || '(sesuai akun terdaftar)'}`
+      : '';
+    const pesan = `Halo Bapak/Ibu ${item.pic_nama || item.nama_mitra || 'Mitra'}${namaMitra},\n\nSalam sinergi dari *KELOLA DESA — PT Cinta Karya Kita*.\nBerikut detail koordinasi kemitraan wilayah *${item.wilayah_cakupan || '-'}*:\n• Kode Referral: *${item.kode_referral || '-'}*\n• Komisi Kemitraan: *${item.persen_komisi || 0}%*\n• Status Mitra: *${item.status || 'Aktif'}*${refLink}${loginInfo}\n\nSilakan konfirmasi kesiapan koordinasi pendampingan desa di wilayah Anda. Terima kasih.`;
+
+    setSendingWaId(item.id);
+    try {
+      await sendWhatsAppNotification(rawWa, pesan);
+      toast({
+        title: 'Notifikasi WA Terkirim',
+        description: `Pesan koordinasi kemitraan berhasil dikirim otomatis ke ${item.pic_nama || rawWa} via WA Gateway.`,
+      });
+    } catch (err) {
+      const fallbackUrl = buildWaMeLink(rawWa, pesan);
+      toast({
+        title: 'Dialihkan ke WhatsApp Web',
+        description: `WA Gateway belum aktif/gagal (${err?.message || 'fallback'}), membuka tautan WhatsApp manual.`,
+      });
+      window.open(fallbackUrl, '_blank', 'noopener,noreferrer');
+    } finally {
+      setSendingWaId(null);
+    }
+  };
 
   const loadData = async () => {
     const res = await listSaasPartners();
@@ -35,7 +85,85 @@ export default function MitraWilayahAdmin() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    await saveSaasPartner(form, editingId);
+    const finalKode = (form.kode_referral || '').trim().toUpperCase() || generateKodeReferral(form.wilayah_cakupan, form.nama_mitra);
+    const creds = editingId && form.login_email
+      ? { email: form.login_email, username: form.login_username || finalKode.toLowerCase(), password: form.login_password || '' }
+      : generateMitraCredentials(finalKode, form.email, form.pic_nama || form.nama_mitra);
+
+    const payload = {
+      ...form,
+      email: creds.email,
+      kode_referral: finalKode,
+      login_email: creds.email,
+      login_username: creds.username,
+      ...(creds.password ? { login_password: creds.password } : {}),
+    };
+
+    // Pastikan password tersedia jika akun sebelumnya terhapus dan perlu dibuat ulang saat edit
+    const finalCreds = {
+      ...creds,
+      password: creds.password || `Mitra#${Math.floor(1000 + Math.random() * 9000)}`,
+    };
+    const finalPayload = {
+      ...payload,
+      login_password: finalCreds.password,
+    };
+
+    await saveSaasPartner(finalPayload, editingId);
+
+    // Auto-create / re-sync akun login OFFICIAL_MITRA di tabel AkunAkses (baik saat tambah baru maupun edit)
+    try {
+      const akunEntity = createSupabaseEntity('AkunAkses');
+      const allAcc = await akunEntity.list('created_at', 500).catch(() => []);
+      const existingAcc = (Array.isArray(allAcc) ? allAcc : []).find(
+        (a) => String(a.app_id || '').toLowerCase() === 'official' &&
+          (
+            String(a.email || '').toLowerCase() === finalCreds.email ||
+            String(a.username || '').toLowerCase() === finalCreds.username ||
+            (finalKode && String(a.kode_referral || '').toUpperCase() === finalKode)
+          )
+      );
+      const namaAkun = (form.pic_nama || form.nama_mitra || 'Mitra Wilayah').trim();
+      const jabatanMitra = `Mitra Wilayah (${form.wilayah_cakupan || finalKode})`;
+      const accPayload = {
+        app_id: 'official',
+        kode_wilayah: 'official',
+        full_name: namaAkun,
+        nama: namaAkun,
+        username: finalCreds.username,
+        email: finalCreds.email,
+        password: finalCreds.password,
+        grup_kode: 'OFFICIAL_MITRA',
+        group_code: 'OFFICIAL_MITRA',
+        grup_nama: jabatanMitra,
+        jabatan: jabatanMitra,
+        kode_referral: finalKode,
+        wilayah_cakupan: form.wilayah_cakupan || '',
+        status: form.status === 'Nonaktif' ? 'Nonaktif' : 'Aktif',
+        is_active: form.status !== 'Nonaktif',
+      };
+      if (existingAcc?.id) {
+        await akunEntity.update(existingAcc.id, accPayload);
+        toast({
+          title: 'Data Mitra & Akun Login Diperbarui',
+          description: `Kode: ${finalKode} | User: ${finalCreds.username} | Sandi: ${finalCreds.password}`,
+        });
+      } else {
+        await akunEntity.create(accPayload);
+        toast({
+          title: editingId ? 'Akun Login Mitra Dipulihkan' : 'Mitra & Akun Login Berhasil Dibuat',
+          description: `Kode: ${finalKode} | User: ${finalCreds.username} | Sandi: ${finalCreds.password}`,
+        });
+      }
+    } catch (accErr) {
+      console.warn('Auto-sync akun mitra warning:', accErr);
+      toast({
+        title: 'Mitra Disimpan (Akun Perlu Cek Manual)',
+        description: accErr?.message || 'Data mitra tersimpan, namun sinkronisasi akun login gagal.',
+        variant: 'destructive',
+      });
+    }
+
     setForm(EMPTY_FORM);
     setEditingId(null);
     setShowForm(false);
@@ -76,7 +204,7 @@ export default function MitraWilayahAdmin() {
         </div>
         <button
           type="button"
-          onClick={() => { setForm(EMPTY_FORM); setEditingId(null); setShowForm((v) => !v); }}
+          onClick={() => { setForm({ ...EMPTY_FORM, kode_referral: generateKodeReferral() }); setEditingId(null); setShowForm((v) => !v); }}
           className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 shadow-sm"
         >
           <Plus className="w-4 h-4" /> {showForm ? 'Tutup Form' : 'Tambah Mitra Wilayah'}
@@ -123,8 +251,11 @@ export default function MitraWilayahAdmin() {
               <input required type="text" value={form.wilayah_cakupan} onChange={(e) => setForm({ ...form, wilayah_cakupan: e.target.value })} placeholder="Kabupaten Bandung Barat, Jawa Barat" className="w-full px-3 py-2 border border-slate-200 rounded-xl" />
             </div>
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">Kode Referral Mitra</label>
-              <input type="text" value={form.kode_referral} onChange={(e) => setForm({ ...form, kode_referral: e.target.value.toUpperCase() })} placeholder="MTR-KBB01" className="w-full px-3 py-2 border border-slate-200 rounded-xl font-mono uppercase" />
+              <label className="block font-semibold text-slate-700 mb-1">Kode Referral Mitra (Auto)</label>
+              <div className="flex gap-1.5">
+                <input type="text" value={form.kode_referral} onChange={(e) => setForm({ ...form, kode_referral: e.target.value.toUpperCase() })} placeholder="MTR-BAND-278" className="w-full px-3 py-2 border border-slate-200 rounded-xl font-mono uppercase" />
+                <button type="button" onClick={() => setForm((f) => ({ ...f, kode_referral: generateKodeReferral(f.wilayah_cakupan, f.nama_mitra) }))} className="px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 font-semibold text-slate-700 shrink-0">Auto</button>
+              </div>
             </div>
             <div>
               <label className="block font-semibold text-slate-700 mb-1">Skema Komisi / Bagi Hasil (%)</label>
@@ -178,8 +309,7 @@ export default function MitraWilayahAdmin() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filtered.map((item) => {
-                  const waClean = String(item.whatsapp || '').replace(/^0/, '62').replace(/\D/g, '');
-                  const msg = encodeURIComponent(`Halo Bapak/Ibu ${item.pic_nama} (${item.nama_mitra}), koordinasi kemitraan SIMDESTA PT Cinta Karya Kita untuk wilayah ${item.wilayah_cakupan}.`);
+                  const waClean = normalizePhoneIndonesia(item.whatsapp || '');
                   return (
                     <tr key={item.id} className="hover:bg-slate-50/80">
                       <td className="py-3.5 px-4">
@@ -187,6 +317,12 @@ export default function MitraWilayahAdmin() {
                         {item.kategori_mitra && <span className="inline-block mt-1 mb-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">{item.kategori_mitra}</span>}
                         <div className="text-slate-600">{item.pic_nama}</div>
                         <div className="text-[11px] text-slate-500 font-mono">{item.whatsapp}{item.email ? ` • ${item.email}` : ''}</div>
+                        {item.login_email && (
+                          <div className="mt-1 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200 text-[10px] font-mono text-emerald-800">
+                            <span>User: <strong>{item.login_username || item.login_email}</strong></span>
+                            {item.login_password && <span>• Sandi: <strong>{item.login_password}</strong></span>}
+                          </div>
+                        )}
                       </td>
                       <td className="py-3.5 px-4">
                         <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">{item.wilayah_cakupan || '-'}</span>
@@ -207,9 +343,14 @@ export default function MitraWilayahAdmin() {
                       <td className="py-3.5 px-4 text-right space-x-2 whitespace-nowrap">
                         <button type="button" onClick={() => handleEdit(item)} className="px-2.5 py-1.5 rounded-xl border border-slate-200 font-semibold text-slate-700 hover:bg-slate-50">Edit</button>
                         {waClean && (
-                          <a href={`https://wa.me{waClean}?text=${msg}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700">
-                            WA <ExternalLink className="w-3 h-3" />
-                          </a>
+                          <button
+                            type="button"
+                            disabled={sendingWaId === item.id}
+                            onClick={() => handleSendWaMitra(item)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700 disabled:opacity-60"
+                          >
+                            {sendingWaId === item.id ? 'Mengirim...' : 'WA'} <ExternalLink className="w-3 h-3" />
+                          </button>
                         )}
                         <button type="button" onClick={() => handleDelete(item.id)} className="p-1.5 rounded-xl border border-slate-200 text-slate-500 hover:text-rose-600">
                           <Trash2 className="w-3.5 h-3.5" />

@@ -14,7 +14,8 @@ import AkunBelumTerdaftar from '@/components/admin/AkunBelumTerdaftar';
 import PortalNotifications from '@/components/admin/PortalNotifications';
 import SaasLeadNotifications from '@/components/admin/SaasLeadNotifications';
 import useWebsiteSettings from '@/hooks/useWebsiteSettings';
-import { getCurrentAppId, resolveTenantFromHost } from '@/lib/tenantConfig';
+import { getCurrentAppId, resolveTenantFromHost, getTerminologiWilayah } from '@/lib/tenantConfig';
+import { getSettingsCache } from '@/lib/websiteSettings';
 import { Image } from '@/components/ui/image';
 import { getValidNamaDesa, getLogoUrl } from '@/lib/websiteSettings';
 
@@ -160,7 +161,8 @@ export default function Layout() {
   useEffect(() => {
     if (!isSuperUserControlCenter) {
       const namaDesa = getValidNamaDesa(settings) || 'Dashboard Admin';
-      document.title = `KELOLA DESA — ${namaDesa}`;
+      const brandLabel = getTerminologiWilayah(settings?.app_id || getCurrentAppId(), settings?.nama_desa).isKelurahan ? 'KELOLA KELURAHAN' : 'KELOLA DESA';
+      document.title = `${brandLabel} — ${namaDesa}`;
       const logoUrl = getLogoUrl(settings) || '/logo-kelola-desa.png';
       document.querySelectorAll("link[rel*='icon']").forEach((link) => { link.href = logoUrl; });
     } else {
@@ -186,7 +188,25 @@ export default function Layout() {
   const officialRole = (user?.official_role || 'SU').toUpperCase();
   const allowedOfficialPaths = isSuperUserControlCenter && officialRole !== 'SU' ? (OFFICIAL_ROLE_ROUTES[officialRole] || ['/admin']) : null;
 
-  const rawFilteredNavItems = activeNavItems.filter((item) => {
+  const isKelurahanTenant = getTerminologiWilayah(getCurrentAppId(), settings?.nama_desa).isKelurahan;
+  const adaptKelurahanLabel = (label) => {
+    if (!isKelurahanTenant || !label) return label;
+    return String(label)
+      .replace(/Transparansi APBDes/g, 'Transparansi DPA Kelurahan')
+      .replace(/Aset & Tanah Kas Desa/g, 'Inventarisasi Aset Kelurahan')
+      .replace(/Inventarisasi Aset & Tanah Kas Desa/g, 'Inventarisasi Aset Kelurahan')
+      .replace(/UMKM & BUMDes/g, 'UMKM & Ekonomi Kelurahan')
+      .replace(/Perangkat Desa/g, 'Perangkat Kelurahan')
+      .replace(/Profil Desa/g, 'Profil Kelurahan')
+      .replace(/Berita Desa/g, 'Berita Kelurahan')
+      .replace(/Desa/g, 'Kelurahan');
+  };
+
+  const adaptedNavItems = activeNavItems.map((item) =>
+    item.label ? { ...item, label: adaptKelurahanLabel(item.label) } : item
+  );
+
+  const rawFilteredNavItems = adaptedNavItems.filter((item) => {
     if (item.section) return true;
     if (allowedOfficialPaths && item.to && !allowedOfficialPaths.includes(item.to)) return false;
     if (item.section) return true;
@@ -261,7 +281,9 @@ export default function Layout() {
   }, [officialRouteBlocked, navigate]);
 
   
-const pageLabel = allItems.find((item) => item.to === location.pathname)?.label || 'KELOLA DESA';
+const tenantBrandName = getTerminologiWilayah(getCurrentAppId(), settings?.nama_desa).isKelurahan ? 'KELOLA KELURAHAN' : 'KELOLA DESA';
+  const rawPageLabel = allItems.find((item) => item.to === location.pathname)?.label;
+  const pageLabel = rawPageLabel ? adaptKelurahanLabel(rawPageLabel) : tenantBrandName;
   const accountLabel = isSuperAdmin ? GROUP_LABELS.SU : (group?.nama || 'Tanpa Grup');
 
   // Area admin hanya untuk akun yang didaftarkan admin desa dan berstatus aktif.
@@ -305,7 +327,7 @@ const pageLabel = allItems.find((item) => item.to === location.pathname)?.label 
                 </div>
                 <div>
                   <h1 className="font-extrabold text-lg leading-tight tracking-tight text-slate-900">{getValidNamaDesa(settings)}</h1>
-                  <p className="text-xs text-blue-600">Tata Kelola Desa Digital Terintegrasi</p>
+                  <p className="text-xs text-blue-600">Tata Kelola {getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).jenis} Digital Terintegrasi</p>
                 </div>
               </>
             )}
@@ -424,7 +446,7 @@ const pageLabel = allItems.find((item) => item.to === location.pathname)?.label 
                   ? (user?.official_role && user.official_role !== 'SU'
                       ? `${user?.jabatan || user?.role_label || 'Tim Official'}`
                       : 'Pemilik Aplikasi — Super Admin')
-                  : `${accountLabel} · ${roleLabel}`}
+                  : `${(getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).isKelurahan ? String(accountLabel || '').replace(/Desa/g, 'Kelurahan') : accountLabel)} · ${(getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).isKelurahan ? String(roleLabel || '').replace(/Kepala Desa/g, 'Lurah').replace(/Desa/g, 'Kelurahan') : roleLabel)}`}
               </p>
             </div>
           </div>
@@ -494,7 +516,7 @@ const pageLabel = allItems.find((item) => item.to === location.pathname)?.label 
               </>
             ) : (
               <>
-                <span className="font-bold text-slate-800 text-sm lg:hidden">KELOLA DESA</span>
+                <span className="font-bold text-slate-800 text-sm lg:hidden">{tenantBrandName}</span>
                 <span className="hidden lg:block text-sm font-semibold text-slate-900 truncate">{pageLabel}</span>
               </>
             )}

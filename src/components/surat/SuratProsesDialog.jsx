@@ -1,3 +1,5 @@
+import { getCurrentAppId, getTerminologiWilayah } from '@/lib/tenantConfig';
+import { getSettingsCache } from '@/lib/websiteSettings';
 import React, { useState, useEffect, useMemo } from 'react';
 import { supabase, isSupabaseConfigured } from '@/lib/supabaseClient';
 import { createSupabaseEntity } from '@/api/supabaseAdapter';
@@ -188,7 +190,7 @@ export default function SuratProsesDialog({ open, onOpenChange, record, nomorBar
         if (updateResult.error) throw updateResult.error;
         saved = { ...data, id: record.id };
       } else {
-        const createResult = await suratEntity.create({ ...data, channel: 'Loket Desa' });
+        const createResult = await suratEntity.create({ ...data, channel: `Loket ${getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).jenis}` });
         if (createResult.error) throw createResult.error;
         saved = createResult.data;
       }
@@ -234,7 +236,7 @@ export default function SuratProsesDialog({ open, onOpenChange, record, nomorBar
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl max-h-[92vh] overflow-y-auto">
-        <DialogHeader><DialogTitle>{record ? 'Proses Permohonan Surat' : 'Buat Surat Baru (Loket Desa)'}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{record ? 'Proses Permohonan Surat' : `Buat Surat Baru (Loket ${getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).jenis})`}</DialogTitle></DialogHeader>
         <div className="flex gap-1 overflow-x-auto border-b border-border">
           {TABS.map((t, i) => (
             <button key={t} onClick={() => setTab(i)}

@@ -3,6 +3,8 @@ import { Users, FileText, Wallet, Store } from 'lucide-react';
 import { toNumber } from '@/lib/supabaseClient.js';
 import StatCard from '@/components/StatCard';
 import useWebsiteSettings from '@/hooks/useWebsiteSettings';
+import { getCurrentAppId, getTerminologiWilayah } from '@/lib/tenantConfig';
+import { getSettingsCache } from '@/lib/websiteSettings';
 import { Progress } from '@/components/ui/progress';
 import { useAuth } from '@/lib/AuthContext';
 import { useRoleAccess } from '@/lib/AuthContext';
@@ -56,7 +58,7 @@ export default function ExecutiveKPIIndicators({ data }) {
       {/* Serapan APBDes */}
       <StatCard
         icon={Wallet}
-        label="Serapan APBDes"
+        label={`Serapan ${getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).anggaran}`}
         value={`${persentaseRealisasi}%`}
         sublabel="Anggaran tahun aktif"
         accent="bg-amber-50 text-amber-600"

@@ -1,3 +1,6 @@
+import { getValidNamaDesa } from '@/lib/websiteSettings';
+import { getCurrentAppId, getTerminologiWilayah } from '@/lib/tenantConfig';
+import { getSettingsCache } from '@/lib/websiteSettings';
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Search, Store, MapPin, MessageCircle, Tag, Plus } from 'lucide-react';
@@ -45,7 +48,7 @@ export default function MarketplaceUMKM() {
   });
 
   const openWhatsApp = (umkm) => {
-    const message = `Halo, saya tertarik dengan produk ${umkm.nama_usaha} yang ada di marketplace ${settings?.nama_desa || 'Desa'}. Apakah masih tersedia?`;
+    const message = `Halo, saya tertarik dengan produk ${umkm.nama_usaha} yang ada di marketplace ${getTerminologiWilayah(getCurrentAppId(), settings?.nama_desa).jenis} {getValidNamaDesa(settings)}. Apakah masih tersedia?`;
     window.open(buildWhatsAppLink(umkm.kontak, message), '_blank');
   };
 
@@ -57,8 +60,8 @@ export default function MarketplaceUMKM() {
             <span className="inline-block px-4 py-1.5 rounded-full bg-teal-100 text-teal-800 text-xs font-semibold uppercase tracking-wider mb-3 shadow-sm">
               EKONOMI KREATIF WARGA
             </span>
-            <h1 className="text-3xl md:text-4xl font-extrabold text-slate-900 mb-2">Marketplace UMKM Desa</h1>
-            <p className="text-slate-600 text-base max-w-2xl">Dukung produk unggulan warga {settings?.nama_desa || 'Desa'} — beli lokal, majukan ekonomi desa.</p>
+            <h1 className="text-3xl md:text-4xl font-extrabold text-slate-900 mb-2">Marketplace UMKM {getTerminologiWilayah(getCurrentAppId(), settings?.nama_desa).jenis}</h1>
+            <p className="text-slate-600 text-base max-w-2xl">Dukung produk unggulan warga {getTerminologiWilayah(getCurrentAppId(), settings?.nama_desa).jenis} {getValidNamaDesa(settings)} — beli lokal, majukan ekonomi {getTerminologiWilayah(getCurrentAppId(), settings?.nama_desa).jenis.toLowerCase()}.</p>
           </div>
           <Link
             to="/daftar-umkm"

@@ -17,7 +17,7 @@ export function resolveNamaDesa(raw) {
   let cleaned = raw.trim();
 
   // Remove "Pemerintah Desa " or "Desa " prefix (case-insensitive)
-  cleaned = cleaned.replace(/^(Pemerintah\s+Desa\s+|Desa\s+)/i, '').trim();
+  cleaned = cleaned.replace(/^(Pemerintah\s+Desa\s+|Pemerintah\s+Kelurahan\s+|Desa\s+|Kelurahan\s+)/i, '').trim();
 
   // If result is empty, only "Desa", or "default", use fallback
   if (!cleaned || cleaned.toLowerCase() === 'desa' || cleaned.toLowerCase() === 'default') {

@@ -1,3 +1,6 @@
+import { getValidNamaDesa } from '@/lib/websiteSettings';
+import { getCurrentAppId, getTerminologiWilayah } from '@/lib/tenantConfig';
+import { getSettingsCache } from '@/lib/websiteSettings';
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { createSupabaseEntity } from '@/api/supabaseAdapter';
@@ -46,8 +49,8 @@ export default function BeritaPublik() {
       {/* Header */}
       <section className="bg-primary text-primary-foreground py-12">
         <div className="max-w-7xl mx-auto px-4">
-          <h1 className="text-3xl md:text-4xl font-extrabold mb-2">Berita Desa</h1>
-          <p className="text-primary-foreground/70">Informasi terkini seputar kegiatan dan pengumuman {settings?.nama_desa || 'Desa'}</p>
+          <h1 className="text-3xl md:text-4xl font-extrabold mb-2">Berita {getTerminologiWilayah(getCurrentAppId(), settings?.nama_desa).jenis}</h1>
+          <p className="text-primary-foreground/70">Informasi terkini seputar kegiatan dan pengumuman {getTerminologiWilayah(getCurrentAppId(), settings?.nama_desa).jenis} {getValidNamaDesa(settings)}</p>
         </div>
       </section>
 

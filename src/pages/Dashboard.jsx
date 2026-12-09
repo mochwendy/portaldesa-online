@@ -22,6 +22,8 @@ import ExecutiveKPIIndicators from '@/components/dashboard/ExecutiveKPIIndicator
 import ActionCenter from '@/components/dashboard/ActionCenter';
 import CrossSectorAnalytics from '@/components/dashboard/CrossSectorAnalytics';
 import { useAuth, GROUP_CODES, ROLE_LEVELS, SUPER_ADMIN_CREDENTIALS } from '@/lib/AuthContext';
+import { getCurrentAppId, getTerminologiWilayah } from '@/lib/tenantConfig';
+import { getSettingsCache } from '@/lib/websiteSettings';
 import { useRoleAccess } from '@/lib/AuthContext';
 import useActiveModules from '@/hooks/useActiveModules';
 import { resolveTenantFromHost } from '@/lib/tenantConfig';
@@ -223,10 +225,10 @@ export default function Dashboard() {
         <div className="relative">
           <p className="text-white/70 text-sm font-medium">Selamat Datang di</p>
           <h1 className="text-2xl lg:text-4xl font-extrabold mt-1 tracking-tight">
-            Sistem Informasi Manajemen Desa Terintegrasi
+            Sistem Informasi Manajemen {getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).jenis} Terintegrasi
           </h1>
           <p className="text-white/70 mt-2 max-w-2xl text-sm lg:text-base">
-            Tata Kelola Layanan Dan Inovasi Digital Pemerintah Desa
+            Tata Kelola Layanan Dan Inovasi Digital {getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).instansi}
           </p>
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mt-5">
             <div className="flex flex-wrap gap-3">
@@ -243,7 +245,7 @@ export default function Dashboard() {
                   to="/admin/apbdes"
                   className="inline-flex items-center gap-2 bg-white/20 text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-white/30 transition-colors"
                 >
-                  <Wallet className="w-4 h-4" /> Lihat APBDes
+                  <Wallet className="w-4 h-4" /> Lihat {getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).anggaran}
                 </Link>
               )}
             </div>
@@ -254,7 +256,7 @@ export default function Dashboard() {
                 onClick={() => setOpenDesaWizard(true)}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-bold transition-colors"
               >
-                <Sparkles className="w-3.5 h-3.5 text-amber-300" /> Wizard Setup Desa
+                <Sparkles className="w-3.5 h-3.5 text-amber-300" /> Wizard Setup {getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).jenis}
               </button>
               <button
                 type="button"

@@ -20,6 +20,37 @@ export const CANONICAL_TAGOGAPU_ID = '3217082005';
  * @param {string} rawAppId
  * @returns {string} canonical app_id
  */
+/**
+ * Deteksi jenis pemerintahan berdasarkan kode Kemendagri 10 digit (digit ke-7 '1' = Kelurahan, '2' = Desa)
+ * @param {string} appId
+ * @param {string} namaInstansi
+ * @returns {'Kelurahan' | 'Desa'}
+ */
+export function resolveJenisWilayah(appId = '', namaInstansi = '') {
+  const cleanId = String(appId || '').replace(/\D/g, '');
+  if (cleanId.length === 10 && cleanId.slice(6, 8) === '10') {
+    return 'Kelurahan';
+  }
+  if (/^kelurahan\b/i.test(String(namaInstansi || '').trim())) {
+    return 'Kelurahan';
+  }
+  return 'Desa';
+}
+
+export function getTerminologiWilayah(appId = '', namaInstansi = '') {
+  const jenis = resolveJenisWilayah(appId, namaInstansi);
+  const isKelurahan = jenis === 'Kelurahan';
+  return {
+    jenis,
+    isKelurahan,
+    instansi: isKelurahan ? 'Pemerintah Kelurahan' : 'Pemerintah Desa',
+    pimpinan: isKelurahan ? 'Lurah' : 'Kepala Desa',
+    sekretaris: isKelurahan ? 'Sekretaris Lurah' : 'Sekretaris Desa',
+    wilayah: isKelurahan ? 'Lingkungan / RW' : 'Dusun / RW',
+    anggaran: isKelurahan ? 'DPA Kelurahan' : 'APBDes',
+  };
+}
+
 export function resolveCanonicalAppId(rawAppId) {
   const raw = String(rawAppId == null ? '' : rawAppId).trim().toLowerCase();
   if (!raw || TAGOGAPU_ALIASES.includes(raw)) {
@@ -91,7 +122,7 @@ function isSaaSDomain(hostname) {
  * @returns {boolean}
  */
 function isCustomDomain(hostname) {
-  return hostname.endsWith('.desa.id');
+  return hostname.endsWith('.desa.id') || hostname.endsWith('.go.id');
 }
 
 /**

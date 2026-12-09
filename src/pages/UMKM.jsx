@@ -1,3 +1,5 @@
+import { getCurrentAppId, getTerminologiWilayah } from '@/lib/tenantConfig';
+import { getSettingsCache } from '@/lib/websiteSettings';
 import React, { useState, useEffect, useRef } from 'react';
 import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import { supabase } from '@/lib/supabaseClient';
@@ -193,7 +195,7 @@ export default function UMKM() {
 
   return (
     <div>
-      <PageHeader title="Marketplace UMKM & BUMDes" subtitle="Platform pemasaran online produk UMKM, BUMDes, dan KDKM Desa">
+      <PageHeader title={getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).isKelurahan ? "Marketplace UMKM & Ekonomi Kelurahan" : "Marketplace UMKM & BUMDes"} subtitle={getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).isKelurahan ? "Platform pemasaran online produk UMKM dan ekonomi warga Kelurahan" : "Platform pemasaran online produk UMKM, BUMDes, dan KDKM Desa"}>
         <Button onClick={openAdd} className="bg-primary hover:bg-primary/90">
           <Plus className="w-4 h-4 mr-1" /> Daftar UMKM
         </Button>

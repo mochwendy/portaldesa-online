@@ -1,3 +1,5 @@
+import { getCurrentAppId, getTerminologiWilayah } from '@/lib/tenantConfig';
+import { getSettingsCache } from '@/lib/websiteSettings';
 import React, { useState, useEffect } from 'react';
 import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import { Plus, Pencil, Trash2, User, Phone, Mail } from 'lucide-react';
@@ -12,10 +14,17 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue
 } from '@/components/ui/select';
 
-const jabatanOpts = [
+const jabatanDesaOpts = [
   'Kepala Desa', 'Sekretaris Desa', 'Kaur Keuangan', 'Kaur Perencanaan',
   'Kasi Pemerintahan', 'Kasi Kesejahteraan', 'Kasi Pelayanan',
   'Kepala Dusun', 'Lainnya'
+];
+
+const jabatanKelurahanOpts = [
+  'Lurah', 'Sekretaris Lurah', 'Kasi Pemerintahan',
+  'Kasi Kesejahteraan Sosial', 'Kasi Ekonomi & Pembangunan',
+  'Kasi Ketentraman & Ketertiban', 'Kepala Lingkungan / Ketua RW',
+  'Staf Kelurahan', 'Lainnya'
 ];
 
 const emptyForm = {
@@ -28,7 +37,9 @@ export default function PerangkatDesaAdmin() {
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editId, setEditId] = useState(null);
-  const [form, setForm] = useState(emptyForm);
+  const isKelurahan = getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).isKelurahan;
+  const jabatanOpts = isKelurahan ? jabatanKelurahanOpts : jabatanDesaOpts;
+  const [form, setForm] = useState({ ...emptyForm, jabatan: isKelurahan ? 'Lurah' : 'Kepala Desa' });
 
   const load = async () => {
     setLoading(true);
@@ -42,7 +53,7 @@ export default function PerangkatDesaAdmin() {
 
   useEffect(() => { load(); }, []);
 
-  const openAdd = () => { setForm(emptyForm); setEditId(null); setDialogOpen(true); };
+  const openAdd = () => { setForm({ ...emptyForm, jabatan: isKelurahan ? 'Lurah' : 'Kepala Desa' }); setEditId(null); setDialogOpen(true); };
   const openEdit = (r) => { setForm({ ...r }); setEditId(r.id); setDialogOpen(true); };
 
   const save = async () => {
@@ -57,7 +68,7 @@ export default function PerangkatDesaAdmin() {
   };
 
   const remove = async (id) => {
-    if (!confirm('Hapus perangkat desa ini?')) return;
+    if (!confirm(`Hapus perangkat ${isKelurahan ? 'kelurahan' : 'desa'} ini?`)) return;
     const perangkatDesaEntity = createSupabaseEntity('PerangkatDesa');
     await perangkatDesaEntity.delete(id);
     load();
@@ -65,7 +76,7 @@ export default function PerangkatDesaAdmin() {
 
   return (
     <div>
-      <PageHeader title="Kelola Perangkat Desa" subtitle="CMS — kelola data perangkat pemerintahan desa untuk website publik">
+      <PageHeader title={`Kelola Perangkat ${getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).jenis}`} subtitle={`CMS — kelola data perangkat pemerintahan ${getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).jenis.toLowerCase()} untuk website publik`}>
         <Button onClick={openAdd} className="bg-primary hover:bg-primary/90">
           <Plus className="w-4 h-4 mr-1" /> Tambah Perangkat
         </Button>
@@ -106,7 +117,7 @@ export default function PerangkatDesaAdmin() {
             </div>
           ))}
           {records.length === 0 && (
-            <p className="col-span-full text-center text-muted-foreground py-12">Belum ada data perangkat desa.</p>
+            <p className="col-span-full text-center text-muted-foreground py-12">Belum ada data perangkat {getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).jenis.toLowerCase()}.</p>
           )}
         </div>
       )}
@@ -114,7 +125,7 @@ export default function PerangkatDesaAdmin() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>{editId ? 'Edit Perangkat Desa' : 'Tambah Perangkat Desa'}</DialogTitle>
+            <DialogTitle>{editId ? `Edit Perangkat ${getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).jenis}` : `Tambah Perangkat ${getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).jenis}`}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="grid grid-cols-2 gap-4">

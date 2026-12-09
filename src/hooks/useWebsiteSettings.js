@@ -7,7 +7,7 @@ import {
   resolveNamaDesa,
   getLogoUrl,
 } from '@/lib/websiteSettings';
-import { resolveTenantFromHost, getCurrentAppId } from '@/lib/tenantConfig';
+import { resolveTenantFromHost, getCurrentAppId, getTerminologiWilayah } from '@/lib/tenantConfig';
 
 function updateFavicon(logoUrl, isSuperUserMode = false) {
   const faviconLinks = document.querySelectorAll("link[rel*='icon']");
@@ -20,22 +20,35 @@ function updateFavicon(logoUrl, isSuperUserMode = false) {
 
 
 function updateDocumentTitle(settings, isSuperUserMode = false) {
-  if (isSuperUserMode) {
+  const isAdminPath = typeof window !== 'undefined' && window.location.pathname.startsWith('/admin');
+  const activeId = settings?.app_id || getCurrentAppId();
+  const hasTenantContext = activeId && activeId !== 'default' && activeId !== 'official';
+
+  if (isSuperUserMode && !hasTenantContext) {
     document.title = 'KELOLA DESA — Kendali Pusat Super User';
     return;
   }
-  
+
   const namaDesa = resolveNamaDesa(settings?.nama_desa);
+  const term = getTerminologiWilayah(activeId, settings?.nama_desa);
+  const brandLabel = term.isKelurahan ? 'KELOLA KELURAHAN' : 'KELOLA DESA';
+
+  if (isAdminPath && hasTenantContext) {
+    document.title = `${brandLabel} — ${namaDesa}`;
+    return;
+  }
+
   const kecamatan = settings?.kecamatan || '';
   const kabupaten = settings?.kabupaten || '';
   const tagline = settings?.hero_deskripsi || '';
-  
+  const wilayahTitle = `${term.jenis} ${namaDesa}`;
+
   if (kecamatan && kabupaten) {
-    document.title = `${namaDesa} - ${kecamatan}, ${kabupaten}`;
+    document.title = `${wilayahTitle} - ${kecamatan}, ${kabupaten}`;
   } else if (tagline) {
-    document.title = `${namaDesa} - ${tagline}`;
+    document.title = `${wilayahTitle} - ${tagline}`;
   } else {
-    document.title = namaDesa;
+    document.title = wilayahTitle;
   }
 }
 

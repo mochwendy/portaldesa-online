@@ -1,3 +1,5 @@
+import { getCurrentAppId, getTerminologiWilayah } from '@/lib/tenantConfig';
+import { getSettingsCache } from '@/lib/websiteSettings';
 import React, { useState, useRef, useEffect } from 'react';
 import { supabaseSubmitAspirasi, supabaseCekNikPenduduk } from '@/api/supabaseAdapter';
 import { Button } from '@/components/ui/button';
@@ -8,11 +10,16 @@ import { AlertCircle, CheckCircle, CheckCircle2, Loader2, Send, X, MessageSquare
 import { buildWaMeLink, sendAspirasiPengajuanNotification } from '@/lib/whatsappService';
 import { FileUpload } from '@/components/ui/file-upload';
 
-export const KATEGORI_OPTIONS = [
-  { value: 'Pengaduan', label: 'Pengaduan', desc: 'Laporkan masalah pelayanan, infrastruktur, atau ketertiban.' },
-  { value: 'Aspirasi', label: 'Aspirasi', desc: 'Sampaikan ide dan usulan perbaikan untuk desa.' },
-  { value: 'Permintaan Informasi', label: 'Permintaan Informasi', desc: 'Minta data atau informasi publik desa.' },
-];
+export const getKategoriOptions = () => {
+  const jenis = getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).jenis.toLowerCase();
+  return [
+    { value: 'Pengaduan', label: 'Pengaduan', desc: 'Laporkan masalah pelayanan, infrastruktur, atau ketertiban.' },
+    { value: 'Aspirasi', label: 'Aspirasi', desc: `Sampaikan ide dan usulan perbaikan untuk ${jenis}.` },
+    { value: 'Permintaan Informasi', label: 'Permintaan Informasi', desc: `Minta data atau informasi publik ${jenis}.` },
+  ];
+};
+
+export const KATEGORI_OPTIONS = getKategoriOptions();
 
 const EMPTY = { nama: '', nik: '', no_telepon: '', kategori: 'Pengaduan', judul: '', isi: '' };
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
@@ -287,7 +294,7 @@ export default function AspirasiForm() {
       <div>
         <Label>Kategori</Label>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-1.5">
-          {KATEGORI_OPTIONS.map((opt) => {
+          {getKategoriOptions().map((opt) => {
             const active = form.kategori === opt.value;
             return (
               <button

@@ -1,3 +1,5 @@
+import { getCurrentAppId, getTerminologiWilayah } from '@/lib/tenantConfig';
+import { getSettingsCache } from '@/lib/websiteSettings';
 import React, { useState, useEffect } from 'react';
 import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import {
@@ -82,7 +84,7 @@ export default function Pengumuman() {
 
   return (
     <div>
-      <PageHeader title="Pengumuman & Informasi Publik" subtitle="Portal publikasi informasi, berita, dan kegiatan desa untuk masyarakat">
+      <PageHeader title="Pengumuman & Informasi Publik" subtitle={`Portal publikasi informasi, berita, dan kegiatan ${getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).jenis.toLowerCase()} untuk masyarakat`}>
         <Button onClick={openAdd} className="bg-primary hover:bg-primary/90">
           <Plus className="w-4 h-4 mr-1" /> Buat Pengumuman
         </Button>

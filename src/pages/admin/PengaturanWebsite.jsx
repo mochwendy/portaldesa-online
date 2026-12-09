@@ -1,3 +1,4 @@
+import { getSettingsCache } from '@/lib/websiteSettings';
 import React, { useEffect, useState } from 'react';
 import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import PageHeader from '@/components/PageHeader';
@@ -6,7 +7,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { useToast } from '@/components/ui/use-toast';
 import { Loader2, Save } from 'lucide-react';
 import { DEFAULT_SETTINGS, setSettingsCache, syncWithWebsiteSetting, fetchSettings } from '@/lib/websiteSettings';
-import { getCurrentAppId, TAGOGAPU_ALIASES, resolveCanonicalAppId } from '@/lib/tenantConfig';
+import { getCurrentAppId, TAGOGAPU_ALIASES, resolveCanonicalAppId, getTerminologiWilayah } from '@/lib/tenantConfig';
 import { supabase } from '@/lib/supabaseClient';
 import IdentitasTab from '@/components/website/IdentitasTab';
 import TampilanTab from '@/components/website/TampilanTab';
@@ -137,7 +138,7 @@ export default function PengaturanWebsite() {
       setRecordId(saved.id);
       setForm(next);
       setSettingsCache(next);
-      toast({ title: 'Pengaturan aplikasi disimpan', description: 'Perubahan langsung tampil di portal smart desa.' });
+      toast({ title: 'Pengaturan aplikasi disimpan', description: `Perubahan langsung tampil di ${getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).isKelurahan ? 'portal kelurahan' : 'portal smart desa'}.` });
     } catch (err) {
       console.error('[SAVE_SETTINGS_ERROR]', err);
       toast({ variant: 'destructive', title: 'Gagal menyimpan', description: err?.message || JSON.stringify(err) });
@@ -156,7 +157,7 @@ export default function PengaturanWebsite() {
 
   return (
     <div>
-      <PageHeader title="Pengaturan Aplikasi" subtitle="Atur tampilan, logo, narasi header, kontak, dan tautan footer portal smart desa">
+      <PageHeader title="Pengaturan Aplikasi" subtitle={`Atur tampilan, logo, narasi header, kontak, dan tautan footer ${getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).isKelurahan ? "portal kelurahan" : "portal smart desa"}`}>
         <Button onClick={handleSave} disabled={saving}>
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
           Simpan Pengaturan

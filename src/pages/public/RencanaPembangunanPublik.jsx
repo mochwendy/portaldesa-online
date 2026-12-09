@@ -1,3 +1,6 @@
+import { getValidNamaDesa } from '@/lib/websiteSettings';
+import { getCurrentAppId, getTerminologiWilayah } from '@/lib/tenantConfig';
+import { getSettingsCache } from '@/lib/websiteSettings';
 import React, { useState, useEffect } from 'react';
 import { createSupabaseEntity, toNumber } from '@/api/supabaseAdapter';
 import { fetchPublicFileUrl } from '@/lib/publicFiles';
@@ -106,10 +109,10 @@ export default function RencanaPembangunanPublik() {
     <div>
       <section className="bg-primary text-primary-foreground py-12 px-4">
         <div className="max-w-7xl mx-auto">
-          <p className="text-accent font-semibold text-sm uppercase tracking-wider mb-2">Rencana Kerja Pembangunan Desa (RKPDes)</p>
-          <h1 className="text-3xl md:text-4xl font-extrabold mb-3">Rencana Pembangunan {settings?.nama_desa || 'Desa'} 2026</h1>
+          <p className="text-accent font-semibold text-sm uppercase tracking-wider mb-2">{getTerminologiWilayah(getCurrentAppId(), settings?.nama_desa).isKelurahan ? 'Rencana Kerja (Renja) & Musrenbang Kelurahan' : 'Rencana Kerja Pembangunan Desa (RKPDes)'}</p>
+          <h1 className="text-3xl md:text-4xl font-extrabold mb-3">Rencana Pembangunan {getTerminologiWilayah(getCurrentAppId(), settings?.nama_desa).jenis} {getValidNamaDesa(settings)} 2026</h1>
           <p className="text-primary-foreground/80 max-w-2xl">
-            Usulan pembangunan dari setiap RW dan Dusun, diselaraskan dengan APBDes tahun berjalan sesuai juklak/juknis.
+            {getTerminologiWilayah(getCurrentAppId(), settings?.nama_desa).isKelurahan ? 'Usulan pembangunan dari setiap RW dan Lingkungan, diselaraskan dengan DPA Kelurahan tahun berjalan sesuai juklak/juknis.' : 'Usulan pembangunan dari setiap RW dan Dusun, diselaraskan dengan APBDes tahun berjalan sesuai juklak/juknis.'}
           </p>
         </div>
       </section>
@@ -150,7 +153,7 @@ export default function RencanaPembangunanPublik() {
             </ResponsiveContainer>
           </div>
           <div className="bg-card rounded-xl border border-border p-5">
-            <h3 className="font-bold text-sm mb-1">Usulan per RW / Dusun</h3>
+            <h3 className="font-bold text-sm mb-1">Usulan per {getTerminologiWilayah(getCurrentAppId(), settings?.nama_desa).isKelurahan ? 'RW / Lingkungan' : 'RW / Dusun'}</h3>
             <p className="text-xs text-muted-foreground mb-4">Sebaran usulan dari setiap wilayah</p>
             <ResponsiveContainer width="100%" height={250}>
               <BarChart data={rwChart} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
@@ -236,7 +239,7 @@ export default function RencanaPembangunanPublik() {
 
       <section className="max-w-7xl mx-auto px-4 py-8">
         <h2 className="text-xl font-extrabold mb-1">Dokumen Juklak & Juknis</h2>
-        <p className="text-sm text-muted-foreground mb-4">Unduh petunjuk pelaksanaan dan teknis pembangunan desa</p>
+        <p className="text-sm text-muted-foreground mb-4">Unduh petunjuk pelaksanaan dan teknis pembangunan {getTerminologiWilayah(getCurrentAppId(), settings?.nama_desa).jenis.toLowerCase()}</p>
         {dokumen.length === 0 ? (
           <p className="text-center text-muted-foreground py-8 bg-card rounded-xl border border-border">Belum ada dokumen tersedia.</p>
         ) : (

@@ -1,3 +1,5 @@
+import { getCurrentAppId, getTerminologiWilayah } from '@/lib/tenantConfig';
+import { getSettingsCache } from '@/lib/websiteSettings';
 import React, { useState, useEffect } from 'react';
 import { supabaseCekNikPenduduk } from '@/api/supabaseAdapter';
 import { FileText, CheckCircle, ArrowRight, Phone, Loader2, AlertCircle, MessageSquare, Send, ExternalLink } from 'lucide-react';
@@ -269,7 +271,7 @@ export default function LayananSuratPublik() {
           </div>
           <h2 className="text-2xl font-extrabold mb-2">Pengajuan Berhasil!</h2>
           <p className="text-muted-foreground mb-5">
-            Surat Anda telah diajukan dan akan diproses oleh perangkat desa. Anda akan menerima
+            Surat Anda telah diajukan dan akan diproses oleh perangkat {getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).jenis.toLowerCase()}. Anda akan menerima
             notifikasi WhatsApp saat surat selesai diproses.
           </p>
           {successData?.nomor_surat && (
@@ -284,9 +286,9 @@ export default function LayananSuratPublik() {
           <div className="bg-card rounded-2xl border border-border p-5 text-left mb-5">
             <h3 className="font-bold mb-2">Langkah Selanjutnya:</h3>
             <ol className="space-y-2 text-sm text-muted-foreground">
-              <li>1. Pengajuan Anda akan ditinjau oleh perangkat desa</li>
+              <li>1. Pengajuan Anda akan ditinjau oleh perangkat {getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).jenis.toLowerCase()}</li>
               <li>2. Anda akan menerima notifikasi WhatsApp saat status diperbarui</li>
-              <li>3. Ambil surat di Kantor Desa atau dapatkan link unduhan surat dengan TTE melalui WA setelah selesai diproses</li>
+              <li>3. Ambil surat di Kantor {getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).jenis} atau dapatkan link unduhan surat dengan TTE melalui WA setelah selesai diproses</li>
             </ol>
           </div>
           {waMeLink && (
@@ -295,7 +297,7 @@ export default function LayananSuratPublik() {
                 <MessageSquare className="w-5 h-5" /> Belum menerima notifikasi WhatsApp?
               </p>
               <p className="text-sm text-muted-foreground mb-3">
-                Jika notifikasi otomatis belum tiba, Anda bisa mengirim pesan manual ke admin desa:
+                Jika notifikasi otomatis belum tiba, Anda bisa mengirim pesan manual ke admin {getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).jenis.toLowerCase()}:
               </p>
               <a
                 href={waMeLink}
@@ -321,7 +323,7 @@ export default function LayananSuratPublik() {
       <section className="bg-primary text-primary-foreground py-12">
         <div className="max-w-7xl mx-auto px-4">
           <h1 className="text-3xl md:text-4xl font-extrabold mb-2">Layanan Surat Online</h1>
-          <p className="text-primary-foreground/70">Ajukan surat keterangan tanpa datang ke kantor desa — cukup isi formulir di bawah</p>
+          <p className="text-primary-foreground/70">Ajukan surat keterangan tanpa datang ke kantor {getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).jenis.toLowerCase()} — cukup isi formulir di bawah</p>
         </div>
       </section>
 
@@ -362,7 +364,7 @@ export default function LayananSuratPublik() {
                 {nikStatus === 'invalid' && (
                   <p className="text-xs text-destructive mt-1 flex items-start gap-1">
                     <AlertCircle className="w-3 h-3 mt-0.5 shrink-0" />
-                    NIK tidak terdaftar. Pengajuan akan ditolak — hubungi Kantor Desa pada jam layanan untuk verifikasi atau registrasi ulang data penduduk.
+                    NIK tidak terdaftar. Pengajuan akan ditolak — hubungi Kantor {getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).jenis} pada jam layanan untuk verifikasi atau registrasi ulang data penduduk.
                   </p>
                 )}
               </div>
@@ -475,7 +477,7 @@ export default function LayananSuratPublik() {
         <p className="text-center text-sm text-muted-foreground mt-5">
           Sudah mengajukan? Cek status di{' '}
           <Link to="/admin/surat" className="text-primary font-medium hover:underline">Dashboard Admin</Link>
-          {' '}atau hubungi kantor desa.
+          {' '}atau hubungi kantor {getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).jenis.toLowerCase()}.
         </p>
       </div>
     </div>

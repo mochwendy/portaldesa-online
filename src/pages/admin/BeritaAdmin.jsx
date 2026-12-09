@@ -1,3 +1,5 @@
+import { getCurrentAppId, getTerminologiWilayah } from '@/lib/tenantConfig';
+import { getSettingsCache } from '@/lib/websiteSettings';
 import React, { useState, useEffect, useRef } from 'react';
 import { createSupabaseEntity } from '@/api/supabaseAdapter';
 import { Plus, Search, Pencil, Trash2, Newspaper, X, Loader2, Upload, ImageIcon, AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold, Italic, ListOrdered, List, Underline, Eraser } from 'lucide-react';
@@ -184,7 +186,7 @@ export default function BeritaAdmin() {
 
   return (
     <div>
-      <PageHeader title="Kelola Berita Desa" subtitle="CMS — kelola konten berita dan pengumuman untuk website publik">
+      <PageHeader title={`Kelola Berita ${getTerminologiWilayah(getCurrentAppId(), getSettingsCache()?.nama_desa).jenis}`} subtitle="CMS — kelola konten berita dan pengumuman untuk website publik">
         <Button onClick={openAdd} className="bg-primary hover:bg-primary/90">
           <Plus className="w-4 h-4 mr-1" /> Tulis Berita
         </Button>
