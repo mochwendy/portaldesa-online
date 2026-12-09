@@ -1,36 +1,35 @@
 import React, { useState, useEffect } from 'react';
 import { Printer, FileText, Building2, CheckCircle2, Handshake } from 'lucide-react';
+import QRCode from 'qrcode';
+import { computeDocSignature } from '@/pages/VerifyDocPage';
 import { DEFAULT_SAAS_CMS, getSaasCmsConfig } from '@/lib/saasCmsConfig';
 
-function QrVerifikasiCkk({ nomorSurat, tujuan, penandatangan }) {
-  // Bangkitkan matriks 21x21 deterministik dari nomorSurat agar unik & tajam saat dicetak PDF
-  const seedStr = `${nomorSurat}|${tujuan}`;
-  let h = 2166136261;
-  for (let i = 0; i < seedStr.length; i++) {
-    h ^= seedStr.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  const size = 21;
-  const cells = [];
-  const isFinder = (r, c) =>
-    (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
-  const isCenterLogo = (r, c) => r >= 7 && r <= 13 && c >= 7 && c <= 13;
+function QrVerifikasiCkk({ nomorSurat, tujuan, penandatangan, jenis = 'Dokumen Resmi PT CKK', tanggal = '' }) {
+  const [qrDataUrl, setQrDataUrl] = useState('');
 
-  for (let r = 0; r < size; r++) {
-    for (let c = 0; c < size; c++) {
-      if (isCenterLogo(r, c)) continue;
-      let on = false;
-      if (isFinder(r, c)) {
-        const lr = r < 7 ? r : r - (size - 7);
-        const lc = c < 7 ? c : c - (size - 7);
-        on = lr === 0 || lr === 6 || lc === 0 || lc === 6 || (lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4);
-      } else {
-        const bit = ((h >>> ((r * 7 + c * 13) % 24)) ^ (r * 31 + c * 17)) & 1;
-        on = bit === 1;
-      }
-      if (on) cells.push(<rect key={`${r}-${c}`} x={c} y={r} width={1} height={1} fill="#0f172a" />);
-    }
-  }
+  const verifyUrl = React.useMemo(() => {
+    const sig = computeDocSignature({ nomorSurat, jenis, tujuan, tanggal, penandatangan });
+    const params = new URLSearchParams({
+      no: nomorSurat || '',
+      jenis,
+      tujuan: tujuan || '',
+      tgl: tanggal || '',
+      ttd: penandatangan || '',
+      sig,
+    });
+    const origin = typeof window !== 'undefined' && window.location.hostname === 'localhost'
+      ? window.location.origin
+      : 'https://kelola-desa.id';
+    return `${origin}/verify-doc?${params.toString()}`;
+  }, [nomorSurat, jenis, tujuan, tanggal, penandatangan]);
+
+  useEffect(() => {
+    let active = true;
+    QRCode.toDataURL(verifyUrl, { width: 220, margin: 1, errorCorrectionLevel: 'M' })
+      .then((url) => { if (active) setQrDataUrl(url); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [verifyUrl]);
 
   return (
     <div className="pt-3 print:pt-1 flex justify-end break-inside-avoid">
@@ -40,21 +39,25 @@ function QrVerifikasiCkk({ nomorSurat, tujuan, penandatangan }) {
           <p className="font-bold text-slate-900">PT CINTA KARYA KITA (PT CKK)</p>
         </div>
         <div className="py-1 flex flex-col items-center justify-center">
-          <div className="relative w-24 h-24 p-2 rounded-xl border border-slate-300 bg-white flex items-center justify-center">
-            <svg viewBox="0 0 21 21" className="w-full h-full shape-rendering-crispEdges">
-              {cells}
-            </svg>
+          <a
+            href={verifyUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Klik atau pindai QR Code untuk membuka halaman verifikasi publik"
+            className="relative w-24 h-24 p-1.5 rounded-xl border border-slate-300 bg-white flex items-center justify-center hover:border-blue-500 transition-colors"
+          >
+            {qrDataUrl && <img src={qrDataUrl} alt="QR Verifikasi E-Document" className="w-full h-full object-contain" />}
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <div className="w-8 h-8 rounded-md bg-white p-0.5 border border-slate-200 flex items-center justify-center">
+              <div className="w-7 h-7 rounded-md bg-white p-0.5 border border-slate-200 flex items-center justify-center shadow-2xs">
                 <img src="/logo-pt-ckk.png" alt="PT CKK" className="w-full h-full object-contain" />
               </div>
             </div>
-          </div>
+          </a>
           <span className="mt-1 text-[9px] font-mono text-slate-500">E-Document Verified • {nomorSurat}</span>
         </div>
         <div>
-          <p className="font-bold underline text-slate-900">{penandatangan}</p>
-          <p className="text-[11px] text-slate-500">Pengembang Resmi KELOLA DESA ID</p>
+          <p className="font-bold text-slate-900 underline">{penandatangan}</p>
+          <p className="text-[11px] text-slate-600">PT Cinta Karya Kita — Pengembang KELOLA DESA ID</p>
         </div>
       </div>
     </div>
@@ -336,7 +339,7 @@ export default function ProposalGeneratorAdmin() {
               </p>
               <p className="text-justify leading-relaxed">Demikian permohonan ini kami sampaikan. Atas perhatian, dukungan, dan kerja sama Bapak/Ibu, kami ucapkan terima kasih.</p>
 
-              <QrVerifikasiCkk nomorSurat={pengantarForm.nomor_surat} tujuan={pengantarForm.kabupaten} penandatangan={pengantarForm.nama_penandatangan} />
+              <QrVerifikasiCkk nomorSurat={pengantarForm.nomor_surat} tujuan={pengantarForm.kabupaten} penandatangan={pengantarForm.nama_penandatangan} jenis="Permohonan Audiensi & Presentasi Tata Kelola Digital Desa (KELOLA DESA ID)" tanggal={pengantarForm.tanggal} />
             </div>
           ) : mode === 'desa' ? (
             <>
@@ -418,7 +421,7 @@ export default function ProposalGeneratorAdmin() {
                 Demikian surat penawaran ini kami sampaikan. Kami siap menjadwalkan sesi presentasi dan simulasi langsung bersama jajaran perangkat desa/instansi Bapak/Ibu. Atas perhatian dan kerja samanya, kami ucapkan terima kasih.
               </p>
 
-              <QrVerifikasiCkk nomorSurat={form.nomor_surat} tujuan={form.nama_instansi} penandatangan="Direktur / Koordinator Pengembangan Wilayah" />
+              <QrVerifikasiCkk nomorSurat={form.nomor_surat} tujuan={form.nama_instansi} penandatangan="Direktur / Koordinator Pengembangan Wilayah" jenis="Penawaran Implementasi Sistem Informasi Desa (KELOLA DESA ID)" tanggal={form.tanggal} />
             </>
           ) : (
             <>

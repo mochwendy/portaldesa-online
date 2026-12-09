@@ -15,6 +15,7 @@ import PublicProtectedRoute from '@/components/PublicProtectedRoute';
 import Layout from '@/components/Layout';
 import PublicLayout from '@/components/public/PublicLayout';
 import Login from '@/pages/Login';
+import VerifyDocPage from '@/pages/VerifyDocPage';
 import Register from '@/pages/Register';
 import ForgotPassword from '@/pages/ForgotPassword';
 import ResetPassword from '@/pages/ResetPassword';
@@ -136,6 +137,7 @@ const AuthenticatedApp = () => {
       <Routes>
         {/* Auth routes */}
         <Route path="/login" element={<Login />} />
+        <Route path="/verify-doc" element={<VerifyDocPage />} />
         <Route path="/admin/login" element={<Navigate to="/login" replace />} />
         <Route path="/auth/callback" element={<Navigate to="/login" replace />} />
         <Route path="/register" element={<Register />} />
